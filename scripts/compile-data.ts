@@ -1,0 +1,1352 @@
+import fs from "node:fs";
+import path from "node:path";
+import type {
+  BloodDataset,
+  BloodProjectItem,
+  BuilderCredit,
+  BuilderProfile,
+  DispatchItem,
+  EcosystemPulse,
+  ProjectCategory,
+  ProjectStatus,
+  StackLayer,
+  WorkerCatalog,
+} from "../src/data/types";
+
+const ROOT = process.cwd();
+const RESEARCH = path.join(ROOT, "research");
+const OUT_GENERATED = path.join(ROOT, "src/data/generated.json");
+const OUT_WORKER = path.join(ROOT, "src/data/workerCatalog.json");
+
+interface HarvestedRepo {
+  full_name: string;
+  name: string;
+  owner: { login: string; type?: string; avatar_url?: string };
+  html_url: string;
+  description: string | null;
+  homepage: string | null;
+  stargazers_count: number;
+  forks_count: number;
+  open_issues_count: number;
+  language: string | null;
+  topics?: string[];
+  license?: { spdx_id?: string | null } | null;
+  created_at: string;
+  updated_at: string;
+  pushed_at: string;
+  archived: boolean;
+  fork: boolean;
+}
+
+interface HarvestedRelease {
+  tag_name: string;
+  name: string | null;
+  body: string | null;
+  published_at: string;
+  html_url: string;
+}
+
+interface HarvestedUser {
+  login: string;
+  name: string | null;
+  bio: string | null;
+  avatar_url: string;
+  html_url: string;
+  blog: string | null;
+  location: string | null;
+  twitter_username: string | null;
+  followers: number;
+  public_repos: number;
+  type: string;
+}
+
+interface HarvestData {
+  harvestedAt: string;
+  topicBloodLangTotal: number;
+  repos: HarvestedRepo[];
+  bloodReleases: HarvestedRelease[];
+  latestReleases: Record<string, HarvestedRelease>;
+  coreContributors: Array<{ login: string; contributions: number; avatar_url: string }>;
+  users: Record<string, HarvestedUser>;
+}
+
+interface BloodWatchData {
+  date: string;
+  capturedAt: string;
+  totals: {
+    repos: number;
+    owners: number;
+    files: number;
+    lines: number;
+    codeLines: number;
+    coreStars: number;
+    coreForks: number;
+  };
+  core: {
+    areas: Array<{ name: string; files: number; lines: number; codeLines: number }>;
+    releases: Array<{ tag: string; at: string }>;
+  };
+  repoCreation: Array<{ date: string; created: number; cumulative: number; partial: boolean }>;
+  starHistory: Array<{ at: string; stars: number }>;
+  repos: Array<{
+    name: string;
+    group: string;
+    files: number;
+    lines: number;
+    codeLines: number;
+    bloodShare: number;
+    stars: number;
+    forks: number;
+  }>;
+}
+
+interface CuratedOverride {
+  slug?: string;
+  name?: string;
+  tagline?: string;
+  category?: ProjectCategory;
+  status?: ProjectStatus;
+  featured?: boolean;
+  stackLayer?: string;
+  targets?: string[];
+  highlights?: string[];
+}
+
+const CURATED_OVERRIDES: Record<string, CuratedOverride> = {
+  "anomalyco/blood": {
+    slug: "blood",
+    name: "Blood",
+    tagline:
+      "Self-hosting systems language compiling to native code & WebAssembly with typed effects, ownership checks, and zero GC.",
+    category: "Official & Core",
+    status: "official",
+    featured: true,
+    stackLayer: "compiler",
+    targets: ["Native", "WASM", "macOS", "Linux", "Windows"],
+    highlights: [
+      "Incremental `blood check` rechecks a 1-line edit across 3.6M lines in ~0.2s.",
+      "Compile-time ownership without GC or lifetime annotations, plus typed `needs { ... }` effects.",
+      "Ships batteries-included packages for native UI, SQLite, HTTP, property testing, and model checking.",
+    ],
+  },
+  "anomalyco/bloodshot": {
+    slug: "bloodshot",
+    name: "Bloodshot",
+    tagline: "Code-first film studio and programmable video compositor written in Blood.",
+    category: "Official & Core",
+    status: "official",
+    featured: true,
+    stackLayer: "creative",
+    targets: ["Native", "macOS", "Linux"],
+    highlights: [
+      "First-party Anomaly programmable motion & video studio built directly on Blood.",
+      "Combines deterministic frame rendering with code-driven timelines.",
+    ],
+  },
+  "anomalyco/thorn": {
+    slug: "thorn",
+    name: "Thorn",
+    tagline: "Package manager and build system with JavaScript recipes, written in Blood.",
+    category: "Official & Core",
+    status: "official",
+    featured: true,
+    stackLayer: "toolchain",
+    targets: ["Native", "macOS", "Linux"],
+    highlights: [
+      "Anomaly's first-party build orchestrator and package manager implemented in Blood.",
+    ],
+  },
+  "anomalyco/blood-web": {
+    slug: "blood-web",
+    name: "blood-web",
+    tagline: "Unified web framework for Blood supporting SSG, SSR, streaming, islands, live, and SPA.",
+    category: "Official & Core",
+    status: "official",
+    featured: true,
+    stackLayer: "web",
+    targets: ["Native", "WASM", "Web"],
+    highlights: [
+      "Official full-stack web framework targeting both native Blood HTTP servers and browser WASM.",
+    ],
+  },
+  "anomalyco/blood-watch": {
+    slug: "blood-watch",
+    name: "Blood Watch",
+    tagline: "Official Blood GitHub census & deduplicated LOC tracker — collector, SSG, OG rasterizer & WASM client in pure Blood.",
+    category: "Official & Core",
+    status: "official",
+    featured: true,
+    stackLayer: "toolchain",
+    targets: ["Native", "WASM", "Web"],
+    highlights: [
+      "Zero TypeScript or npm: pure Blood CLI, pure-Blood TrueType PNG OG generator, and zero-import wasm32 client.",
+      "Tracks deduplicated `.blood` LOC across every public repository on GitHub.",
+    ],
+  },
+  "anomalyco/bpack": {
+    slug: "bpack",
+    name: "bpack",
+    tagline: "Rootless Linux OCI container image builder from Dockerfiles in Blood — no Docker or BuildKit daemon.",
+    category: "Official & Core",
+    status: "official",
+    featured: true,
+    stackLayer: "systems",
+    targets: ["Native", "Linux"],
+  },
+  "anomalyco/casket": {
+    slug: "casket",
+    name: "casket",
+    tagline: "Native build isolation and sandboxing for Linux and macOS, written in Blood.",
+    category: "Official & Core",
+    status: "official",
+    stackLayer: "systems",
+    targets: ["Native", "macOS", "Linux"],
+  },
+  "anomalyco/blood-benchmarks": {
+    slug: "blood-benchmarks",
+    name: "blood-benchmarks",
+    tagline: "Reproducible, zero-unsafe benchmarks comparing Blood against Rust, C, C++, Go, Zig, and Rattle.",
+    category: "Official & Core",
+    status: "official",
+    stackLayer: "compiler",
+    targets: ["Native", "WASM"],
+  },
+  "anomalyco/tree-sitter-blood": {
+    slug: "tree-sitter-blood",
+    name: "tree-sitter-blood",
+    tagline: "Official Tree-sitter grammar and generated parser mirror for the Blood language.",
+    category: "Official & Core",
+    status: "official",
+    stackLayer: "toolchain",
+    targets: ["Native", "Editor"],
+  },
+  "anomalyco/blood-textmate": {
+    slug: "blood-textmate",
+    name: "blood-textmate",
+    tagline: "Official TextMate syntax grammar (source.blood) for editors and code highlighters.",
+    category: "Official & Core",
+    status: "official",
+    stackLayer: "toolchain",
+    targets: ["Editor"],
+  },
+  "anomalyco/blood-discord-bot": {
+    slug: "blood-discord-bot",
+    name: "blood-discord-bot",
+    tagline: "Zero-dependency Discord REST API v10 MCP server written in Blood.",
+    category: "Official & Core",
+    status: "official",
+    stackLayer: "ai",
+    targets: ["Native", "MCP"],
+  },
+  "erkamyaman/blood-native": {
+    slug: "blood-native",
+    name: "Blood Native",
+    tagline: "Build native iOS and Android apps in Blood with Expo — up to 13× faster than React Native.",
+    category: "Native & Mobile",
+    status: "breakout",
+    featured: true,
+    stackLayer: "native",
+    targets: ["iOS", "Android", "Native"],
+    highlights: [
+      "Brings Blood directly to mobile UI development alongside Expo tooling.",
+      "One of the fastest-growing community frameworks in the Blood ecosystem.",
+    ],
+  },
+  "heman10x-ngu/llama.blood": {
+    slug: "llama-blood",
+    name: "llama.blood",
+    tagline: "llama.cpp rebuilt in Blood — Apple Metal & NVIDIA CUDA, 685 KB CLI, OpenAI & Anthropic APIs.",
+    category: "AI & Inference",
+    status: "breakout",
+    featured: true,
+    stackLayer: "ai",
+    targets: ["Native", "Metal", "CUDA", "macOS", "Linux"],
+    highlights: [
+      "Up to 3.92× faster shared-prefix agent inference with a 685 KB zero-network binary.",
+      "Drop-in local OpenAI and Anthropic compatible server endpoints.",
+    ],
+  },
+  "0xkernveil/blooddb": {
+    slug: "blooddb",
+    name: "BloodDB",
+    tagline: "Git for local data & AI agent memory — single-file versioned DB with branches, 3-way merge & SIMD vector search.",
+    category: "Systems & DB",
+    status: "breakout",
+    featured: true,
+    stackLayer: "systems",
+    targets: ["Native", "WASM"],
+  },
+  "vixhal-baraiya/microgpt-blood": {
+    slug: "microgpt-blood",
+    name: "microgpt-blood",
+    tagline: "Atomic dependency-free GPT training and inference implemented in pure Blood.",
+    category: "AI & Inference",
+    status: "breakout",
+    featured: true,
+    stackLayer: "ai",
+    targets: ["Native"],
+  },
+  "orhun/batatui": {
+    slug: "batatui",
+    name: "Batatui",
+    tagline: "Blood library for cooking up rich terminal user interfaces — a rewrite of Ratatui.",
+    category: "CLI & Shell",
+    status: "breakout",
+    featured: true,
+    stackLayer: "cli",
+    targets: ["Native", "TUI"],
+  },
+  "g-man3207/hemoglobin": {
+    slug: "hemoglobin",
+    name: "Hemoglobin",
+    tagline: "Web browser built from scratch in Blood for humans and AI agents — no Chromium, WebKit, or Gecko.",
+    category: "Web & WASM",
+    status: "breakout",
+    featured: true,
+    stackLayer: "web",
+    targets: ["Native", "Linux"],
+  },
+  "bengfly/retina": {
+    slug: "retina",
+    name: "Retina",
+    tagline: "GPU path tracer written in Blood, built for AI agents that make films.",
+    category: "Creative & Games",
+    status: "breakout",
+    featured: true,
+    stackLayer: "creative",
+    targets: ["Native", "GPU"],
+  },
+  "ribelo/skybleed": {
+    slug: "skybleed",
+    name: "Skybleed",
+    tagline: "Pure-Blood CLI & MCP desktop reflex runner over argos/niri, Liquid AI d1.3, and embedded PsychoScript.",
+    category: "AI & Inference",
+    status: "breakout",
+    featured: true,
+    stackLayer: "ai",
+    targets: ["Native", "Linux", "MCP"],
+  },
+  "tuancookiez-hub/bone-native": {
+    slug: "bone-native",
+    name: "Bone Native",
+    tagline: "iPhone and Android apps in pure Blood — no Swift, Java, Kotlin, or JavaScript files.",
+    category: "Native & Mobile",
+    status: "breakout",
+    featured: true,
+    stackLayer: "native",
+    targets: ["iOS", "Android", "Native"],
+  },
+  "erik-kroon/bloodstream": {
+    slug: "bloodstream",
+    name: "Bloodstream",
+    tagline: "Native macOS streaming media player written in Blood — search a film, press Play, watch while it arrives.",
+    category: "Native & Mobile",
+    status: "breakout",
+    featured: true,
+    stackLayer: "native",
+    targets: ["macOS", "Native"],
+  },
+  "ananjaemin/bloodpack": {
+    slug: "bloodpack",
+    name: "Bloodpack",
+    tagline: "Standalone React Native bundler in 100% pure Blood — 2.4 MB binary, 77.3ms cold / 7.5ms warm (31×–114× faster than Metro).",
+    category: "Native & Mobile",
+    status: "new",
+    featured: true,
+    stackLayer: "toolchain",
+    targets: ["Native", "macOS", "iOS", "Android"],
+    highlights: [
+      "Zero Node, Babel, or SWC: single 2.4 MB native Blood binary.",
+      "77.3 ms cold bundle (vs 1.58 s Metro) and 162 ms Expo 58 cold build (vs 12.4 s).",
+      "Drop-in `react-native.config.js` integration with Fast Refresh & Hermes support.",
+    ],
+  },
+  "ananjaemin/vampyr": {
+    slug: "vampyr",
+    name: "Vampyr",
+    tagline: "A blood test for your GitHub — a vampire drinks your commits and writes a Blood + WebAssembly diagnosis.",
+    category: "Web & WASM",
+    status: "new",
+    featured: true,
+    stackLayer: "web",
+    targets: ["WASM", "Web"],
+  },
+  "ananjaemin/bloodless-shave": {
+    slug: "bloodless-shave",
+    name: "Bloodless Shave",
+    tagline: "3D shaving arcade game written in Blood and compiled to WebAssembly + WebGL2.",
+    category: "Creative & Games",
+    status: "new",
+    featured: true,
+    stackLayer: "creative",
+    targets: ["WASM", "WebGL2"],
+  },
+  "maria-rcks/b3code": {
+    slug: "b3code",
+    name: "b3code",
+    tagline: "T3 Code, rewritten in Blood (729K LOC).",
+    category: "AI & Inference",
+    status: "new",
+    stackLayer: "ai",
+    targets: ["Native", "macOS", "Linux"],
+  },
+  "dazacode/bloodcn": {
+    slug: "bloodcn",
+    name: "bloodcn",
+    tagline: "shadcn/ui for the Blood programming language — 61 native UI components.",
+    category: "Native & Mobile",
+    status: "new",
+    stackLayer: "native",
+    targets: ["Native", "UI"],
+  },
+  "voidfab/bloodmagic": {
+    slug: "bloodmagic",
+    name: "BloodMagic",
+    tagline: "GPU-accelerated UI library written in Blood with plugin architecture (1.18M LOC).",
+    category: "Native & Mobile",
+    status: "active",
+    stackLayer: "native",
+    targets: ["Native", "GPU"],
+  },
+  "rvcas/spatter": {
+    slug: "spatter",
+    name: "Spatter",
+    tagline: "Drizzle-like type-safe SQL query builder written in Blood.",
+    category: "Systems & DB",
+    status: "active",
+    stackLayer: "systems",
+    targets: ["Native", "SQL"],
+  },
+  "wired-layer-co-labs/uv-blood": {
+    slug: "uv-blood",
+    name: "uv-blood",
+    tagline: "High-speed Python package manager rewrite of uv in Blood (263K LOC).",
+    category: "CLI & Shell",
+    status: "active",
+    stackLayer: "cli",
+    targets: ["Native", "CLI"],
+  },
+  "minpeter/batuin": {
+    slug: "batuin",
+    name: "Batuin",
+    tagline: "Clean-room MIT Atuin-compatible shell history CLI, fuzzy TUI, and Sync v2 client written in Blood.",
+    category: "CLI & Shell",
+    status: "new",
+    featured: true,
+    stackLayer: "cli",
+    targets: ["Native", "TUI", "Linux", "macOS"],
+    highlights: [
+      "Drop-in Atuin-compatible history search CLI and fuzzy TUI built in Blood.",
+      "Includes Sync v2 client protocol support under MIT license.",
+    ],
+  },
+  "hashgraph-online/awesome-blood": {
+    slug: "hol-awesome-blood",
+    name: "HOL Awesome Blood",
+    tagline: "Curated Blood registry & awesome list scanned nightly by HOL Blood Scanner with structured JSON feed.",
+    category: "DevTools & Awesome",
+    status: "breakout",
+    featured: true,
+    stackLayer: "toolchain",
+    targets: ["Web", "Registry"],
+  },
+  "hashgraph-online/blood-scanner": {
+    slug: "blood-scanner",
+    name: "Blood Scanner",
+    tagline: "Static security scanner and trust scoring CLI / GitHub Action for Blood projects.",
+    category: "DevTools & Awesome",
+    status: "breakout",
+    stackLayer: "toolchain",
+    targets: ["Native", "CLI"],
+  },
+  "extrabinoss/awesome-blood": {
+    slug: "extrabinoss-awesome-blood",
+    name: "Awesome Blood (3.6K+)",
+    tagline: "Massive community directory indexing 3,682+ Blood entries and 109M+ gross lines of Blood across 16 categories.",
+    category: "DevTools & Awesome",
+    status: "breakout",
+    featured: true,
+    stackLayer: "toolchain",
+    targets: ["Web", "Registry"],
+  },
+  "neiii/awesome-blood": {
+    slug: "neiii-awesome-blood",
+    name: "neiii Awesome Blood",
+    tagline: "Curated visual directory of Blood apps, libraries, tools, and commit sparklines.",
+    category: "DevTools & Awesome",
+    status: "active",
+    stackLayer: "toolchain",
+    targets: ["Web", "Registry"],
+  },
+  "robzilla1738/blood-transfusion": {
+    slug: "blood-transfusion",
+    name: "Blood Transfusion",
+    tagline: "End-to-end encrypted P2P file transfer with short codes — no accounts, written in Blood.",
+    category: "Systems & DB",
+    status: "breakout",
+    stackLayer: "systems",
+    targets: ["Native", "macOS", "Linux"],
+  },
+  "robzilla1738/blood-computer-use": {
+    slug: "blood-computer-use",
+    name: "blood-computer-use",
+    tagline: "Background macOS computer-use MCP server, CLI, C library, and Blood package for AI agents.",
+    category: "AI & Inference",
+    status: "breakout",
+    stackLayer: "ai",
+    targets: ["macOS", "MCP", "Native"],
+  },
+  "tryalan-ai/bpip": {
+    slug: "bpip",
+    name: "bpip",
+    tagline: "Drop-in pip written in Blood — ~3.7 MB native binary, 1.5×–7.1× faster than uv and 23×–67× faster than pip.",
+    category: "CLI & Shell",
+    status: "breakout",
+    featured: true,
+    stackLayer: "cli",
+    targets: ["Native", "CLI"],
+  },
+  "ilyasakin/blooddoom": {
+    slug: "blooddoom",
+    name: "blooddoom",
+    tagline: "DOOM .wad engine written in pure Blood targeting native ANSI terminals and zero-import WebAssembly.",
+    category: "Creative & Games",
+    status: "breakout",
+    stackLayer: "creative",
+    targets: ["Native", "WASM", "TUI"],
+  },
+  "suarezpm/bloodopolis": {
+    slug: "bloodopolis",
+    name: "Bloodopolis",
+    tagline: "Micropolis city simulation ported to Blood + WebAssembly — simulates 1,000 cities simultaneously in one browser tab.",
+    category: "Creative & Games",
+    status: "breakout",
+    stackLayer: "creative",
+    targets: ["WASM", "Web"],
+  },
+  "ryuzcorp/blade": {
+    slug: "blade",
+    name: "BLADE",
+    tagline: "Blood Lang Actor Durable Execution — a Durable Objects actor runtime written in Blood.",
+    category: "Systems & DB",
+    status: "active",
+    stackLayer: "systems",
+    targets: ["Native", "Server"],
+  },
+  "tunnckocorehq/hyper-blood": {
+    slug: "hyper-blood",
+    name: "hyper-blood",
+    tagline: "Blood web framework: define an API once and generate server, OpenAPI, MCP tools, auth, CLI, and 15 typed clients.",
+    category: "Web & WASM",
+    status: "active",
+    stackLayer: "web",
+    targets: ["Native", "MCP", "Web"],
+  },
+  "grisetio/blood-nix": {
+    slug: "blood-nix",
+    name: "blood-nix",
+    tagline: "Nix packages, modules, templates, and hermetic builder for the Blood programming language.",
+    category: "DevTools & Awesome",
+    status: "active",
+    stackLayer: "toolchain",
+    targets: ["Linux", "macOS", "Nix"],
+  },
+  "illyism/bloodtorrent": {
+    slug: "bloodtorrent",
+    name: "BloodTorrent",
+    tagline: "Native BitTorrent client, instant video/audio streamer, and CastV2 TV player in Blood (1.7 MB engine, Metal macOS app).",
+    category: "Native & Mobile",
+    status: "active",
+    stackLayer: "native",
+    targets: ["macOS", "Metal", "Native"],
+  },
+  "haalp/paint2blood": {
+    slug: "paint2blood",
+    name: "paint2blood",
+    tagline: "Port Python, Go, TypeScript, and Rust to Blood — function-by-function differential checking and benchmarking.",
+    category: "DevTools & Awesome",
+    status: "active",
+    stackLayer: "toolchain",
+    targets: ["Native", "CLI"],
+  },
+  "fahmiirsyadk/devour": {
+    slug: "devour",
+    name: "Devour",
+    tagline: "Logs, traces, metrics, and uptime monitoring in one tiny native binary written in Blood.",
+    category: "Systems & DB",
+    status: "active",
+    stackLayer: "systems",
+    targets: ["Native", "Server"],
+  },
+  "baronunread/blood-oath": {
+    slug: "blood-oath",
+    name: "blood-oath",
+    tagline: "Authentication, accounts, and sign-in primitives for Blood applications.",
+    category: "Web & WASM",
+    status: "active",
+    stackLayer: "web",
+    targets: ["Native", "Web"],
+  },
+  "tuancookiez-hub/bloodyframes": {
+    slug: "bloodyframes",
+    name: "BloodyFrames",
+    tagline: "Programmable video renderer in Blood: SVG, captions, footage, audio, shaders, and 3D (Windows-first).",
+    category: "Creative & Games",
+    status: "active",
+    stackLayer: "creative",
+    targets: ["Windows", "Native", "GPU"],
+  },
+  "mattmartinez/murmur": {
+    slug: "murmur",
+    name: "Murmur",
+    tagline: "Background voice dictation daemon for Hyprland written in Blood.",
+    category: "Native & Mobile",
+    status: "active",
+    stackLayer: "native",
+    targets: ["Linux", "Hyprland", "Native"],
+  },
+  "louishuyng/muoi": {
+    slug: "muoi",
+    name: "Muoi",
+    tagline: "Open-source macOS keyboard launcher written in Blood — lightweight Raycast alternative.",
+    category: "Native & Mobile",
+    status: "active",
+    stackLayer: "native",
+    targets: ["macOS", "Native"],
+  },
+  "goamaan/vein": {
+    slug: "vein",
+    name: "Vein",
+    tagline: "Native macOS file manager written in Blood with split panes, disk usage maps, and persistent undo.",
+    category: "Native & Mobile",
+    status: "active",
+    stackLayer: "native",
+    targets: ["macOS", "Native"],
+  },
+};
+
+function parseAwesomeLocTable(markdown: string): {
+  totalLoc: number;
+  totalFiles: number;
+  totalRepos: number;
+  snapshotDate: string;
+  byRepo: Map<string, { loc: number; files: number; url: string }>;
+  topRepos: Array<{ fullName: string; loc: number; files: number; url: string }>;
+} {
+  const byRepo = new Map<string, { loc: number; files: number; url: string }>();
+  const topRepos: Array<{ fullName: string; loc: number; files: number; url: string }> = [];
+
+  const dateMatch = markdown.match(/Snapshot taken\s+([^\n]+)/i);
+  const snapshotDate = dateMatch?.[1]?.trim() || "27 December 2026";
+
+  const summaryMatch = markdown.match(
+    /\*\*([\d,]+)\s+lines\*\*\s+across\s+\*\*([\d,]+)\s+Blood files\*\*\s+in\s+\*\*([\d,]+)\s+repositories\*\*/i,
+  );
+  const totalLoc = summaryMatch ? Number(summaryMatch[1].replace(/,/g, "")) : 109_249_281;
+  const totalFiles = summaryMatch ? Number(summaryMatch[2].replace(/,/g, "")) : 387_833;
+  const totalRepos = summaryMatch ? Number(summaryMatch[3].replace(/,/g, "")) : 3672;
+
+  const rowRe =
+    /^\|\s*\[([^\]]+)\]\((https:\/\/github\.com\/[^)]+)\)\s*\|\s*([\d,]+)\s*\|\s*([\d,]+)\s*\|/gm;
+  let m: RegExpExecArray | null;
+  while ((m = rowRe.exec(markdown)) !== null) {
+    const fullName = m[1].trim();
+    const url = m[2].trim();
+    const loc = Number(m[3].replace(/,/g, ""));
+    const files = Number(m[4].replace(/,/g, ""));
+    byRepo.set(fullName.toLowerCase(), { loc, files, url });
+    if (topRepos.length < 24) {
+      topRepos.push({ fullName, loc, files, url });
+    }
+  }
+
+  return { totalLoc, totalFiles, totalRepos, snapshotDate, byRepo, topRepos };
+}
+
+function inferCategory(r: HarvestedRepo): ProjectCategory {
+  const full = r.full_name.toLowerCase();
+  if (CURATED_OVERRIDES[full]?.category) return CURATED_OVERRIDES[full].category!;
+  if (r.owner.login.toLowerCase() === "anomalyco") return "Official & Core";
+
+  const hay = `${r.name} ${r.description || ""} ${(r.topics || []).join(" ")}`.toLowerCase();
+  if (/\b(awesome|registry|scanner|nix|tree-sitter|grammar|lsp|benchmark|port|transpil|lint)\b/.test(hay)) {
+    return "DevTools & Awesome";
+  }
+  if (/\b(llm|gpt|llama|ai|agent|mcp|inference|neural|model|ml|embedding|ocr)\b/.test(hay)) {
+    return "AI & Inference";
+  }
+  if (/\b(game|doom|3d|shader|webgl|raytrac|path trac|video|film|audio|music|synth|emulator|simulat|canvas)\b/.test(hay)) {
+    return "Creative & Games";
+  }
+  if (/\b(ios|android|mobile|macos|windows|hyprland|desktop|launcher|tray|native app|react native|expo|bundler|torrent|player)\b/.test(hay)) {
+    return "Native & Mobile";
+  }
+  if (/\b(wasm|webassembly|browser|http|web framework|ssr|html|css|auth|oauth|api|site|blog)\b/.test(hay)) {
+    return "Web & WASM";
+  }
+  if (/\b(database|sqlite|db|kv|actor|durable|kernel|os|network|p2p|encrypted|sync|container|oci|observability|log|trace|proxy|server)\b/.test(hay)) {
+    return "Systems & DB";
+  }
+  if (/\b(cli|tui|terminal|shell|grep|awk|jq|pip|history|pager|du|fd|cloc|tool)\b/.test(hay)) {
+    return "CLI & Shell";
+  }
+  return "Systems & DB";
+}
+
+function inferStackLayer(cat: ProjectCategory, full: string): string {
+  if (CURATED_OVERRIDES[full]?.stackLayer) return CURATED_OVERRIDES[full].stackLayer!;
+  switch (cat) {
+    case "Official & Core":
+      return "compiler";
+    case "DevTools & Awesome":
+      return "toolchain";
+    case "Systems & DB":
+      return "systems";
+    case "CLI & Shell":
+      return "cli";
+    case "Web & WASM":
+      return "web";
+    case "Native & Mobile":
+      return "native";
+    case "AI & Inference":
+      return "ai";
+    case "Creative & Games":
+      return "creative";
+  }
+}
+
+function inferTargets(r: HarvestedRepo, full: string): string[] {
+  if (CURATED_OVERRIDES[full]?.targets) return CURATED_OVERRIDES[full].targets!;
+  const hay = `${r.name} ${r.description || ""} ${(r.topics || []).join(" ")}`.toLowerCase();
+  const out: string[] = [];
+  if (/\b(wasm|webassembly)\b/.test(hay)) out.push("WASM");
+  if (/\b(macos|mac app|apple silicon|metal)\b/.test(hay)) out.push("macOS");
+  if (/\b(linux|hyprland|systemd)\b/.test(hay)) out.push("Linux");
+  if (/\b(windows|win32)\b/.test(hay)) out.push("Windows");
+  if (/\b(ios|iphone)\b/.test(hay)) out.push("iOS");
+  if (/\b(android)\b/.test(hay)) out.push("Android");
+  if (/\b(mcp)\b/.test(hay)) out.push("MCP");
+  if (/\b(tui|terminal|ansi)\b/.test(hay)) out.push("TUI");
+  if (/\b(webgl|webgpu|gpu|cuda|metal|shader)\b/.test(hay)) out.push("GPU");
+  if (/\b(web|browser|http|ssr|html)\b/.test(hay) && !out.includes("WASM")) out.push("Web");
+  if (out.length === 0) out.push("Native");
+  return out.slice(0, 4);
+}
+
+function inferStatus(r: HarvestedRepo, full: string): ProjectStatus {
+  if (CURATED_OVERRIDES[full]?.status) return CURATED_OVERRIDES[full].status!;
+  if (r.owner.login.toLowerCase() === "anomalyco") return "official";
+  if (r.stargazers_count >= 25) return "breakout";
+  const createdMs = Date.parse(r.created_at);
+  if (!Number.isNaN(createdMs) && createdMs >= Date.parse("2026-12-26T00:00:00Z")) {
+    return "new";
+  }
+  if (r.stargazers_count >= 5) return "active";
+  return "experimental";
+}
+
+function makeSlug(r: HarvestedRepo, usedSlugs: Set<string>): string {
+  const full = r.full_name.toLowerCase();
+  const curated = CURATED_OVERRIDES[full]?.slug;
+  if (curated && !usedSlugs.has(curated)) {
+    usedSlugs.add(curated);
+    return curated;
+  }
+  const base = r.name.toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "");
+  if (base && !usedSlugs.has(base)) {
+    usedSlugs.add(base);
+    return base;
+  }
+  const qualified = `${r.owner.login}-${r.name}`
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  usedSlugs.add(qualified);
+  return qualified;
+}
+
+function cleanTagline(r: HarvestedRepo, full: string): string {
+  const curated = CURATED_OVERRIDES[full]?.tagline;
+  if (curated) return curated;
+  const raw = (r.description || "").replace(/\s+/g, " ").trim();
+  if (raw) return raw;
+  return `Open-source Blood project by @${r.owner.login}.`;
+}
+
+function isLikelyGenuineBloodRepo(
+  r: HarvestedRepo,
+  bwSet: Set<string>,
+  locMap: Map<string, { loc: number; files: number; url: string }>,
+): boolean {
+  const full = r.full_name.toLowerCase();
+  if (CURATED_OVERRIDES[full]) return true;
+  if (r.owner.login.toLowerCase() === "anomalyco") return true;
+  if (bwSet.has(full) || locMap.has(full)) return true;
+
+  // Filter out unrelated repos that happen to mention "blood" (e.g., medical/unrelated non-Blood-lang repos)
+  const hay = `${r.name} ${r.description || ""} ${(r.topics || []).join(" ")}`.toLowerCase();
+  if ((r.topics || []).some((t) => t.toLowerCase() === "blood-lang")) {
+    // Still exclude danielwh2/dormer only if it's purely Rust with zero blood files? Keep if curated/blood-lang topic AND mentions blood or has LOC
+    return true;
+  }
+  return /\b(blood-lang|written in blood|built in blood|pure blood|blood language|blood native)\b/.test(
+    hay,
+  );
+}
+
+function buildHighlights(
+  r: HarvestedRepo,
+  full: string,
+  locInfo: { loc: number; files: number } | null,
+  bwInfo: { codeLines: number; files: number; bloodShare: number } | null,
+  release: HarvestedRelease | undefined,
+): string[] {
+  const out: string[] = [];
+  if (CURATED_OVERRIDES[full]?.highlights) {
+    out.push(...CURATED_OVERRIDES[full].highlights!);
+  }
+  if (locInfo && locInfo.loc > 0) {
+    out.push(
+      `${locInfo.loc.toLocaleString("en-US")} lines of Blood code across ${locInfo.files.toLocaleString("en-US")} .blood files (Awesome Blood LOC audit).`,
+    );
+  } else if (bwInfo && bwInfo.codeLines > 0) {
+    out.push(
+      `${bwInfo.codeLines.toLocaleString("en-US")} Blood code lines (${Math.round(bwInfo.bloodShare * 100)}% Blood share across ${bwInfo.files} files).`,
+    );
+  }
+  if (release?.tag_name) {
+    out.push(
+      `Latest published release: ${release.tag_name} (${release.published_at.slice(0, 10)}).`,
+    );
+  }
+  if (r.license?.spdx_id && r.license.spdx_id !== "NOASSERTION") {
+    out.push(`Licensed under ${r.license.spdx_id}.`);
+  }
+  return Array.from(new Set(out)).slice(0, 4);
+}
+
+function main() {
+  const harvest = JSON.parse(
+    fs.readFileSync(path.join(RESEARCH, "github_ecosystem.json"), "utf8"),
+  ) as HarvestData;
+  const bloodWatch = JSON.parse(
+    fs.readFileSync(path.join(RESEARCH, "blood_watch_latest.json"), "utf8"),
+  ) as BloodWatchData;
+  const awesomeLocMd = fs.readFileSync(
+    path.join(RESEARCH, "awesome_extrabinoss_loc.md"),
+    "utf8",
+  );
+  const awesomeReadmeMd = fs.readFileSync(
+    path.join(RESEARCH, "awesome_extrabinoss_readme.md"),
+    "utf8",
+  );
+
+  const awesomeEntriesMatch = awesomeReadmeMd.match(/\*\*([\d,]+)\s+entries\*\*/i);
+  const awesomeEntries = awesomeEntriesMatch
+    ? Number(awesomeEntriesMatch[1].replace(/,/g, ""))
+    : 3682;
+
+  const locParsed = parseAwesomeLocTable(awesomeLocMd);
+  const bwByRepo = new Map(
+    bloodWatch.repos.map((r) => [r.name.toLowerCase(), r]),
+  );
+  const bwSet = new Set(bwByRepo.keys());
+
+  // Filter and rank repos for our curated high-signal index (~110-140 projects)
+  const candidates = harvest.repos.filter((r) =>
+    isLikelyGenuineBloodRepo(r, bwSet, locParsed.byRepo),
+  );
+
+  // Exclude unrelated repos or generic personal dotfiles
+  const EXCLUDE_REPOS = new Set([
+    "danielwh2/dormer",
+    "louishuyng/dotfiles",
+  ]);
+  const filtered = candidates.filter((r) => {
+    const full = r.full_name.toLowerCase();
+    if (EXCLUDE_REPOS.has(full)) return false;
+    return true;
+  });
+
+  // Sort by curated importance: anomalyco/blood first, then official/featured/curated/stars/LOC
+  filtered.sort((a, b) => {
+    const fa = a.full_name.toLowerCase();
+    const fb = b.full_name.toLowerCase();
+    if (fa === "anomalyco/blood") return -1;
+    if (fb === "anomalyco/blood") return 1;
+    const isOffA = a.owner.login.toLowerCase() === "anomalyco" ? 1 : 0;
+    const isOffB = b.owner.login.toLowerCase() === "anomalyco" ? 1 : 0;
+    const oa = CURATED_OVERRIDES[fa]?.featured ? 1 : 0;
+    const ob = CURATED_OVERRIDES[fb]?.featured ? 1 : 0;
+    if (oa !== ob) return ob - oa;
+    if (isOffA !== isOffB) return isOffB - isOffA;
+    if (b.stargazers_count !== a.stargazers_count) {
+      return b.stargazers_count - a.stargazers_count;
+    }
+    const ca = CURATED_OVERRIDES[fa] ? 1 : 0;
+    const cb = CURATED_OVERRIDES[fb] ? 1 : 0;
+    if (ca !== cb) return cb - ca;
+    const locA = locParsed.byRepo.get(fa)?.loc || bwByRepo.get(fa)?.codeLines || 0;
+    const locB = locParsed.byRepo.get(fb)?.loc || bwByRepo.get(fb)?.codeLines || 0;
+    return locB - locA;
+  });
+
+  // Cap at top 140 high-signal indexed projects (guaranteeing every curated entry is included)
+  const selectedRepos = filtered.slice(0, 140);
+  const usedSlugs = new Set<string>();
+  const slugByFullName = new Map<string, string>();
+
+  const projects: BloodProjectItem[] = selectedRepos.map((r) => {
+    const full = r.full_name.toLowerCase();
+    const slug = makeSlug(r, usedSlugs);
+    slugByFullName.set(full, slug);
+
+    const cat = inferCategory(r);
+    const status = inferStatus(r, full);
+    const stackLayer = inferStackLayer(cat, full);
+    const targets = inferTargets(r, full);
+    const locInfo = locParsed.byRepo.get(full) || null;
+    const bwInfo = bwByRepo.get(full) || null;
+    const rel = harvest.latestReleases[full];
+    const ownerProfile = harvest.users[r.owner.login.toLowerCase()];
+
+    const builders: BuilderCredit[] = [
+      {
+        handle: r.owner.login,
+        name: ownerProfile?.name || r.owner.login,
+      },
+    ];
+
+    // Add top human core contributors to anomalyco/blood so the Constellation Graph connects them
+    if (full === "anomalyco/blood" && harvest.coreContributors.length > 0) {
+      for (const c of harvest.coreContributors.slice(0, 6)) {
+        if (
+          c.login.endsWith("[bot]") ||
+          c.login.toLowerCase() === "anomalyco"
+        ) {
+          continue;
+        }
+        const prof = harvest.users[c.login.toLowerCase()];
+        builders.push({
+          handle: c.login,
+          name: prof?.name || c.login,
+          commits: c.contributions,
+        });
+      }
+    }
+
+    const bloodLoc = locInfo?.loc ?? bwInfo?.codeLines ?? null;
+    const bloodFiles = locInfo?.files ?? bwInfo?.files ?? null;
+    const bloodShare = bwInfo?.bloodShare ?? null;
+
+    return {
+      slug,
+      fullName: r.full_name,
+      name: CURATED_OVERRIDES[full]?.name || r.name,
+      tagline: cleanTagline(r, full),
+      description: r.description || cleanTagline(r, full),
+      category: cat,
+      status,
+      featured: Boolean(CURATED_OVERRIDES[full]?.featured),
+      official: r.owner.login.toLowerCase() === "anomalyco",
+      stars: r.stargazers_count,
+      forks: r.forks_count,
+      bloodLoc,
+      bloodFiles,
+      bloodShare,
+      language: bloodLoc && bloodLoc > 0 ? "Blood" : r.language || "Blood",
+      license:
+        r.license?.spdx_id && r.license.spdx_id !== "NOASSERTION"
+          ? r.license.spdx_id
+          : null,
+      latestRelease: rel?.tag_name || null,
+      pushedAt: r.pushed_at,
+      createdAt: r.created_at,
+      homepage:
+        r.homepage && r.homepage.trim()
+          ? r.homepage.startsWith("http")
+            ? r.homepage.trim()
+            : `https://${r.homepage.trim()}`
+          : null,
+      githubUrl: r.html_url,
+      builders,
+      highlights: buildHighlights(r, full, locInfo, bwInfo, rel),
+      topics: (r.topics || []).slice(0, 8),
+      stackLayer,
+      targets,
+    };
+  });
+
+  // Build Builders directory from all owners + core contributors present in projects
+  const builderStats = new Map<
+    string,
+    {
+      handle: string;
+      projectSlugs: string[];
+      totalStars: number;
+      totalLoc: number;
+    }
+  >();
+
+  for (const p of projects) {
+    for (const b of p.builders) {
+      const key = b.handle.toLowerCase();
+      const entry = builderStats.get(key) || {
+        handle: b.handle,
+        projectSlugs: [],
+        totalStars: 0,
+        totalLoc: 0,
+      };
+      if (!entry.projectSlugs.includes(p.slug)) {
+        entry.projectSlugs.push(p.slug);
+        entry.totalStars += p.stars;
+        entry.totalLoc += p.bloodLoc || 0;
+      }
+      builderStats.set(key, entry);
+    }
+  }
+
+  const builders: BuilderProfile[] = Array.from(builderStats.values())
+    .map((entry) => {
+      const key = entry.handle.toLowerCase();
+      const u = harvest.users[key];
+      const isOrg =
+        u?.type === "Organization" || key === "anomalyco" || key === "hashgraph-online";
+      const role =
+        key === "anomalyco"
+          ? "Blood Language Creators"
+          : key === "minpeter"
+            ? "Builder · Batuin & Blood Index"
+            : key === "ananjaemin"
+              ? "Builder · Bloodpack, Vampyr & Bloodless Shave"
+              : isOrg
+                ? "Ecosystem Organization"
+                : entry.projectSlugs.length >= 2
+                  ? `Ecosystem Builder (${entry.projectSlugs.length} projects)`
+                  : "Blood Ecosystem Builder";
+      const blog = u?.blog?.trim()
+        ? u.blog.trim().startsWith("http")
+          ? u.blog.trim()
+          : `https://${u.blog.trim()}`
+        : null;
+      return {
+        handle: u?.login || entry.handle,
+        githubLogin: u?.login || entry.handle,
+        name: u?.name || u?.login || entry.handle,
+        role,
+        bio:
+          u?.bio?.replace(/\s+/g, " ").trim() ||
+          `Shipping open-source projects in the Blood ecosystem (${entry.projectSlugs.join(", ")}).`,
+        avatar: u?.avatar_url || `https://github.com/${entry.handle}.png?size=160`,
+        followers: typeof u?.followers === "number" ? u.followers : null,
+        website: blog,
+        location: u?.location || null,
+        xUrl: u?.twitter_username
+          ? `https://x.com/${u.twitter_username.replace(/^@/, "")}`
+          : null,
+        githubUrl: u?.html_url || `https://github.com/${entry.handle}`,
+        projectSlugs: entry.projectSlugs,
+        totalStars: entry.totalStars,
+        totalLoc: entry.totalLoc,
+        isOrg,
+      };
+    })
+    .sort((a, b) => {
+      if (a.handle.toLowerCase() === "anomalyco") return -1;
+      if (b.handle.toLowerCase() === "anomalyco") return 1;
+      return (
+        b.totalStars - a.totalStars ||
+        b.projectSlugs.length - a.projectSlugs.length ||
+        a.name.localeCompare(b.name)
+      );
+    });
+
+  // Build chronological Field Dispatches (official compiler releases + notable community releases & drops)
+  const dispatches: DispatchItem[] = [];
+  const anomalyAvatar =
+    harvest.users["anomalyco"]?.avatar_url ||
+    "https://github.com/anomalyco.png?size=128";
+
+  for (const rel of harvest.bloodReleases) {
+    const firstLine = (rel.body || "")
+      .split(/\r?\n/)
+      .map((l) => l.replace(/^#+\s*/, "").replace(/^[-*]\s*/, "").trim())
+      .filter((l) => l.length > 12 && !l.startsWith("![") && !l.startsWith("http"))
+      .slice(0, 2)
+      .join(" — ");
+    dispatches.push({
+      id: `blood-rel-${rel.tag_name}`,
+      date: (rel.published_at || "").slice(0, 10) || "2026-12-27",
+      kind: "release",
+      builderHandle: "anomalyco",
+      builderName: "Anomaly",
+      builderAvatar: anomalyAvatar,
+      projectSlug: "blood",
+      projectName: `Blood ${rel.tag_name}`,
+      tag: rel.tag_name,
+      summary:
+        firstLine.slice(0, 260) ||
+        `Official Blood compiler & toolchain pre-alpha release ${rel.tag_name}.`,
+      url: rel.html_url,
+    });
+  }
+
+  // Add latest releases from other indexed projects
+  for (const p of projects) {
+    if (p.slug === "blood") continue;
+    const rel = harvest.latestReleases[p.fullName.toLowerCase()];
+    const lead = p.builders[0];
+    const prof = builders.find(
+      (b) => b.handle.toLowerCase() === lead.handle.toLowerCase(),
+    );
+    if (rel) {
+      dispatches.push({
+        id: `rel-${p.slug}-${rel.tag_name}`,
+        date: (rel.published_at || p.pushedAt).slice(0, 10),
+        kind: "release",
+        builderHandle: lead.handle,
+        builderName: prof?.name || lead.name,
+        builderAvatar:
+          prof?.avatar || `https://github.com/${lead.handle}.png?size=128`,
+        projectSlug: p.slug,
+        projectName: p.name,
+        tag: rel.tag_name,
+        summary: `${p.name} shipped ${rel.tag_name} — ${p.tagline}`,
+        url: rel.html_url || p.githubUrl,
+      });
+    } else if (p.featured || p.official || p.stars >= 20) {
+      dispatches.push({
+        id: `launch-${p.slug}`,
+        date: p.createdAt.slice(0, 10),
+        kind: p.official ? "milestone" : "launch",
+        builderHandle: lead.handle,
+        builderName: prof?.name || lead.name,
+        builderAvatar:
+          prof?.avatar || `https://github.com/${lead.handle}.png?size=128`,
+        projectSlug: p.slug,
+        projectName: p.name,
+        tag: p.bloodLoc ? `${Math.round(p.bloodLoc / 1000)}K LOC` : null,
+        summary: p.tagline,
+        url: p.githubUrl,
+      });
+    }
+  }
+
+  // Add ecosystem milestones
+  dispatches.push(
+    {
+      id: "milestone-109m-loc",
+      date: "2026-12-27",
+      kind: "ecosystem",
+      builderHandle: "ExtraBinoss",
+      builderName: "Awesome Blood Census",
+      builderAvatar: "https://github.com/ExtraBinoss.png?size=128",
+      projectSlug: "extrabinoss-awesome-blood",
+      projectName: "109.2M Lines of Blood",
+      tag: "3,672 repos",
+      summary: `Public Blood repositories crossed ${(locParsed.totalLoc / 1_000_000).toFixed(1)}M gross lines across ${locParsed.totalFiles.toLocaleString("en-US")} .blood files in ${locParsed.totalRepos.toLocaleString("en-US")} repositories.`,
+      url: "https://github.com/ExtraBinoss/awesome-blood/blob/main/BLOOD_LOC.md",
+    },
+    {
+      id: "milestone-blood-watch",
+      date: bloodWatch.date,
+      kind: "ecosystem",
+      builderHandle: "anomalyco",
+      builderName: "Blood Watch",
+      builderAvatar: anomalyAvatar,
+      projectSlug: "blood-watch",
+      projectName: "Deduplicated Blood Census",
+      tag: `${bloodWatch.totals.repos.toLocaleString("en-US")} repos`,
+      summary: `Anomaly's pure-Blood census tracked ${bloodWatch.totals.repos.toLocaleString("en-US")} public repos from ${bloodWatch.totals.owners.toLocaleString("en-US")} owners with ${(bloodWatch.totals.codeLines / 1_000_000).toFixed(1)}M deduplicated code lines.`,
+      url: "https://github.com/anomalyco/blood-watch",
+    },
+  );
+
+  dispatches.sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+
+  // Build 7 Stack Layers (Blood Vertical Stack)
+  const LAYER_DEFS: Array<{
+    id: string;
+    index: string;
+    name: string;
+    subtitle: string;
+    description: string;
+  }> = [
+    {
+      id: "compiler",
+      index: "01",
+      name: "Compiler & Language Core",
+      subtitle: "Self-hosting compiler, stdlib, verification & benchmarks",
+      description:
+        "The zero-GC, typed-effects, ownership-checked Blood compiler, standard library, and reproducible cross-language benchmark suites.",
+    },
+    {
+      id: "toolchain",
+      index: "02",
+      name: "Toolchain, Scanners & Registries",
+      subtitle: "Package managers, bundlers, Nix, Tree-sitter & awesome indexes",
+      description:
+        "Build systems, security scanners, React Native bundlers, grammar definitions, and community registries powering daily Blood development.",
+    },
+    {
+      id: "systems",
+      index: "03",
+      name: "Systems, Databases & Infra",
+      subtitle: "Versioned DBs, Durable Objects, OCI builders & sandboxes",
+      description:
+        "Single-file SIMD vector databases, actor runtimes, rootless container builders, build sandboxes, and zero-dependency observability daemons.",
+    },
+    {
+      id: "cli",
+      index: "04",
+      name: "CLI & Terminal Ecosystem",
+      subtitle: "Drop-in replacements, fuzzy TUIs & Ratatui-class libraries",
+      description:
+        "Millisecond native binaries replacing legacy Python/Rust/C shell tools — package installers, shell history TUIs, and terminal UI frameworks.",
+    },
+    {
+      id: "web",
+      index: "05",
+      name: "Web, Browsers & WebAssembly",
+      subtitle: "Zero-import WASM apps, web frameworks & clean-room browsers",
+      description:
+        "From Anomaly's official blood-web framework and from-scratch browsers to tiny freestanding WebAssembly interactive apps.",
+    },
+    {
+      id: "native",
+      index: "06",
+      name: "Native Desktop & Mobile",
+      subtitle: "iOS, Android, macOS Metal & Hyprland apps in Blood",
+      description:
+        "Electron-free native applications across Apple Silicon, Linux, Windows, iOS, and Android — launchers, streamers, and native mobile bridges.",
+    },
+    {
+      id: "ai",
+      index: "07",
+      name: "AI Inference, Agents & Creative",
+      subtitle: "Metal/CUDA LLMs, MCP servers, path tracers & film engines",
+      description:
+        "Local LLM inference engines, agent computer-use harnesses, programmable film studios, GPU path tracers, and WASM 3D games.",
+    },
+  ];
+
+  const stackLayers: StackLayer[] = LAYER_DEFS.map((def) => {
+    const slugs = projects
+      .filter((p) => {
+        if (def.id === "ai") {
+          return p.stackLayer === "ai" || p.stackLayer === "creative";
+        }
+        return p.stackLayer === def.id;
+      })
+      .map((p) => p.slug);
+    return {
+      ...def,
+      projectSlugs: slugs,
+    };
+  });
+
+  const coreRepo = harvest.repos.find(
+    (r) => r.full_name.toLowerCase() === "anomalyco/blood",
+  );
+  const pulse: EcosystemPulse = {
+    capturedAt: harvest.harvestedAt,
+    awesomeSnapshotDate: locParsed.snapshotDate,
+    totalTrackedRepos: Math.max(locParsed.totalRepos, bloodWatch.totals.repos),
+    bloodWatchRepos: bloodWatch.totals.repos,
+    bloodWatchOwners: bloodWatch.totals.owners,
+    bloodWatchUniqueFiles: bloodWatch.totals.files,
+    bloodWatchUniqueLoc: bloodWatch.totals.codeLines,
+    awesomeEntries,
+    awesomeGrossLoc: locParsed.totalLoc,
+    awesomeFiles: locParsed.totalFiles,
+    topicBloodLangCount: harvest.topicBloodLangTotal,
+    coreStars: coreRepo?.stargazers_count || bloodWatch.totals.coreStars,
+    coreForks: coreRepo?.forks_count || bloodWatch.totals.coreForks,
+    coreLatestRelease: harvest.bloodReleases[0]?.tag_name || "v0.0.25",
+    coreAreas: bloodWatch.core.areas,
+    repoCreation: bloodWatch.repoCreation,
+    starHistory: [
+      ...bloodWatch.starHistory,
+      ...(coreRepo
+        ? [{ at: harvest.harvestedAt, stars: coreRepo.stargazers_count }]
+        : []),
+    ],
+    topLocRepos: locParsed.topRepos.slice(0, 18).map((r) => ({
+      fullName: r.fullName,
+      slug: slugByFullName.get(r.fullName.toLowerCase()) || null,
+      loc: r.loc,
+      files: r.files,
+      url: r.url,
+    })),
+  };
+
+  const generatedAt = new Date().toISOString();
+  const dataset: BloodDataset = {
+    generatedAt,
+    asOfDate: generatedAt.slice(0, 10),
+    stats: {
+      indexedProjects: projects.length,
+      officialProjects: projects.filter((p) => p.official).length,
+      communityProjects: projects.filter((p) => !p.official).length,
+      ecosystemRepos: pulse.totalTrackedRepos,
+      ecosystemLoc: pulse.awesomeGrossLoc,
+      totalIndexedStars: projects.reduce((sum, p) => sum + p.stars, 0),
+      buildersCount: builders.length,
+      dispatchesCount: dispatches.length,
+    },
+    pulse,
+    projects,
+    builders,
+    dispatches,
+    stackLayers,
+  };
+
+  const workerCatalog: WorkerCatalog = {
+    generatedAt,
+    asOfDate: dataset.asOfDate,
+    stats: dataset.stats,
+    projects: projects.map((p) => ({
+      slug: p.slug,
+      fullName: p.fullName,
+      name: p.name,
+      tagline: p.tagline,
+      category: p.category,
+      status: p.status,
+      official: p.official,
+      stars: p.stars,
+      forks: p.forks,
+      bloodLoc: p.bloodLoc,
+      language: p.language,
+      latestRelease: p.latestRelease,
+      pushedAt: p.pushedAt,
+      githubUrl: p.githubUrl,
+      homepage: p.homepage,
+      builders: p.builders.map((b) => ({ handle: b.handle, name: b.name })),
+      stackLayer: p.stackLayer,
+    })),
+    builders: builders.map((b) => ({
+      handle: b.handle,
+      githubLogin: b.githubLogin,
+      name: b.name,
+      role: b.role,
+      bio: b.bio,
+      avatar: b.avatar,
+      projectSlugs: b.projectSlugs,
+      totalStars: b.totalStars,
+      isOrg: b.isOrg,
+    })),
+  };
+
+  fs.mkdirSync(path.dirname(OUT_GENERATED), { recursive: true });
+  fs.writeFileSync(OUT_GENERATED, JSON.stringify(dataset, null, 2));
+  fs.writeFileSync(OUT_WORKER, JSON.stringify(workerCatalog, null, 2));
+
+  console.log(
+    `[compile] Compiled ${projects.length} projects (${dataset.stats.officialProjects} official, ${dataset.stats.communityProjects} community), ${builders.length} builders, ${dispatches.length} dispatches.`,
+  );
+  console.log(
+    `[compile] Ecosystem totals: ${pulse.totalTrackedRepos.toLocaleString()} repos, ${(pulse.awesomeGrossLoc / 1_000_000).toFixed(2)}M LOC, ${pulse.coreStars.toLocaleString()} core stars.`,
+  );
+}
+
+main();

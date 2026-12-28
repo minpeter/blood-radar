@@ -1,0 +1,34 @@
+name: Sync Blood Index Snapshot
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Refresh upstream Blood Watch & Awesome Blood feeds
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api -H "Accept: application/vnd.github.raw" repos/anomalyco/blood-watch/contents/data/latest.json > research/blood_watch_latest.json
+          gh api -H "Accept: application/vnd.github.raw" repos/ExtraBinoss/awesome-blood/contents/BLOOD_LOC.md > research/awesome_extrabinoss_loc.md
+          gh api -H "Accept: application/vnd.github.raw" repos/ExtraBinoss/awesome-blood/contents/README.md > research/awesome_extrabinoss_readme.md
+          bun run sync
+      - name: Commit updated snapshot if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet research/ src/data/ public/og/; then
+            git add research/ src/data/ public/og/
+            git commit -m "chore(data): scheduled blood ecosystem snapshot sync"
+            git push
+          fi

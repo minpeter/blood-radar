@@ -1,3 +1,4 @@
+import { isExcludedRepo } from "../src/data/curation";
 import rawCatalog from "../src/data/workerCatalog.json";
 import type {
   LiveRepoSnapshot,
@@ -18,6 +19,7 @@ const SNAPSHOT_TTL_SECONDS = 60 * 60 * 24 * 14; // 14 days
 const STALE_AFTER_MS = 1000 * 60 * 60 * 6; // 6 hours
 const DEGRADED_STALE_AFTER_MS = 1000 * 60 * 5; // 5 minutes
 const MANUAL_REFRESH_COOLDOWN_MS = 1000 * 60 * 5; // 5 minutes
+const WORKER_USER_AGENT = "blood-index-worker/1.0 (+https://blood.minpeter.internal)";
 
 type ETagMap = Record<string, string>;
 
@@ -36,12 +38,28 @@ const RELEASE_WATCH_REPOS: Array<{ owner: string; repo: string }> = [
   { owner: "anomalyco", repo: "thorn" },
   { owner: "anomalyco", repo: "blood-web" },
   { owner: "anomalyco", repo: "blood-watch" },
+  { owner: "anomalyco", repo: "blood-gpu" },
+  { owner: "anomalyco", repo: "blood-emulator" },
   { owner: "minpeter", repo: "batuin" },
   { owner: "ananjaemin", repo: "bloodpack" },
+  { owner: "ananjaemin", repo: "vampyr" },
+  { owner: "ananjaemin", repo: "bloodless-shave" },
   { owner: "erkamyaman", repo: "blood-native" },
   { owner: "Heman10x-NGU", repo: "llama.blood" },
   { owner: "hashgraph-online", repo: "blood-scanner" },
   { owner: "orhun", repo: "batatui" },
+  { owner: "ryuzcorp", repo: "blade" },
+  { owner: "0xkernveil", repo: "BloodDB" },
+  { owner: "G-man3207", repo: "Hemoglobin" },
+  { owner: "a2c2i", repo: "blood-bench" },
+  { owner: "rholo", repo: "blood-mcp" },
+  { owner: "Dafenxz0", repo: "blooddesk" },
+  { owner: "needle-tools", repo: "bloodwork" },
+  { owner: "ExtraBinoss", repo: "bloodfetch" },
+  { owner: "sdairs", repo: "bloodhouse" },
+  { owner: "devteapot", repo: "bloody" },
+  { owner: "vjeux", repo: "stlaplus" },
+  { owner: "forktheseguys", repo: "blood-stt" },
 ];
 
 const KNOWN_FULL_NAMES = new Set(
@@ -70,12 +88,12 @@ interface GithubFetchResult<T> {
 
 async function fetchGithubJson<T>(
   url: string,
-  etags: ETagMap,
+  etags: Readonly<ETagMap>,
   token?: string,
 ): Promise<GithubFetchResult<T>> {
   const headers: Record<string, string> = {
     Accept: "application/vnd.github+json",
-    "User-Agent": "blood-index-worker/1.0 (+https://blood.minpeter.com)",
+    "User-Agent": WORKER_USER_AGENT,
     "X-GitHub-Api-Version": "2022-11-28",
   };
   if (token) {
@@ -113,7 +131,6 @@ async function fetchGithubJson<T>(
     }
 
     const data = (await res.json()) as T;
-    if (etag) etags[url] = etag;
     return { status: "ok", data, etag, rateLimitRemaining };
   } catch (err) {
     return {
@@ -150,9 +167,12 @@ function toLiveRepo(
     fullName: r.full_name,
     name: r.name,
     owner,
-    stars: r.stargazers_count ?? prev?.stars ?? 0,
-    forks: r.forks_count ?? prev?.forks ?? 0,
-    pushedAt: r.pushed_at || prev?.pushedAt || new Date().toISOString(),
+    stars: Math.max(r.stargazers_count ?? 0, prev?.stars ?? 0),
+    forks: Math.max(r.forks_count ?? 0, prev?.forks ?? 0),
+    pushedAt:
+      r.pushed_at && isLaterIso(r.pushed_at, prev?.pushedAt)
+        ? r.pushed_at
+        : prev?.pushedAt || r.pushed_at || new Date().toISOString(),
     createdAt: r.created_at || prev?.createdAt,
     description: r.description ?? prev?.description ?? null,
     language: r.language ?? prev?.language ?? null,
@@ -201,6 +221,11 @@ export function buildBaselineSnapshot(): LiveSnapshot {
   };
 }
 
+export function resetMemoryFallbackForTest(): void {
+  inFlightSync = null;
+  memoryFallbackRecord = null;
+}
+
 export async function runLiveSync(
   env: WorkerEnv,
   previous?: LiveSnapshot | null,
@@ -247,11 +272,13 @@ async function executeLiveSync(
 
   if (topicRes.status === "ok" && topicRes.data) {
     githubOkCount++;
+    if (topicRes.etag) etags[topicUrl] = topicRes.etag;
     if (typeof topicRes.data.total_count === "number") {
       topicBloodLangTotal = topicRes.data.total_count;
     }
     for (const r of topicRes.data.items || []) {
       if (r.private || r.archived) continue;
+      if (isExcludedRepo(r.full_name)) continue;
       const key = r.full_name.toLowerCase();
       const mapped = toLiveRepo(r, repos[key]);
       repos[key] = mapped;
@@ -266,10 +293,10 @@ async function executeLiveSync(
     githubErrorNote = topicRes.error;
   }
 
-  // 2. Fetch @anomalyco repos to stay current on official Blood repos
-  if (latestRateLimit === null || latestRateLimit > 6) {
-    const orgUrl =
-      "https://api.github.com/orgs/anomalyco/repos?per_page=100&sort=pushed&direction=desc&page=1";
+  // 2. Fetch @anomalyco repos (pages 1–2 since org exceeds 100 repos)
+  for (const page of [1, 2]) {
+    if (latestRateLimit !== null && latestRateLimit <= 6) break;
+    const orgUrl = `https://api.github.com/orgs/anomalyco/repos?per_page=100&sort=pushed&direction=desc&page=${page}`;
     const orgRes = await fetchGithubJson<RawGithubRepo[]>(
       orgUrl,
       etags,
@@ -280,8 +307,10 @@ async function executeLiveSync(
     }
     if (orgRes.status === "ok" && Array.isArray(orgRes.data)) {
       githubOkCount++;
+      if (orgRes.etag) etags[orgUrl] = orgRes.etag;
       for (const r of orgRes.data) {
         if (r.private || r.archived) continue;
+        if (isExcludedRepo(r.full_name)) continue;
         const key = r.full_name.toLowerCase();
         const isBloodRelated =
           KNOWN_FULL_NAMES.has(key) ||
@@ -293,36 +322,51 @@ async function executeLiveSync(
           discoveredNew.push(mapped);
         }
       }
+      if (orgRes.data.length < 100) break;
     } else if (orgRes.status === "not_modified") {
       githubCachedCount++;
+    } else {
+      break;
     }
   }
 
-  // 3. Check latest releases for core + standout repos (REST API + Atom fallback)
+  // 3. Check latest releases for core + standout repos (REST /releases?per_page=3 handles prereleases + Atom fallback)
   for (const target of RELEASE_WATCH_REPOS) {
     const key = `${target.owner}/${target.repo}`.toLowerCase();
+    if (!repos[key]) continue;
+
     const canUseApi =
       Boolean(env.GITHUB_TOKEN) ||
       latestRateLimit === null ||
       latestRateLimit > 10;
 
     if (canUseApi) {
-      const relUrl = `https://api.github.com/repos/${target.owner}/${target.repo}/releases/latest`;
-      const relRes = await fetchGithubJson<{
-        tag_name?: string;
-        published_at?: string;
-      }>(relUrl, etags, env.GITHUB_TOKEN);
+      const relUrl = `https://api.github.com/repos/${target.owner}/${target.repo}/releases?per_page=3`;
+      const relRes = await fetchGithubJson<
+        Array<{
+          tag_name?: string;
+          published_at?: string;
+          created_at?: string;
+          draft?: boolean;
+        }>
+      >(relUrl, etags, env.GITHUB_TOKEN);
       if (relRes.rateLimitRemaining !== undefined) {
         latestRateLimit = relRes.rateLimitRemaining;
       }
-      if (relRes.status === "ok" && relRes.data?.tag_name && repos[key]) {
+      if (relRes.status === "ok" && Array.isArray(relRes.data)) {
         githubOkCount++;
-        repos[key] = {
-          ...repos[key],
-          latestRelease: relRes.data.tag_name,
-          latestReleaseAt:
-            relRes.data.published_at || repos[key].latestReleaseAt,
-        };
+        if (relRes.etag) etags[relUrl] = relRes.etag;
+        const latest = relRes.data.find((r) => !r.draft && r.tag_name);
+        if (latest?.tag_name) {
+          repos[key] = {
+            ...repos[key],
+            latestRelease: latest.tag_name,
+            latestReleaseAt:
+              latest.published_at ||
+              latest.created_at ||
+              repos[key].latestReleaseAt,
+          };
+        }
         continue;
       } else if (relRes.status === "not_modified") {
         githubCachedCount++;
@@ -331,64 +375,68 @@ async function executeLiveSync(
     }
 
     // Rate-limit-free Atom fallback
-    if (repos[key]) {
-      try {
-        const atomUrl = `https://github.com/${target.owner}/${target.repo}/releases.atom`;
-        const atomHeaders: Record<string, string> = {
-          "User-Agent": "blood-index-worker/1.0 (+https://blood.minpeter.com)",
-          Accept: "application/atom+xml,application/xml;q=0.9,*/*;q=0.8",
-        };
-        if (etags[atomUrl]) atomHeaders["If-None-Match"] = etags[atomUrl];
-        const atomRes = await fetch(atomUrl, {
-          headers: atomHeaders,
-          signal: AbortSignal.timeout(4000),
-        });
-        if (atomRes.status === 304) {
-          githubCachedCount++;
-          continue;
-        }
-        if (atomRes.ok) {
-          const et = atomRes.headers.get("etag");
-          if (et) etags[atomUrl] = et;
-          const xml = await atomRes.text();
-          const entryMatch = xml.match(/<entry>([\s\S]*?)<\/entry>/);
-          if (entryMatch?.[1]) {
-            const linkTag = entryMatch[1].match(/releases\/tag\/([^"&<]+)/);
-            const updatedTag = entryMatch[1].match(
-              /<updated>([^<]+)<\/updated>/,
-            );
-            const tag = linkTag?.[1] ? decodeURIComponent(linkTag[1]) : null;
-            if (tag) {
-              githubOkCount++;
-              repos[key] = {
-                ...repos[key],
-                latestRelease: tag,
-                latestReleaseAt: updatedTag?.[1] || repos[key].latestReleaseAt,
-                pushedAt:
-                  updatedTag?.[1] &&
-                  isLaterIso(updatedTag[1], repos[key].pushedAt)
-                    ? updatedTag[1]
-                    : repos[key].pushedAt,
-              };
+    try {
+      const atomUrl = `https://github.com/${target.owner}/${target.repo}/releases.atom`;
+      const atomHeaders: Record<string, string> = {
+        "User-Agent": WORKER_USER_AGENT,
+        Accept: "application/atom+xml,application/xml;q=0.9,*/*;q=0.8",
+      };
+      if (etags[atomUrl]) atomHeaders["If-None-Match"] = etags[atomUrl];
+      const atomRes = await fetch(atomUrl, {
+        headers: atomHeaders,
+        signal: AbortSignal.timeout(4000),
+      });
+      if (atomRes.status === 304) {
+        githubCachedCount++;
+        continue;
+      }
+      if (atomRes.ok) {
+        const et = atomRes.headers.get("etag");
+        if (et) etags[atomUrl] = et;
+        const xml = await atomRes.text();
+        const entryMatch = xml.match(/<entry>([\s\S]*?)<\/entry>/);
+        if (entryMatch?.[1]) {
+          const linkTag = entryMatch[1].match(/releases\/tag\/([^"&<]+)/);
+          const updatedTag = entryMatch[1].match(/<updated>([^<]+)<\/updated>/);
+          let tag: string | null = null;
+          if (linkTag?.[1]) {
+            try {
+              tag = decodeURIComponent(linkTag[1]);
+            } catch {
+              tag = linkTag[1];
             }
           }
+          if (tag) {
+            githubOkCount++;
+            repos[key] = {
+              ...repos[key],
+              latestRelease: tag,
+              latestReleaseAt: updatedTag?.[1] || repos[key].latestReleaseAt,
+              pushedAt:
+                updatedTag?.[1] && isLaterIso(updatedTag[1], repos[key].pushedAt)
+                  ? updatedTag[1]
+                  : repos[key].pushedAt,
+            };
+          }
         }
-      } catch {
-        // Non-fatal
       }
+    } catch {
+      // Non-fatal
     }
   }
 
-  // Merge newly discovered repos
+  // Merge newly discovered repos (strictly filtering excluded non-Blood repos)
   const newReposMap = new Map<string, LiveRepoSnapshot>();
   for (const prevNew of base.newRepos || []) {
     const key = prevNew.fullName.toLowerCase();
-    if (KNOWN_FULL_NAMES.has(key)) continue;
+    if (KNOWN_FULL_NAMES.has(key) || isExcludedRepo(prevNew.fullName)) continue;
     const latest = repos[key] || prevNew;
     if (!latest.archived) newReposMap.set(key, latest);
   }
   for (const fresh of discoveredNew) {
-    if (!fresh.archived) newReposMap.set(fresh.fullName.toLowerCase(), fresh);
+    if (!fresh.archived && !isExcludedRepo(fresh.fullName)) {
+      newReposMap.set(fresh.fullName.toLowerCase(), fresh);
+    }
   }
   const newRepos = Array.from(newReposMap.values())
     .sort((a, b) => b.stars - a.stars)
@@ -423,10 +471,81 @@ async function executeLiveSync(
     },
   };
 
+  // Never pin a cold-start degraded fallback — allow immediate retry once upstream recovers
   const isColdStartDegraded = !previous && githubState === "degraded";
-  const record: StoredLiveRecord = { version: 2, snapshot, etags };
 
   if (!isColdStartDegraded) {
+    // Re-check latest KV record right before writing to prevent concurrent regression
+    const latestRecord = await readCachedRecord(env);
+    if (
+      latestRecord &&
+      isLaterIso(latestRecord.snapshot.syncedAt, base.syncedAt)
+    ) {
+      if (githubOkCount === 0) {
+        return latestRecord.snapshot;
+      }
+      for (const [k, latestRepo] of Object.entries(latestRecord.snapshot.repos)) {
+        if (isExcludedRepo(latestRepo.fullName)) continue;
+        const cur = snapshot.repos[k];
+        if (!cur) {
+          snapshot.repos[k] = latestRepo;
+        } else {
+          snapshot.repos[k] = {
+            ...cur,
+            stars: Math.max(cur.stars, latestRepo.stars),
+            forks: Math.max(cur.forks, latestRepo.forks),
+            pushedAt: isLaterIso(latestRepo.pushedAt, cur.pushedAt)
+              ? latestRepo.pushedAt
+              : cur.pushedAt,
+            latestRelease:
+              latestRepo.latestRelease &&
+              (!cur.latestRelease ||
+                isLaterIso(latestRepo.latestReleaseAt, cur.latestReleaseAt))
+                ? latestRepo.latestRelease
+                : cur.latestRelease,
+            latestReleaseAt:
+              latestRepo.latestRelease &&
+              (!cur.latestRelease ||
+                isLaterIso(latestRepo.latestReleaseAt, cur.latestReleaseAt))
+                ? latestRepo.latestReleaseAt || cur.latestReleaseAt
+                : cur.latestReleaseAt || latestRepo.latestReleaseAt,
+          };
+        }
+      }
+      if (
+        typeof latestRecord.snapshot.topicBloodLangTotal === "number" &&
+        (snapshot.topicBloodLangTotal === null ||
+          latestRecord.snapshot.topicBloodLangTotal >
+            snapshot.topicBloodLangTotal)
+      ) {
+        snapshot.topicBloodLangTotal = latestRecord.snapshot.topicBloodLangTotal;
+      }
+      // Preserve any valid newly discovered repos from the concurrent winner
+      const mergedNew = new Map<string, LiveRepoSnapshot>();
+      for (const nr of [
+        ...(latestRecord.snapshot.newRepos || []),
+        ...snapshot.newRepos,
+      ]) {
+        const key = nr.fullName.toLowerCase();
+        if (KNOWN_FULL_NAMES.has(key) || isExcludedRepo(nr.fullName)) continue;
+        const existing = mergedNew.get(key);
+        mergedNew.set(
+          key,
+          existing
+            ? {
+                ...nr,
+                stars: Math.max(nr.stars, existing.stars),
+                forks: Math.max(nr.forks, existing.forks),
+              }
+            : nr,
+        );
+      }
+      snapshot.newRepos = Array.from(mergedNew.values())
+        .sort((a, b) => b.stars - a.stars)
+        .slice(0, 12);
+    }
+
+    const record: StoredLiveRecord = { version: 2, snapshot, etags };
     memoryFallbackRecord = record;
     if (env.LIVE_KV) {
       await env.LIVE_KV.put(KV_SNAPSHOT_KEY, JSON.stringify(record), {
@@ -470,6 +589,38 @@ export async function readCachedSnapshot(
   return rec?.snapshot ?? null;
 }
 
+export function isRecordStale(snapshot: LiveSnapshot): boolean {
+  const ageMs = Date.now() - Date.parse(snapshot.syncedAt);
+  const effectiveStaleMs =
+    snapshot.sources?.github?.state === "degraded"
+      ? DEGRADED_STALE_AFTER_MS
+      : STALE_AFTER_MS;
+  return Number.isNaN(ageMs) || ageMs > effectiveStaleMs;
+}
+
+/**
+ * Reads cached snapshot and triggers a non-blocking background refresh via
+ * `ctx.waitUntil` when the cached record is stale (or KV is bound but empty).
+ */
+export async function readCachedSnapshotWithSwr(
+  env: WorkerEnv,
+  ctx?: ExecutionContext,
+): Promise<LiveSnapshot | null> {
+  const rec = await readCachedRecord(env);
+  if (!rec) {
+    if (env.LIVE_KV && ctx) {
+      ctx.waitUntil(runLiveSync(env, null, null).catch(() => {}));
+    }
+    return null;
+  }
+  if (ctx && isRecordStale(rec.snapshot)) {
+    ctx.waitUntil(
+      runLiveSync(env, rec.snapshot, rec.etags).catch(() => {}),
+    );
+  }
+  return rec.snapshot;
+}
+
 export async function getLiveSnapshot(
   env: WorkerEnv,
   ctx?: ExecutionContext,
@@ -492,12 +643,7 @@ export async function getLiveSnapshot(
     return { snapshot: fresh, cacheState: "MISS" };
   }
 
-  const effectiveStaleMs =
-    cached.sources?.github?.state === "degraded"
-      ? DEGRADED_STALE_AFTER_MS
-      : STALE_AFTER_MS;
-
-  if (Number.isNaN(ageMs) || ageMs > effectiveStaleMs) {
+  if (isRecordStale(cached)) {
     if (ctx) {
       ctx.waitUntil(runLiveSync(env, cached, cachedEtags));
       return { snapshot: cached, cacheState: "STALE" };

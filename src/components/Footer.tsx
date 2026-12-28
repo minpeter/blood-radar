@@ -1,4 +1,9 @@
 export function Footer() {
+  const siteHost =
+    typeof window !== "undefined" && window.location.host
+      ? window.location.host
+      : "blood.minpeter.internal";
+
   return (
     <footer className="border-t border-white/[0.1] bg-black">
       <div className="mx-auto max-w-[1380px] space-y-8 px-5 py-12 sm:px-8">
@@ -16,9 +21,7 @@ export function Footer() {
             </div>
             <p className="max-w-md text-xs leading-relaxed text-white/66">
               An independent ecosystem radar at{" "}
-              <span className="font-mono-tech text-white/75">
-                blood.minpeter.com
-              </span>{" "}
+              <span className="font-mono-tech text-white/75">{siteHost}</span>{" "}
               indexing the official Blood toolchain, standout community apps,
               LOC telemetry, and builders across GitHub.
             </p>
@@ -67,10 +70,7 @@ export function Footer() {
             <span className="font-mono-tech uppercase tracking-[0.08em] text-[#dc1f3a]">
               Unofficial radar
             </span>{" "}
-            —{" "}
-            <span className="font-mono-tech text-white/66">
-              blood.minpeter.com
-            </span>{" "}
+            — <span className="font-mono-tech text-white/66">{siteHost}</span>{" "}
             is an independent community archive inspired by Anomaly Index and is
             not affiliated with or endorsed by Anomaly. Upstream census data
             credited to{" "}

@@ -19,9 +19,10 @@ export default defineConfig({
       },
     },
     assets: {
-      notFoundHandling: "single-page-application",
+      notFoundHandling: "none",
       runWorkerFirst: [
         "/",
+        "/index.html",
         "/p/*",
         "/feed",
         "/team",
@@ -38,9 +39,6 @@ export default defineConfig({
       ASSETS: bindings.assets(),
     },
     triggers: [
-      triggers.fetch({
-        pattern: "blood.minpeter.com/*",
-      }),
       triggers.scheduled({
         schedule: "0 */6 * * *",
       }),

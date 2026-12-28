@@ -10,7 +10,10 @@ import {
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryStates } from "nuqs";
 import { ArrowUpRight, ExternalLink, Search, X } from "lucide-react";
+import { BuilderAvatar } from "../components/BuilderAvatar";
+import { InlineCodeText } from "../components/InlineCodeText";
 import { MinimalSelect } from "../components/MinimalSelect";
+import { SmoothImage } from "../components/SmoothImage";
 import type {
   BloodDataset,
   BloodProjectItem,
@@ -187,6 +190,7 @@ export function IndexPage({
         return false;
       }
       if (filters.liveOnly && !isProjectLive(p)) return false;
+      if (filters.demoOnly && !p.homepage) return false;
       if (builderFilter !== "all") {
         const matched = p.builders.some((b) =>
           exactBuilderMatch
@@ -236,6 +240,7 @@ export function IndexPage({
     filters.status !== "all" ||
     filters.officialOnly ||
     filters.liveOnly ||
+    filters.demoOnly ||
     filters.sort !== "featured";
 
   const activeProject = useMemo(() => {
@@ -390,6 +395,9 @@ export function IndexPage({
 
       if (e.key === "ArrowDown" || e.key === "j") {
         e.preventDefault();
+        if (document.activeElement instanceof HTMLElement) {
+          document.activeElement.blur();
+        }
         const idx = flatOrder.findIndex((p) => p.slug === activeProject?.slug);
         const next = flatOrder[(idx + 1) % flatOrder.length];
         if (next) {
@@ -402,6 +410,9 @@ export function IndexPage({
         }
       } else if (e.key === "ArrowUp" || e.key === "k") {
         e.preventDefault();
+        if (document.activeElement instanceof HTMLElement) {
+          document.activeElement.blur();
+        }
         const idx = flatOrder.findIndex((p) => p.slug === activeProject?.slug);
         const prev = flatOrder[(idx - 1 + flatOrder.length) % flatOrder.length];
         if (prev) {
@@ -433,6 +444,7 @@ export function IndexPage({
       status: "all",
       officialOnly: false,
       liveOnly: false,
+      demoOnly: false,
       sort: "featured",
     });
   };
@@ -509,8 +521,8 @@ export function IndexPage({
               type="text"
               value={filters.q}
               onChange={(e) => setFilters({ q: e.target.value })}
-              placeholder="Find a repo, builder, bundler, or target..."
-              className="w-full bg-transparent py-1.5 pr-8 pl-6 text-[13px] text-white placeholder:text-white/58 focus-visible:outline-none"
+              placeholder="Search repos, builders, targets..."
+              className="w-full bg-transparent py-2 sm:py-1.5 pr-8 pl-6 text-[13px] text-white placeholder:text-white/58 focus-visible:outline-none"
             />
             {filters.q ? (
               <button
@@ -528,7 +540,7 @@ export function IndexPage({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 sm:gap-5 text-[12px] text-white/66">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 sm:gap-x-5 text-[12px] text-white/66">
             <MinimalSelect
               ariaLabel="Filter by builder"
               value={filters.builder}
@@ -565,7 +577,7 @@ export function IndexPage({
               onClick={() =>
                 setFilters({ officialOnly: !filters.officialOnly })
               }
-              className={`cursor-pointer transition-colors ${
+              className={`min-h-[36px] sm:min-h-0 cursor-pointer py-1.5 sm:py-1 whitespace-nowrap transition-colors ${
                 filters.officialOnly
                   ? "font-medium text-[#ff5a70]"
                   : "text-white/66 hover:text-white"
@@ -592,11 +604,11 @@ export function IndexPage({
               ]}
             />
 
-            <div className="hidden sm:flex items-center gap-3 border-l border-white/[0.12] pl-4">
+            <div className="flex items-center gap-3 sm:border-l sm:border-white/[0.12] sm:pl-4">
               <button
                 type="button"
                 onClick={() => setFilters({ view: "grid" })}
-                className={`cursor-pointer transition-colors ${
+                className={`min-h-[36px] sm:min-h-0 cursor-pointer py-1.5 sm:py-1 transition-colors ${
                   filters.view === "grid"
                     ? "font-medium text-white"
                     : "text-white/62 hover:text-white"
@@ -607,7 +619,7 @@ export function IndexPage({
               <button
                 type="button"
                 onClick={() => setFilters({ view: "table" })}
-                className={`cursor-pointer transition-colors ${
+                className={`min-h-[36px] sm:min-h-0 cursor-pointer py-1.5 sm:py-1 transition-colors ${
                   filters.view === "table"
                     ? "font-medium text-white"
                     : "text-white/62 hover:text-white"
@@ -621,7 +633,7 @@ export function IndexPage({
               <button
                 type="button"
                 onClick={resetAll}
-                className="cursor-pointer text-white/66 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white"
+                className="min-h-[36px] sm:min-h-0 cursor-pointer py-1.5 sm:py-1 text-white/66 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white"
               >
                 Reset
               </button>
@@ -630,11 +642,11 @@ export function IndexPage({
         </div>
 
         {/* Plain-text category rail */}
-        <div className="no-scrollbar -mx-5 flex items-center gap-x-5 overflow-x-auto px-5 pb-0.5 text-[12px] whitespace-nowrap sm:mx-0 sm:flex-wrap sm:gap-y-2 sm:overflow-visible sm:px-0">
+        <div className="no-scrollbar -mx-5 flex items-center gap-x-5 overflow-x-auto px-5 text-[12px] whitespace-nowrap sm:mx-0 sm:flex-wrap sm:gap-y-2 sm:overflow-visible sm:px-0">
           <button
             type="button"
             onClick={() => setFilters({ cat: "all" })}
-            className={`shrink-0 cursor-pointer py-0.5 transition-colors ${
+            className={`shrink-0 cursor-pointer py-2 sm:py-0.5 transition-colors ${
               filters.cat === "all"
                 ? "font-medium text-white"
                 : "text-white/62 hover:text-white/80"
@@ -652,7 +664,7 @@ export function IndexPage({
                 status: filters.status === "breakout" ? "all" : "breakout",
               })
             }
-            className={`shrink-0 cursor-pointer py-0.5 transition-colors ${
+            className={`shrink-0 cursor-pointer py-2 sm:py-0.5 transition-colors ${
               filters.status === "breakout"
                 ? "font-medium text-[#ff5a70]"
                 : "text-white/62 hover:text-white/80"
@@ -667,7 +679,7 @@ export function IndexPage({
               onClick={() =>
                 setFilters({ cat: filters.cat === cat ? "all" : cat })
               }
-              className={`shrink-0 cursor-pointer py-0.5 transition-colors ${
+              className={`shrink-0 cursor-pointer py-2 sm:py-0.5 transition-colors ${
                 filters.cat === cat
                   ? "font-medium text-white"
                   : "text-white/62 hover:text-white/80"
@@ -677,6 +689,44 @@ export function IndexPage({
             </button>
           ))}
         </div>
+
+        {/* Removable chips for facet-driven filters (has:demo, is:live, status:*) */}
+        {(filters.liveOnly ||
+          filters.demoOnly ||
+          (filters.status !== "all" && filters.status !== "breakout")) && (
+          <div className="flex flex-wrap items-center gap-2 pt-0.5 font-mono-tech text-[11px]">
+            {filters.demoOnly && (
+              <button
+                type="button"
+                onClick={() => setFilters({ demoOnly: false })}
+                className="inline-flex cursor-pointer items-center gap-1.5 border border-[#dc1f3a]/55 bg-[#dc1f3a]/12 px-2 py-0.5 text-white/90 transition-colors hover:border-[#dc1f3a]"
+              >
+                <span>has:demo</span>
+                <X className="h-3 w-3 text-[#ff5a70]" />
+              </button>
+            )}
+            {filters.liveOnly && (
+              <button
+                type="button"
+                onClick={() => setFilters({ liveOnly: false })}
+                className="inline-flex cursor-pointer items-center gap-1.5 border border-[#dc1f3a]/55 bg-[#dc1f3a]/12 px-2 py-0.5 text-white/90 transition-colors hover:border-[#dc1f3a]"
+              >
+                <span>is:live</span>
+                <X className="h-3 w-3 text-[#ff5a70]" />
+              </button>
+            )}
+            {filters.status !== "all" && filters.status !== "breakout" && (
+              <button
+                type="button"
+                onClick={() => setFilters({ status: "all" })}
+                className="inline-flex cursor-pointer items-center gap-1.5 border border-white/25 bg-white/[0.04] px-2 py-0.5 text-white/90 transition-colors hover:border-white/50"
+              >
+                <span>status:{filters.status}</span>
+                <X className="h-3 w-3 text-white/66" />
+              </button>
+            )}
+          </div>
+        )}
       </section>
 
       {/* MAIN INDEX */}
@@ -838,30 +888,31 @@ export function IndexPage({
           {/* RIGHT: Sticky Dark Telemetry Inspection Plate */}
           {activeProject && (
             <aside className="hidden md:block">
-              <div className="sticky top-[78px] space-y-5">
-                <div
-                  key={activeProject.slug}
-                  className="animate-plate-fade border border-white/[0.12] bg-[#060607]"
-                >
-                  {/* Pre-rendered 1200x630 Shareable Plate */}
+              <div className="sticky top-[78px] space-y-4 md:max-h-[calc(100dvh-96px)] md:overflow-y-auto no-scrollbar">
+                <div className="border border-white/[0.12] bg-[#060607]">
+                  {/* Pre-rendered 1200x630 Shareable Plate — unobstructed */}
                   <button
                     type="button"
                     onClick={() => openProduct(activeProject.slug)}
-                    className="group relative block w-full cursor-pointer overflow-hidden border-b border-white/[0.1] bg-black text-left"
+                    aria-label={`Open ${activeProject.name} dossier`}
+                    className="group relative block aspect-[1200/630] w-full cursor-pointer overflow-hidden border-b border-white/[0.1] bg-black text-left"
                   >
-                    <img
-                      src={`/og/product/${encodeURIComponent(activeProject.slug)}.png`}
+                    <SmoothImage
+                      src={
+                        activeProject.live?.isNewlyDiscovered
+                          ? `/og/product/${encodeURIComponent(activeProject.slug)}.svg`
+                          : `/og/product/${encodeURIComponent(activeProject.slug)}.png`
+                      }
+                      fallbackSrc={
+                        activeProject.live?.isNewlyDiscovered
+                          ? "/og/page/index.png"
+                          : `/og/product/${encodeURIComponent(activeProject.slug)}.svg`
+                      }
                       alt={`${activeProject.name} telemetry preview`}
-                      className="aspect-[1200/630] w-full object-cover transition-transform duration-300 group-hover:scale-[1.015]"
-                      onError={(e) => {
-                        (e.currentTarget as HTMLImageElement).src =
-                          "/og/page/index.png";
-                      }}
+                      loading="eager"
+                      keepPrevious
+                      className="object-cover transition-transform duration-300 group-hover:scale-[1.015]"
                     />
-                    <span className="absolute right-3 bottom-3 inline-flex items-center gap-1 border border-white/25 bg-black/85 px-2 py-1 font-mono-tech text-[10px] text-white/85 backdrop-blur-sm transition-colors group-hover:border-[#dc1f3a]">
-                      Open dossier
-                      <ArrowUpRight className="h-3 w-3" />
-                    </span>
                   </button>
 
                   {/* Plate Dossier Body */}
@@ -946,7 +997,9 @@ export function IndexPage({
                         {activeProject.highlights.slice(0, 2).map((h) => (
                           <li key={h} className="flex items-start gap-2.5">
                             <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#dc1f3a]" />
-                            <span className="line-clamp-2">{h}</span>
+                            <span className="line-clamp-2">
+                              <InlineCodeText text={h} />
+                            </span>
                           </li>
                         ))}
                       </ul>
@@ -964,13 +1017,11 @@ export function IndexPage({
                               onClick={() => setFilters({ builder: b.handle })}
                               className="group inline-flex cursor-pointer items-center gap-1.5 border border-white/[0.12] bg-white/[0.02] px-2 py-1 text-[11px] text-white/75 transition-colors hover:border-[#dc1f3a]/60 hover:text-white"
                             >
-                              <img
-                                src={
-                                  prof?.avatar ||
-                                  `https://github.com/${b.handle}.png?size=64`
-                                }
-                                alt=""
-                                className="portrait-mono h-4 w-4 rounded-full object-cover"
+                              <BuilderAvatar
+                                src={prof?.avatar}
+                                name={b.name}
+                                handle={b.handle}
+                                className="portrait-mono h-4 w-4"
                               />
                               <span>@{b.handle}</span>
                             </button>
@@ -1030,16 +1081,17 @@ export function IndexPage({
                       <button
                         type="button"
                         onClick={() => openProduct(activeProject.slug)}
-                        className="cursor-pointer font-mono-tech text-[11px] text-white/85 underline decoration-[#dc1f3a] underline-offset-4 hover:text-white"
+                        className="inline-flex cursor-pointer items-center gap-1 font-mono-tech text-[11px] text-white/90 underline decoration-[#dc1f3a] underline-offset-4 transition-colors hover:text-white"
                       >
-                        Inspect ↵
+                        <span>Open dossier</span>
+                        <ArrowUpRight className="h-3 w-3 text-[#ff5a70]" />
                       </button>
                     </div>
                   </div>
                 </div>
 
                 {/* Subtle keyboard hint */}
-                <div className="flex items-center justify-between font-mono-tech text-[10px] text-white/44">
+                <div className="flex items-center justify-between pb-1 font-mono-tech text-[10px] text-white/44">
                   <span>j / k glide · ↵ open dossier · / filter</span>
                   <span>⌘K super-search</span>
                 </div>

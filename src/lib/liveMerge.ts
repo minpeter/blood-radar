@@ -1,3 +1,4 @@
+import { isExcludedRepo } from "../data/curation";
 import type {
   BloodDataset,
   BloodProjectItem,
@@ -133,8 +134,9 @@ export function mergeLiveSnapshot(
 
   // Append newly discovered trending blood-lang repos not yet in baseline
   for (const nr of live.newRepos || []) {
+    if (isExcludedRepo(nr.fullName)) continue;
     const fullKey = nr.fullName.toLowerCase();
-    const slugKey = nr.name.toLowerCase();
+    const slugKey = nr.name.toLowerCase().replace(/[^a-z0-9._-]+/g, "-");
     if (existingFullNames.has(fullKey) || existingSlugs.has(slugKey)) continue;
     existingFullNames.add(fullKey);
     existingSlugs.add(slugKey);

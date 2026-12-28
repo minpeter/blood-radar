@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryStates } from "nuqs";
 import { ArrowUpRight, Search, X } from "lucide-react";
+import { BuilderAvatar } from "../components/BuilderAvatar";
 import { ConstellationGraph } from "../components/ConstellationGraph";
 import { MinimalSelect } from "../components/MinimalSelect";
 import type { BloodDataset } from "../data/types";
@@ -24,7 +25,8 @@ interface GraphPageProps {
 
 export function GraphPage({ dataset }: GraphPageProps) {
   const navigate = useNavigate();
-  const { openProduct } = useProductNav();
+  const { openProduct, isOverlayOpen } = useProductNav();
+  const searchRef = useRef<HTMLInputElement | null>(null);
 
   const [graphState, setGraphState] = useQueryStates(graphParsers, {
     clearOnDefault: true,
@@ -143,6 +145,48 @@ export function GraphPage({ dataset }: GraphPageProps) {
     }
   }, [graph.nodes.length, selectedNodeId, visibleNodeIds, setSelectedNodeId]);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isOverlayOpen) return;
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable);
+
+      if (e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey && !isTyping) {
+        e.preventDefault();
+        searchRef.current?.focus();
+        return;
+      }
+
+      if (e.key === "Escape") {
+        if (document.activeElement === searchRef.current) {
+          if (searchQuery) {
+            e.preventDefault();
+            setSearchQuery("");
+          } else {
+            searchRef.current?.blur();
+          }
+          return;
+        }
+        if (!isTyping && effectiveSelectedNodeId) {
+          e.preventDefault();
+          setSelectedNodeId(null);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [
+    isOverlayOpen,
+    searchQuery,
+    effectiveSelectedNodeId,
+    setSearchQuery,
+    setSelectedNodeId,
+  ]);
+
   const selectedNode = useMemo(
     () =>
       effectiveSelectedNodeId
@@ -203,8 +247,8 @@ export function GraphPage({ dataset }: GraphPageProps) {
           </div>
           <div className="max-w-sm space-y-1.5 text-[13px] leading-relaxed text-white/66 md:text-right">
             <p>
-              Hover or click any builder or repository to isolate connections.
-              Double-click any project node to open its dossier.
+              Tap or hover any builder or repository to isolate connections.
+              Open any project dossier from the inspector or double-click.
             </p>
             <p className="font-mono-tech text-[11px] text-white/62">
               {visibleCounts.builders} builders · {visibleCounts.projects}{" "}
@@ -218,6 +262,7 @@ export function GraphPage({ dataset }: GraphPageProps) {
           <div className="relative min-w-[200px] max-w-xs flex-1 border-b border-white/[0.18] transition-colors focus-within:border-[#dc1f3a]">
             <Search className="pointer-events-none absolute top-1/2 left-0 h-3.5 w-3.5 -translate-y-1/2 text-white/58" />
             <input
+              ref={searchRef}
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -270,7 +315,7 @@ export function GraphPage({ dataset }: GraphPageProps) {
             <button
               type="button"
               onClick={() => setOfficialOnly((v) => !v)}
-              className={`cursor-pointer transition-colors ${
+              className={`min-h-[36px] sm:min-h-0 cursor-pointer transition-colors ${
                 officialOnly
                   ? "font-medium text-[#ff5a70]"
                   : "text-white/66 hover:text-white"
@@ -282,7 +327,7 @@ export function GraphPage({ dataset }: GraphPageProps) {
             <button
               type="button"
               onClick={() => setShowAllLabels((v) => !v)}
-              className={`hidden sm:inline cursor-pointer transition-colors ${
+              className={`min-h-[36px] sm:min-h-0 cursor-pointer transition-colors ${
                 showAllLabels
                   ? "font-medium text-white"
                   : "text-white/66 hover:text-white"
@@ -291,11 +336,11 @@ export function GraphPage({ dataset }: GraphPageProps) {
               All labels
             </button>
 
-            <div className="flex items-center gap-3 border-l border-white/[0.12] pl-4">
+            <div className="flex items-center gap-3 sm:border-l sm:border-white/[0.12] sm:pl-4">
               <button
                 type="button"
                 onClick={() => setLayoutMode("constellation")}
-                className={`cursor-pointer transition-colors ${
+                className={`min-h-[36px] sm:min-h-0 cursor-pointer transition-colors ${
                   layoutMode === "constellation"
                     ? "font-medium text-white"
                     : "text-white/62 hover:text-white"
@@ -306,7 +351,7 @@ export function GraphPage({ dataset }: GraphPageProps) {
               <button
                 type="button"
                 onClick={() => setLayoutMode("orbit")}
-                className={`cursor-pointer transition-colors ${
+                className={`min-h-[36px] sm:min-h-0 cursor-pointer transition-colors ${
                   layoutMode === "orbit"
                     ? "font-medium text-white"
                     : "text-white/62 hover:text-white"
@@ -328,7 +373,7 @@ export function GraphPage({ dataset }: GraphPageProps) {
                     node: null,
                   });
                 }}
-                className="cursor-pointer text-white/62 underline decoration-white/30 underline-offset-4 hover:text-white"
+                className="min-h-[36px] sm:min-h-0 cursor-pointer text-white/62 underline decoration-white/30 underline-offset-4 hover:text-white"
               >
                 Reset
               </button>
@@ -406,13 +451,15 @@ export function GraphPage({ dataset }: GraphPageProps) {
                           key={b.id}
                           type="button"
                           onClick={() => setSelectedNodeId(b.id)}
-                          className="inline-flex cursor-pointer items-center gap-1.5 border border-white/[0.14] bg-white/[0.03] px-2.5 py-1 text-xs text-white/80 transition-colors hover:border-[#dc1f3a]/60 hover:text-white"
+                          className="inline-flex min-h-[36px] sm:min-h-0 cursor-pointer items-center gap-1.5 border border-white/[0.14] bg-white/[0.03] px-2.5 py-1 text-xs text-white/80 transition-colors hover:border-[#dc1f3a]/60 hover:text-white"
                         >
-                          {b.builder?.avatar && (
-                            <img
+                          {b.builder && (
+                            <BuilderAvatar
                               src={b.builder.avatar}
+                              name={b.builder.name}
+                              handle={b.builder.handle}
+                              className="h-4 w-4"
                               alt=""
-                              className="h-4 w-4 rounded-full object-cover"
                             />
                           )}
                           <span>{b.sublabel}</span>
@@ -426,7 +473,7 @@ export function GraphPage({ dataset }: GraphPageProps) {
                   <button
                     type="button"
                     onClick={() => openProduct(selectedNode.project!.slug)}
-                    className="inline-flex cursor-pointer items-center gap-1.5 border border-[#dc1f3a] bg-[#dc1f3a] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#c51a33]"
+                    className="inline-flex cursor-pointer items-center gap-1.5 border border-[#dc1f3a] bg-[#dc1f3a] px-4 py-2.5 sm:py-2 text-xs font-medium text-white transition-colors hover:bg-[#c51a33]"
                   >
                     Open dossier
                     <ArrowUpRight className="h-3.5 w-3.5" />
@@ -434,7 +481,7 @@ export function GraphPage({ dataset }: GraphPageProps) {
                   <button
                     type="button"
                     onClick={() => setSelectedNodeId(null)}
-                    className="cursor-pointer border border-white/[0.14] px-3 py-2 text-xs text-white/66 transition-colors hover:border-white/40 hover:text-white"
+                    className="cursor-pointer border border-white/[0.14] px-3 py-2.5 sm:py-2 text-xs text-white/66 transition-colors hover:border-white/40 hover:text-white"
                   >
                     Close
                   </button>
@@ -444,10 +491,11 @@ export function GraphPage({ dataset }: GraphPageProps) {
               <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
                 <div className="space-y-3 max-w-3xl">
                   <div className="flex items-center gap-3.5">
-                    <img
+                    <BuilderAvatar
                       src={selectedNode.builder.avatar}
-                      alt={selectedNode.builder.name}
-                      className="h-12 w-12 shrink-0 rounded-full border border-white/25 object-cover"
+                      name={selectedNode.builder.name}
+                      handle={selectedNode.builder.handle}
+                      className="h-12 w-12 border border-white/25"
                     />
                     <div>
                       <h2 className="blood-heading text-2xl text-white">
@@ -472,7 +520,7 @@ export function GraphPage({ dataset }: GraphPageProps) {
                           key={p.id}
                           type="button"
                           onClick={() => setSelectedNodeId(p.id)}
-                          className="cursor-pointer border border-white/[0.14] bg-white/[0.02] px-2.5 py-1 text-xs text-white/75 transition-colors hover:border-[#dc1f3a]/60 hover:text-white"
+                          className="min-h-[34px] sm:min-h-0 cursor-pointer border border-white/[0.14] bg-white/[0.02] px-2.5 py-1 text-xs text-white/75 transition-colors hover:border-[#dc1f3a]/60 hover:text-white"
                         >
                           {p.label}
                         </button>
@@ -495,7 +543,7 @@ export function GraphPage({ dataset }: GraphPageProps) {
                         search: { builder: selectedNode.builder!.handle },
                       })
                     }
-                    className="inline-flex cursor-pointer items-center gap-1.5 border border-[#dc1f3a] bg-[#dc1f3a] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#c51a33]"
+                    className="inline-flex cursor-pointer items-center gap-1.5 border border-[#dc1f3a] bg-[#dc1f3a] px-4 py-2.5 sm:py-2 text-xs font-medium text-white transition-colors hover:bg-[#c51a33]"
                   >
                     Filter index
                     <ArrowUpRight className="h-3.5 w-3.5" />
@@ -508,14 +556,14 @@ export function GraphPage({ dataset }: GraphPageProps) {
                         search: { builder: selectedNode.builder!.handle },
                       })
                     }
-                    className="cursor-pointer border border-white/[0.18] px-3.5 py-2 text-xs text-white/70 transition-colors hover:border-white/45 hover:text-white"
+                    className="cursor-pointer border border-white/[0.18] px-3.5 py-2.5 sm:py-2 text-xs text-white/70 transition-colors hover:border-white/45 hover:text-white"
                   >
                     Builder profile
                   </button>
                   <button
                     type="button"
                     onClick={() => setSelectedNodeId(null)}
-                    className="cursor-pointer border border-white/[0.14] px-3 py-2 text-xs text-white/66 transition-colors hover:border-white/40 hover:text-white"
+                    className="cursor-pointer border border-white/[0.14] px-3 py-2.5 sm:py-2 text-xs text-white/66 transition-colors hover:border-white/40 hover:text-white"
                   >
                     Close
                   </button>

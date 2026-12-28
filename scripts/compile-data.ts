@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { isExcludedRepo } from "../src/data/curation";
 import type {
   BloodDataset,
   BloodProjectItem,
@@ -156,6 +157,15 @@ const CURATED_OVERRIDES: Record<string, CuratedOverride> = {
       "Anomaly's first-party build orchestrator and package manager implemented in Blood.",
     ],
   },
+  "anomalyco/thorn-packages": {
+    slug: "thorn-packages",
+    name: "thorn-packages",
+    tagline: "Official default package registry and recipe index for the Thorn package manager.",
+    category: "Official & Core",
+    status: "official",
+    stackLayer: "toolchain",
+    targets: ["Registry", "CLI"],
+  },
   "anomalyco/blood-web": {
     slug: "blood-web",
     name: "blood-web",
@@ -201,6 +211,33 @@ const CURATED_OVERRIDES: Record<string, CuratedOverride> = {
     status: "official",
     stackLayer: "systems",
     targets: ["Native", "macOS", "Linux"],
+  },
+  "anomalyco/crypt": {
+    slug: "crypt",
+    name: "Crypt",
+    tagline: "Local-first mail client written in Blood — a server on each of your machines, any app as a window onto it.",
+    category: "Official & Core",
+    status: "official",
+    stackLayer: "native",
+    targets: ["Native", "macOS", "Linux"],
+  },
+  "anomalyco/thermite": {
+    slug: "thermite",
+    name: "Thermite",
+    tagline: "Infrastructure as code for AI agents, written in Blood.",
+    category: "Official & Core",
+    status: "official",
+    stackLayer: "systems",
+    targets: ["Native", "Linux", "Server"],
+  },
+  "anomalyco/psychoscript": {
+    slug: "psychoscript",
+    name: "PsychoScript",
+    tagline: "Confined JavaScript runtime for schema-described tools with a Blood FFI/CLI implementation powering Thorn.",
+    category: "Official & Core",
+    status: "official",
+    stackLayer: "toolchain",
+    targets: ["Native", "WASM"],
   },
   "anomalyco/blood-benchmarks": {
     slug: "blood-benchmarks",
@@ -478,6 +515,15 @@ const CURATED_OVERRIDES: Record<string, CuratedOverride> = {
     stackLayer: "toolchain",
     targets: ["Web", "Registry"],
   },
+  "ucok23/awesome-blood": {
+    slug: "ucok23-awesome-blood",
+    name: "Ucok23 Awesome Blood",
+    tagline: "Community-curated awesome index of Blood language libraries, tooling, and experiments.",
+    category: "DevTools & Awesome",
+    status: "active",
+    stackLayer: "toolchain",
+    targets: ["Web", "Registry"],
+  },
   "robzilla1738/blood-transfusion": {
     slug: "blood-transfusion",
     name: "Blood Transfusion",
@@ -623,7 +669,157 @@ const CURATED_OVERRIDES: Record<string, CuratedOverride> = {
     stackLayer: "native",
     targets: ["macOS", "Native"],
   },
+  // High-signal missing Blood projects & category/tagline accuracy fixes
+  "vjeux/stlaplus": {
+    slug: "stlaplus",
+    name: "stlaplus",
+    tagline: "TLA+ formal specification model checker ported to pure Blood (2.58M LOC, 97% Blood).",
+    category: "Systems & DB",
+    status: "breakout",
+    featured: true,
+    stackLayer: "systems",
+    targets: ["Native", "CLI"],
+  },
+  "needle-tools/bloodwork": {
+    slug: "bloodwork",
+    name: "Bloodwork",
+    tagline: "3D engine and real-time asset tooling written in Blood by Needle Tools.",
+    category: "Creative & Games",
+    status: "active",
+    stackLayer: "creative",
+    targets: ["Native", "GPU", "WASM"],
+  },
+  "dafenxz0/blooddesk": {
+    slug: "blooddesk",
+    name: "BloodDesk",
+    tagline: "Native remote desktop client & server written in Blood (RustDesk/AnyDesk alternative).",
+    category: "Native & Mobile",
+    status: "new",
+    stackLayer: "native",
+    targets: ["Native", "macOS", "Linux", "Windows"],
+  },
+  "luisfelipeluis49/blood-pdf": {
+    slug: "blood-pdf",
+    name: "blood-pdf",
+    tagline: "Fast HTML-to-PDF rendering engine written in Blood targeting native binaries and WebAssembly.",
+    category: "Web & WASM",
+    status: "active",
+    stackLayer: "web",
+    targets: ["Native", "WASM"],
+  },
+  "forktheseguys/blood-stt": {
+    slug: "blood-stt",
+    name: "blood-stt",
+    tagline: "Local speech-to-text transcription engine written in Blood.",
+    category: "AI & Inference",
+    status: "new",
+    stackLayer: "ai",
+    targets: ["Native", "Audio"],
+  },
+  "sdairs/bloodhouse": {
+    slug: "bloodhouse",
+    name: "BloodHouse",
+    tagline: "Columnar analytical database (ClickHouse-class engine) implemented in Blood (344K LOC).",
+    category: "Systems & DB",
+    status: "active",
+    stackLayer: "systems",
+    targets: ["Native", "SQL"],
+  },
+  "devteapot/bloody": {
+    slug: "bloody",
+    name: "Bloody",
+    tagline: "High-LOC pure Blood systems codebase (263K+ LOC, 86% Blood).",
+    category: "Systems & DB",
+    status: "active",
+    stackLayer: "systems",
+    targets: ["Native"],
+  },
+  "nexxeln/torrential": {
+    category: "Native & Mobile",
+    stackLayer: "native",
+  },
+  "bikinmotion/bloodmotion": {
+    category: "Creative & Games",
+    stackLayer: "creative",
+  },
+  "spacemandev-git/bones-games-engine": {
+    category: "Creative & Games",
+    stackLayer: "creative",
+  },
+  "nathbns/hemopty": {
+    category: "CLI & Shell",
+    stackLayer: "cli",
+  },
+  "code-a-man/bediz": {
+    category: "Creative & Games",
+    stackLayer: "creative",
+  },
+  "spinualexandru/raylib-blood": {
+    tagline: "Blood FFI bindings for raylib 2D/3D graphics, audio, and game development.",
+    category: "Creative & Games",
+    stackLayer: "creative",
+  },
+  "spinualexandru/libwayland-blood": {
+    tagline: "Blood FFI bindings for libwayland native Linux Wayland compositors and clients.",
+    category: "Native & Mobile",
+    stackLayer: "native",
+  },
+  "devagrawal09/clots": {
+    category: "Native & Mobile",
+    stackLayer: "native",
+  },
+  "znz-systems/boxcrane": {
+    category: "Systems & DB",
+    stackLayer: "systems",
+  },
+  "mortezaom/bloodfetch": {
+    category: "CLI & Shell",
+    stackLayer: "cli",
+  },
+  "luizsdev/bloodkit": {
+    category: "DevTools & Awesome",
+    stackLayer: "toolchain",
+  },
+  "anveld-dev/bandage": {
+    category: "DevTools & Awesome",
+    stackLayer: "toolchain",
+  },
+  "jonnyzzz/ij-blood": {
+    category: "DevTools & Awesome",
+    stackLayer: "toolchain",
+  },
+  "infinitytmbots/packages.blood": {
+    category: "DevTools & Awesome",
+    stackLayer: "toolchain",
+  },
+  "cortesi/blu": {
+    category: "Systems & DB",
+    stackLayer: "systems",
+  },
 };
+
+function stripMarkdownToPlain(raw: string): string {
+  return raw
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/__([^_]+)__/g, "$1")
+    .replace(/^#+\s*/gm, "")
+    .replace(/^>\s*/gm, "")
+    .replace(/^[-*]\s+/gm, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function truncateWordBoundary(text: string, maxChars: number): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= maxChars) return clean;
+  const sliced = clean.slice(0, maxChars - 1);
+  const lastSpace = sliced.lastIndexOf(" ");
+  const cut = lastSpace > maxChars * 0.6 ? sliced.slice(0, lastSpace) : sliced;
+  return `${cut.replace(/[\s,;:\-–—]+$/, "")}…`;
+}
 
 function parseAwesomeLocTable(markdown: string): {
   totalLoc: number;
@@ -669,26 +865,42 @@ function inferCategory(r: HarvestedRepo): ProjectCategory {
   if (r.owner.login.toLowerCase() === "anomalyco") return "Official & Core";
 
   const hay = `${r.name} ${r.description || ""} ${(r.topics || []).join(" ")}`.toLowerCase();
-  if (/\b(awesome|registry|scanner|nix|tree-sitter|grammar|lsp|benchmark|port|transpil|lint)\b/.test(hay)) {
+  if (
+    /\b(awesome|registry|scanner|nix|tree-sitter|grammar|lsp|benchmark|port|transpil|lint|intellij|plugin|packages\.blood)\b/.test(
+      hay,
+    )
+  ) {
     return "DevTools & Awesome";
   }
-  if (/\b(llm|gpt|llama|ai|agent|mcp|inference|neural|model|ml|embedding|ocr)\b/.test(hay)) {
-    return "AI & Inference";
-  }
-  if (/\b(game|doom|3d|shader|webgl|raytrac|path trac|video|film|audio|music|synth|emulator|simulat|canvas)\b/.test(hay)) {
+  if (
+    /\b(game|doom|3d|shader|webgl|raytrac|path trac|video|film|audio|music|synth|graphics engine|2d engine|raylib|canvas)\b/.test(
+      hay,
+    )
+  ) {
     return "Creative & Games";
   }
-  if (/\b(ios|android|mobile|macos|windows|hyprland|desktop|launcher|tray|native app|react native|expo|bundler|torrent|player)\b/.test(hay)) {
+  if (/\b(terminal emulator|pty|tui|shell|grep|awk|jq|pip|history|pager|fetch|cloc|cli)\b/.test(hay)) {
+    return "CLI & Shell";
+  }
+  if (/\b(llm|gpt|llama|ai|agent|mcp|inference|neural|model|ml|embedding|ocr|stt|speech-to-text)\b/.test(hay)) {
+    return "AI & Inference";
+  }
+  if (
+    /\b(ios|android|mobile|macos|windows|hyprland|desktop|launcher|tray|native app|react native|expo|bundler|torrent|player|streamer|remote desktop|wayland)\b/.test(
+      hay,
+    )
+  ) {
     return "Native & Mobile";
   }
-  if (/\b(wasm|webassembly|browser|http|web framework|ssr|html|css|auth|oauth|api|site|blog)\b/.test(hay)) {
+  if (/\b(wasm|webassembly|browser|http|web framework|ssr|html|css|auth|oauth|api|site|blog|pdf)\b/.test(hay)) {
     return "Web & WASM";
   }
-  if (/\b(database|sqlite|db|kv|actor|durable|kernel|os|network|p2p|encrypted|sync|container|oci|observability|log|trace|proxy|server)\b/.test(hay)) {
+  if (
+    /\b(database|sqlite|db|kv|actor|durable|kernel|os|vm|microvm|network|p2p|encrypted|sync|container|oci|observability|log|trace|proxy|server|sql|runtime|clickhouse)\b/.test(
+      hay,
+    )
+  ) {
     return "Systems & DB";
-  }
-  if (/\b(cli|tui|terminal|shell|grep|awk|jq|pip|history|pager|du|fd|cloc|tool)\b/.test(hay)) {
-    return "CLI & Shell";
   }
   return "Systems & DB";
 }
@@ -721,7 +933,7 @@ function inferTargets(r: HarvestedRepo, full: string): string[] {
   const out: string[] = [];
   if (/\b(wasm|webassembly)\b/.test(hay)) out.push("WASM");
   if (/\b(macos|mac app|apple silicon|metal)\b/.test(hay)) out.push("macOS");
-  if (/\b(linux|hyprland|systemd)\b/.test(hay)) out.push("Linux");
+  if (/\b(linux|hyprland|systemd|wayland)\b/.test(hay)) out.push("Linux");
   if (/\b(windows|win32)\b/.test(hay)) out.push("Windows");
   if (/\b(ios|iphone)\b/.test(hay)) out.push("iOS");
   if (/\b(android)\b/.test(hay)) out.push("Android");
@@ -775,23 +987,48 @@ function cleanTagline(r: HarvestedRepo, full: string): string {
 
 function isLikelyGenuineBloodRepo(
   r: HarvestedRepo,
-  bwSet: Set<string>,
+  bwByRepo: Map<string, BloodWatchData["repos"][number]>,
   locMap: Map<string, { loc: number; files: number; url: string }>,
 ): boolean {
   const full = r.full_name.toLowerCase();
-  if (CURATED_OVERRIDES[full]) return true;
-  if (r.owner.login.toLowerCase() === "anomalyco") return true;
-  if (bwSet.has(full) || locMap.has(full)) return true;
+  if (isExcludedRepo(full)) return false;
 
-  // Filter out unrelated repos that happen to mention "blood" (e.g., medical/unrelated non-Blood-lang repos)
-  const hay = `${r.name} ${r.description || ""} ${(r.topics || []).join(" ")}`.toLowerCase();
-  if ((r.topics || []).some((t) => t.toLowerCase() === "blood-lang")) {
-    // Still exclude danielwh2/dormer only if it's purely Rust with zero blood files? Keep if curated/blood-lang topic AND mentions blood or has LOC
+  // Explicit curated allowlist (includes official grammars/tooling/awesome-lists)
+  if (CURATED_OVERRIDES[full]) return true;
+
+  const bw = bwByRepo.get(full);
+  const loc = locMap.get(full);
+
+  // If present in Blood Watch census, enforce genuine Blood share (>= 25%) and at least 1 .blood file
+  if (bw) {
+    return bw.files > 0 && bw.bloodShare >= 0.25;
+  }
+
+  // If present in ExtraBinoss LOC census, require non-zero .blood files & meaningful LOC
+  if (loc) {
+    if (loc.files <= 0 || loc.loc < 50) return false;
+    // Guard against older pre-Blood repos unless explicitly mentioning Blood language
+    const createdMs = Date.parse(r.created_at);
+    const hay = `${r.name} ${r.description || ""} ${(r.topics || []).join(" ")}`.toLowerCase();
+    if (!Number.isNaN(createdMs) && createdMs < Date.parse("2026-12-01T00:00:00Z")) {
+      return /\b(blood-lang|blood language|written in blood|built in blood|pure blood)\b/.test(hay);
+    }
     return true;
   }
-  return /\b(blood-lang|written in blood|built in blood|pure blood|blood language|blood native)\b/.test(
+
+  // Otherwise check explicit Blood-language topic or description (post-Blood launch or explicit mention)
+  const hay = `${r.name} ${r.description || ""} ${(r.topics || []).join(" ")}`.toLowerCase();
+  const hasTopic = (r.topics || []).some((t) => t.toLowerCase() === "blood-lang");
+  const hasExplicitPhrase = /\b(blood-lang|written in blood|built in blood|pure blood|blood language|blood native)\b/.test(
     hay,
   );
+  if (!hasTopic && !hasExplicitPhrase) return false;
+
+  const createdMs = Date.parse(r.created_at);
+  if (!Number.isNaN(createdMs) && createdMs < Date.parse("2026-12-01T00:00:00Z")) {
+    return hasExplicitPhrase;
+  }
+  return true;
 }
 
 function buildHighlights(
@@ -807,11 +1044,11 @@ function buildHighlights(
   }
   if (locInfo && locInfo.loc > 0) {
     out.push(
-      `${locInfo.loc.toLocaleString("en-US")} lines of Blood code across ${locInfo.files.toLocaleString("en-US")} .blood files (Awesome Blood LOC audit).`,
+      `${locInfo.loc.toLocaleString("en-US")} gross lines of Blood across ${locInfo.files.toLocaleString("en-US")} .blood files (Awesome Blood LOC audit).`,
     );
   } else if (bwInfo && bwInfo.codeLines > 0) {
     out.push(
-      `${bwInfo.codeLines.toLocaleString("en-US")} Blood code lines (${Math.round(bwInfo.bloodShare * 100)}% Blood share across ${bwInfo.files} files).`,
+      `${bwInfo.codeLines.toLocaleString("en-US")} deduplicated Blood code lines (${Math.round(bwInfo.bloodShare * 100)}% Blood share across ${bwInfo.files} files).`,
     );
   }
   if (release?.tag_name) {
@@ -850,26 +1087,24 @@ function main() {
   const bwByRepo = new Map(
     bloodWatch.repos.map((r) => [r.name.toLowerCase(), r]),
   );
-  const bwSet = new Set(bwByRepo.keys());
 
-  // Filter and rank repos for our curated high-signal index (~110-140 projects)
-  const candidates = harvest.repos.filter((r) =>
-    isLikelyGenuineBloodRepo(r, bwSet, locParsed.byRepo),
+  const filtered = harvest.repos.filter((r) =>
+    isLikelyGenuineBloodRepo(r, bwByRepo, locParsed.byRepo),
   );
 
-  // Exclude unrelated repos or generic personal dotfiles
-  const EXCLUDE_REPOS = new Set([
-    "danielwh2/dormer",
-    "louishuyng/dotfiles",
-  ]);
-  const filtered = candidates.filter((r) => {
+  // Guarantee ALL curated/official repos survive the cap, then fill remaining slots by stars & Blood LOC
+  const curatedPool: HarvestedRepo[] = [];
+  const generalPool: HarvestedRepo[] = [];
+  for (const r of filtered) {
     const full = r.full_name.toLowerCase();
-    if (EXCLUDE_REPOS.has(full)) return false;
-    return true;
-  });
+    if (CURATED_OVERRIDES[full] || r.owner.login.toLowerCase() === "anomalyco") {
+      curatedPool.push(r);
+    } else {
+      generalPool.push(r);
+    }
+  }
 
-  // Sort by curated importance: anomalyco/blood first, then official/featured/curated/stars/LOC
-  filtered.sort((a, b) => {
+  const compareRepos = (a: HarvestedRepo, b: HarvestedRepo) => {
     const fa = a.full_name.toLowerCase();
     const fb = b.full_name.toLowerCase();
     if (fa === "anomalyco/blood") return -1;
@@ -889,10 +1124,17 @@ function main() {
     const locA = locParsed.byRepo.get(fa)?.loc || bwByRepo.get(fa)?.codeLines || 0;
     const locB = locParsed.byRepo.get(fb)?.loc || bwByRepo.get(fb)?.codeLines || 0;
     return locB - locA;
-  });
+  };
 
-  // Cap at top 140 high-signal indexed projects (guaranteeing every curated entry is included)
-  const selectedRepos = filtered.slice(0, 140);
+  curatedPool.sort(compareRepos);
+  generalPool.sort(compareRepos);
+
+  const MAX_INDEXED = 145;
+  const selectedRepos = [
+    ...curatedPool,
+    ...generalPool.slice(0, Math.max(0, MAX_INDEXED - curatedPool.length)),
+  ].sort(compareRepos);
+
   const usedSlugs = new Set<string>();
   const slugByFullName = new Map<string, string>();
 
@@ -938,6 +1180,11 @@ function main() {
     const bloodLoc = locInfo?.loc ?? bwInfo?.codeLines ?? null;
     const bloodFiles = locInfo?.files ?? bwInfo?.files ?? null;
     const bloodShare = bwInfo?.bloodShare ?? null;
+    const language =
+      (bloodShare !== null && bloodShare >= 0.25) ||
+      (bloodLoc && bloodLoc > 0 && (!r.language || r.language === "Blood"))
+        ? "Blood"
+        : r.language || "Blood";
 
     return {
       slug,
@@ -954,7 +1201,7 @@ function main() {
       bloodLoc,
       bloodFiles,
       bloodShare,
-      language: bloodLoc && bloodLoc > 0 ? "Blood" : r.language || "Blood",
+      language,
       license:
         r.license?.spdx_id && r.license.spdx_id !== "NOASSERTION"
           ? r.license.spdx_id
@@ -1068,10 +1315,15 @@ function main() {
     "https://github.com/anomalyco.png?size=128";
 
   for (const rel of harvest.bloodReleases) {
-    const firstLine = (rel.body || "")
+    const cleanLines = (rel.body || "")
       .split(/\r?\n/)
-      .map((l) => l.replace(/^#+\s*/, "").replace(/^[-*]\s*/, "").trim())
-      .filter((l) => l.length > 12 && !l.startsWith("![") && !l.startsWith("http"))
+      .map((l) => stripMarkdownToPlain(l))
+      .filter(
+        (l) =>
+          l.length > 14 &&
+          !/^(early pre-alpha|full changelog|install|checksums|sha256|assets)/i.test(l) &&
+          !l.startsWith("http"),
+      )
       .slice(0, 2)
       .join(" — ");
     dispatches.push({
@@ -1085,7 +1337,7 @@ function main() {
       projectName: `Blood ${rel.tag_name}`,
       tag: rel.tag_name,
       summary:
-        firstLine.slice(0, 260) ||
+        truncateWordBoundary(cleanLines, 220) ||
         `Official Blood compiler & toolchain pre-alpha release ${rel.tag_name}.`,
       url: rel.html_url,
     });
@@ -1111,7 +1363,10 @@ function main() {
         projectSlug: p.slug,
         projectName: p.name,
         tag: rel.tag_name,
-        summary: `${p.name} shipped ${rel.tag_name} — ${p.tagline}`,
+        summary: truncateWordBoundary(
+          `${p.name} shipped ${rel.tag_name} — ${stripMarkdownToPlain(p.tagline)}`,
+          220,
+        ),
         url: rel.html_url || p.githubUrl,
       });
     } else if (p.featured || p.official || p.stars >= 20) {
@@ -1126,7 +1381,7 @@ function main() {
         projectSlug: p.slug,
         projectName: p.name,
         tag: p.bloodLoc ? `${Math.round(p.bloodLoc / 1000)}K LOC` : null,
-        summary: p.tagline,
+        summary: truncateWordBoundary(stripMarkdownToPlain(p.tagline), 220),
         url: p.githubUrl,
       });
     }
@@ -1140,10 +1395,12 @@ function main() {
       kind: "ecosystem",
       builderHandle: "ExtraBinoss",
       builderName: "Awesome Blood Census",
-      builderAvatar: "https://github.com/ExtraBinoss.png?size=128",
+      builderAvatar:
+        harvest.users["extrabinoss"]?.avatar_url ||
+        "https://github.com/ExtraBinoss.png?size=128",
       projectSlug: "extrabinoss-awesome-blood",
-      projectName: "109.2M Lines of Blood",
-      tag: "3,672 repos",
+      projectName: `${(locParsed.totalLoc / 1_000_000).toFixed(1)}M Lines of Blood`,
+      tag: `${locParsed.totalRepos.toLocaleString("en-US")} repos`,
       summary: `Public Blood repositories crossed ${(locParsed.totalLoc / 1_000_000).toFixed(1)}M gross lines across ${locParsed.totalFiles.toLocaleString("en-US")} .blood files in ${locParsed.totalRepos.toLocaleString("en-US")} repositories.`,
       url: "https://github.com/ExtraBinoss/awesome-blood/blob/main/BLOOD_LOC.md",
     },

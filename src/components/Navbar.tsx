@@ -34,7 +34,7 @@ export function Navbar({
 
   const isIndex = pathname === "/" || pathname.startsWith("/p/");
   const scrolled = scrollY > 16;
-  const showBrandMark = !isIndex || scrollY > 150;
+  const showDesktopBrandMark = !isIndex || scrollY > 150;
 
   useEffect(() => {
     let rafId = 0;
@@ -67,23 +67,22 @@ export function Navbar({
           : "border-white/[0.06] bg-black/95"
       }`}
     >
-      <div className="mx-auto grid h-13 max-w-[1380px] grid-cols-[1fr_auto] items-center gap-4 px-5 sm:h-14 sm:grid-cols-[1fr_auto_1fr] sm:px-8">
-        {/* Left: Scroll-choreographed Blood wordmark */}
-        <div className="flex items-center gap-3">
+      <div className="mx-auto flex h-13 max-w-[1380px] items-center justify-between gap-3 px-5 sm:h-14 sm:px-8 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-4">
+        {/* Left: Always visible on mobile; scroll-choreographed on tablet/desktop */}
+        <div className="flex shrink-0 items-center gap-3">
           <Link
             to="/"
             aria-label="Blood Index Home"
-            tabIndex={showBrandMark ? 0 : -1}
             className={`group inline-flex shrink-0 items-center gap-2 no-underline transition-all duration-200 ease-out ${
-              showBrandMark
+              showDesktopBrandMark
                 ? "translate-y-0 opacity-95 hover:opacity-100"
-                : "pointer-events-none -translate-y-1 opacity-0"
+                : "opacity-95 sm:pointer-events-none sm:-translate-y-1 sm:opacity-0"
             }`}
           >
             <img
               src="/assets/brand/blood.svg"
               alt="Blood"
-              className="h-[20px] w-auto select-none"
+              className="h-[18px] sm:h-[20px] w-auto select-none"
             />
             <span className="font-mono-tech text-[10px] tracking-[0.14em] uppercase text-white/55">
               Index
@@ -92,7 +91,10 @@ export function Navbar({
         </div>
 
         {/* Center: Quiet plain-text navigation */}
-        <nav aria-label="Primary" className="hidden sm:flex items-center gap-6 lg:gap-7">
+        <nav
+          aria-label="Primary"
+          className="hidden sm:flex items-center gap-4 md:gap-5 lg:gap-7 whitespace-nowrap"
+        >
           {NAV_LINKS.map((item) => {
             const active =
               item.to === "/"
@@ -102,7 +104,7 @@ export function Navbar({
               <Link
                 key={item.to}
                 to={item.to}
-                className={`py-1 text-[13px] transition-colors ${
+                className={`py-1.5 text-[13px] transition-colors whitespace-nowrap ${
                   active
                     ? "font-medium text-white"
                     : "text-white/62 hover:text-white/88"
@@ -110,12 +112,12 @@ export function Navbar({
               >
                 <span>{item.label}</span>
                 {item.to === "/" && (
-                  <span className="font-mono-tech ml-1.5 text-[10px] text-white/55">
+                  <span className="hidden lg:inline font-mono-tech ml-1.5 text-[10px] text-white/55">
                     {totalProjects}
                   </span>
                 )}
                 {item.to === "/feed" && (
-                  <span className="font-mono-tech ml-1.5 text-[10px] text-white/55">
+                  <span className="hidden lg:inline font-mono-tech ml-1.5 text-[10px] text-white/55">
                     {totalDispatches}
                   </span>
                 )}
@@ -125,11 +127,11 @@ export function Navbar({
         </nav>
 
         {/* Right: Live sync indicator + Cmd+K + shortcuts + blood-lang.org */}
-        <div className="flex items-center justify-end gap-3 sm:gap-4 text-[12px] text-white/66">
+        <div className="flex shrink-0 items-center justify-end gap-2.5 sm:gap-3 lg:gap-4 text-[12px] text-white/66">
           {isLiveSynced && syncedAgo && (
             <span
               title={`Live synced from GitHub (${syncedAgo})`}
-              className="hidden xl:inline-flex items-center gap-1.5 font-mono-tech text-[10px] text-white/62"
+              className="hidden xl:inline-flex items-center gap-1.5 whitespace-nowrap font-mono-tech text-[10px] text-white/62"
             >
               <span className="blood-pulse-dot h-1.5 w-1.5 rounded-full" />
               Live · {syncedAgo}
@@ -140,11 +142,12 @@ export function Navbar({
             type="button"
             onClick={onOpenCommand}
             aria-label="Open command search (Command K)"
-            className="group inline-flex cursor-pointer items-center gap-2 border border-white/[0.12] bg-white/[0.02] px-2.5 py-1 text-[11px] text-white/66 transition-colors hover:border-[#dc1f3a]/60 hover:bg-white/[0.05] hover:text-white"
+            className="group inline-flex min-h-[36px] sm:min-h-0 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap border border-white/[0.12] bg-white/[0.02] px-2.5 py-1.5 sm:py-1 text-[11px] text-white/70 transition-colors hover:border-[#dc1f3a]/60 hover:bg-white/[0.05] hover:text-white"
           >
-            <Search className="h-3 w-3 text-white/66 transition-colors group-hover:text-white/90" />
+            <Search className="h-3.5 w-3.5 sm:h-3 sm:w-3 text-white/66 transition-colors group-hover:text-white/90" />
+            <span className="sm:hidden">Search</span>
             <span className="hidden lg:inline">Jump</span>
-            <kbd className="font-mono-tech text-[10px] text-white/62 group-hover:text-white/80">
+            <kbd className="hidden sm:inline font-mono-tech text-[10px] text-white/62 group-hover:text-white/80">
               ⌘K
             </kbd>
           </button>
@@ -154,7 +157,7 @@ export function Navbar({
             onClick={onOpenShortcuts}
             aria-label="Keyboard shortcuts (?)"
             title="Keyboard shortcuts (?)"
-            className="hidden sm:inline-flex h-6 w-6 cursor-pointer items-center justify-center border border-white/[0.1] font-mono-tech text-[11px] text-white/62 transition-colors hover:border-[#dc1f3a]/60 hover:text-white"
+            className="hidden sm:inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center border border-white/[0.12] font-mono-tech text-[11px] text-white/62 transition-colors hover:border-[#dc1f3a]/60 hover:text-white"
           >
             ?
           </button>
@@ -163,7 +166,7 @@ export function Navbar({
             href="https://blood-lang.org"
             target="_blank"
             rel="noopener noreferrer"
-            className="transition-colors hover:text-[#dc1f3a]"
+            className="shrink-0 whitespace-nowrap transition-colors hover:text-[#dc1f3a]"
           >
             blood-lang.org
           </a>
@@ -184,7 +187,7 @@ export function Navbar({
             <Link
               key={item.to}
               to={item.to}
-              className={`relative shrink-0 py-2.5 text-[12px] transition-colors ${
+              className={`relative shrink-0 py-3 text-[12px] whitespace-nowrap transition-colors ${
                 active ? "font-medium text-white" : "text-white/62"
               }`}
             >

@@ -115,7 +115,6 @@ export function parseSearchFacets(input: string): ParsedSearchQuery {
         }
         if (valLower === "official" || valLower === "anomaly") {
           isOfficial = true;
-          status = "official";
           upsertToken(tokens, "is", "official");
           continue;
         }

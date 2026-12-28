@@ -48,6 +48,7 @@ export const catalogParsers = {
   view: parseAsStringLiteral(VIEW_OPTIONS).withDefault("grid"),
   officialOnly: parseAsBoolean.withDefault(false),
   liveOnly: parseAsBoolean.withDefault(false),
+  demoOnly: parseAsBoolean.withDefault(false),
 };
 
 export const feedParsers = {

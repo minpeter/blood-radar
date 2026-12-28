@@ -1,6 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Filter, MessageSquare, Search, Sparkles, X } from "lucide-react";
+import {
+  ArrowRight,
+  Filter,
+  MessageSquare,
+  Search,
+  Sparkles,
+  X,
+} from "lucide-react";
 import type {
   BloodDataset,
   BloodProjectItem,
@@ -14,6 +21,8 @@ import {
   normalizeStatusFilter,
   parseSearchFacets,
 } from "../lib/searchFacets";
+import { useFocusTrap } from "../lib/useFocusTrap";
+import { BuilderAvatar } from "./BuilderAvatar";
 
 interface CommandPaletteProps {
   open: boolean;
@@ -58,12 +67,15 @@ export function CommandPalette({
   onClose,
 }: CommandPaletteProps) {
   const navigate = useNavigate();
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
   const [mounted, setMounted] = useState(open);
   const [visible, setVisible] = useState(false);
+
+  useFocusTrap(dialogRef, open);
 
   useEffect(() => {
     if (open) {
@@ -162,6 +174,7 @@ export function CommandPalette({
       if (parsed.target) indexSearch.target = parsed.target;
       if (parsed.isOfficial) indexSearch.officialOnly = true;
       if (parsed.isLive) indexSearch.liveOnly = true;
+      if (parsed.hasDemo) indexSearch.demoOnly = true;
       const normalizedStatus = normalizeStatusFilter(parsed.status);
       if (normalizedStatus) {
         indexSearch.status = normalizedStatus;
@@ -271,30 +284,33 @@ export function CommandPalette({
     itemRefs.current[safeCursor]?.scrollIntoView({ block: "nearest" });
   }, [safeCursor]);
 
-  const execute = (item: ResultItem) => {
-    onClose();
-    if (item.kind === "action") {
-      item.run();
-    } else if (item.kind === "project") {
-      onSelectProject(item.project.slug);
-    } else if (item.kind === "dispatch") {
-      if (item.dispatch.projectSlug) {
-        onSelectProject(item.dispatch.projectSlug);
+  const execute = useCallback(
+    (item: ResultItem) => {
+      onClose();
+      if (item.kind === "action") {
+        item.run();
+      } else if (item.kind === "project") {
+        onSelectProject(item.project.slug);
+      } else if (item.kind === "dispatch") {
+        if (item.dispatch.projectSlug) {
+          onSelectProject(item.dispatch.projectSlug);
+        } else {
+          navigate({
+            to: "/feed",
+            search: {
+              q: parsed.text || item.dispatch.projectName,
+              builder: item.dispatch.builderHandle,
+            },
+          });
+        }
+      } else if (item.kind === "builder") {
+        navigate({ to: "/", search: { builder: item.builder.handle } });
       } else {
-        navigate({
-          to: "/feed",
-          search: {
-            q: parsed.text || item.dispatch.projectName,
-            builder: item.dispatch.builderHandle,
-          },
-        });
+        navigate({ to: item.to });
       }
-    } else if (item.kind === "builder") {
-      navigate({ to: "/", search: { builder: item.builder.handle } });
-    } else {
-      navigate({ to: item.to });
-    }
-  };
+    },
+    [navigate, onClose, onSelectProject, parsed.text],
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -317,7 +333,7 @@ export function CommandPalette({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, results, safeCursor]);
+  }, [open, results, safeCursor, execute, onClose]);
 
   if (!mounted) return null;
 
@@ -337,6 +353,8 @@ export function CommandPalette({
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label="Command search"
@@ -374,7 +392,7 @@ export function CommandPalette({
         </div>
 
         {/* Facet chips / syntax bar */}
-        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto border-b border-white/[0.07] bg-white/[0.015] px-4 py-2 font-mono-tech text-[10px]">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 border-b border-white/[0.07] bg-white/[0.015] px-4 py-2 font-mono-tech text-[10px]">
           {parsed.tokens.length > 0 ? (
             <>
               <span className="shrink-0 uppercase tracking-[0.1em] text-white/58">
@@ -507,23 +525,27 @@ export function CommandPalette({
                     ) : item.kind === "dispatch" ? (
                       <>
                         <div className="min-w-0 flex-1 space-y-0.5">
-                          <div className="flex items-center gap-2 font-mono-tech text-[10px] text-white/62">
+                          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono-tech text-[10px] text-white/62">
                             <MessageSquare className="h-2.5 w-2.5 shrink-0 text-[#dc1f3a]" />
-                            <span>@{item.dispatch.builderHandle}</span>
+                            <span className="whitespace-nowrap">
+                              @{item.dispatch.builderHandle}
+                            </span>
                             <span>·</span>
-                            <span className="text-white/75">
+                            <span className="whitespace-nowrap text-white/75">
                               {item.dispatch.projectName}
                             </span>
                             {item.dispatch.tag && (
                               <>
                                 <span>·</span>
-                                <span className="text-[#ff5a70]">
+                                <span className="whitespace-nowrap text-[#ff5a70]">
                                   {item.dispatch.tag}
                                 </span>
                               </>
                             )}
                             <span>·</span>
-                            <span>{item.dispatch.date}</span>
+                            <span className="whitespace-nowrap">
+                              {item.dispatch.date}
+                            </span>
                           </div>
                           <p className="line-clamp-1 text-xs text-white/75">
                             {item.dispatch.summary}
@@ -534,12 +556,13 @@ export function CommandPalette({
                     ) : item.kind === "builder" ? (
                       <>
                         <div className="flex min-w-0 items-center gap-3">
-                          <img
+                          <BuilderAvatar
                             src={item.builder.avatar}
-                            alt={item.builder.name}
-                            className="h-6 w-6 shrink-0 rounded-full bg-white/10 object-cover"
+                            name={item.builder.name}
+                            handle={item.builder.handle}
+                            className="h-6 w-6"
                           />
-                          <div className="min-w-0">
+                          <div className="min-w-0 truncate">
                             <span className="text-sm text-white/90">
                               {item.builder.name}
                             </span>
@@ -548,13 +571,13 @@ export function CommandPalette({
                             </span>
                           </div>
                         </div>
-                        <span className="font-mono-tech shrink-0 text-[11px] text-white/62">
+                        <span className="font-mono-tech shrink-0 whitespace-nowrap text-[11px] text-white/62">
                           {item.builder.projectSlugs.length} repos
                         </span>
                       </>
                     ) : (
                       <>
-                        <div className="min-w-0">
+                        <div className="min-w-0 truncate">
                           <span className="text-sm text-white/90">
                             {item.label}
                           </span>
@@ -562,7 +585,7 @@ export function CommandPalette({
                             {item.hint}
                           </span>
                         </div>
-                        <kbd className="font-mono-tech shrink-0 border border-white/[0.12] px-1.5 py-0.5 text-[10px] text-white/62">
+                        <kbd className="font-mono-tech shrink-0 whitespace-nowrap border border-white/[0.12] px-1.5 py-0.5 text-[10px] text-white/62">
                           {item.shortcut}
                         </kbd>
                       </>

@@ -1,15 +1,15 @@
 {
-  "generatedAt": "2026-12-28T01:08:03.285Z",
+  "generatedAt": "2026-12-28T02:59:23.353Z",
   "asOfDate": "2026-12-28",
   "stats": {
-    "indexedProjects": 140,
-    "officialProjects": 17,
-    "communityProjects": 123,
+    "indexedProjects": 145,
+    "officialProjects": 15,
+    "communityProjects": 130,
     "ecosystemRepos": 3672,
     "ecosystemLoc": 109249281,
-    "totalIndexedStars": 53517,
-    "buildersCount": 117,
-    "dispatchesCount": 102
+    "totalIndexedStars": 28535,
+    "buildersCount": 122,
+    "dispatchesCount": 116
   },
   "projects": [
     {
@@ -20,12 +20,12 @@
       "category": "Official & Core",
       "status": "official",
       "official": true,
-      "stars": 16476,
-      "forks": 673,
+      "stars": 16774,
+      "forks": 685,
       "bloodLoc": 3907824,
       "language": "Blood",
       "latestRelease": "v0.0.25",
-      "pushedAt": "2026-12-28T01:00:27Z",
+      "pushedAt": "2026-12-28T02:53:06Z",
       "githubUrl": "https://github.com/anomalyco/blood",
       "homepage": "https://blood-lang.org",
       "builders": [
@@ -68,12 +68,12 @@
       "category": "Official & Core",
       "status": "official",
       "official": true,
-      "stars": 4609,
-      "forks": 233,
+      "stars": 4703,
+      "forks": 242,
       "bloodLoc": 335577,
-      "language": "Blood",
+      "language": "C",
       "latestRelease": "v0.1.1",
-      "pushedAt": "2026-12-28T00:59:16Z",
+      "pushedAt": "2026-12-28T02:49:13Z",
       "githubUrl": "https://github.com/anomalyco/bloodshot",
       "homepage": null,
       "builders": [
@@ -116,12 +116,12 @@
       "category": "Official & Core",
       "status": "official",
       "official": true,
-      "stars": 70,
+      "stars": 85,
       "forks": 2,
       "bloodLoc": 38822,
-      "language": "Blood",
+      "language": "JavaScript",
       "latestRelease": null,
-      "pushedAt": "2026-12-27T22:53:45Z",
+      "pushedAt": "2026-12-28T01:32:57Z",
       "githubUrl": "https://github.com/anomalyco/blood-web",
       "homepage": null,
       "builders": [
@@ -143,7 +143,7 @@
       "stars": 30,
       "forks": 1,
       "bloodLoc": 11600,
-      "language": "Blood",
+      "language": "CSS",
       "latestRelease": null,
       "pushedAt": "2026-12-26T23:21:35Z",
       "githubUrl": "https://github.com/anomalyco/blood-watch",
@@ -188,7 +188,7 @@
       "category": "Native & Mobile",
       "status": "breakout",
       "official": false,
-      "stars": 420,
+      "stars": 430,
       "forks": 45,
       "bloodLoc": 13069,
       "language": "Blood",
@@ -212,10 +212,10 @@
       "category": "AI & Inference",
       "status": "breakout",
       "official": false,
-      "stars": 237,
+      "stars": 241,
       "forks": 26,
       "bloodLoc": 8955,
-      "language": "Blood",
+      "language": "Python",
       "latestRelease": "v1.0.0",
       "pushedAt": "2026-12-27T22:31:20Z",
       "githubUrl": "https://github.com/Heman10x-NGU/llama.blood",
@@ -229,30 +229,6 @@
       "stackLayer": "ai"
     },
     {
-      "slug": "hol-awesome-blood",
-      "fullName": "hashgraph-online/awesome-blood",
-      "name": "HOL Awesome Blood",
-      "tagline": "Curated Blood registry & awesome list scanned nightly by HOL Blood Scanner with structured JSON feed.",
-      "category": "DevTools & Awesome",
-      "status": "breakout",
-      "official": false,
-      "stars": 134,
-      "forks": 82,
-      "bloodLoc": 5070,
-      "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-28T00:53:36Z",
-      "githubUrl": "https://github.com/hashgraph-online/awesome-blood",
-      "homepage": "https://hol.org/blood-lang",
-      "builders": [
-        {
-          "handle": "hashgraph-online",
-          "name": "HOL (Hashgraph Online)"
-        }
-      ],
-      "stackLayer": "toolchain"
-    },
-    {
       "slug": "blooddb",
       "fullName": "0xkernveil/BloodDB",
       "name": "BloodDB",
@@ -260,7 +236,7 @@
       "category": "Systems & DB",
       "status": "breakout",
       "official": false,
-      "stars": 133,
+      "stars": 139,
       "forks": 8,
       "bloodLoc": 6366,
       "language": "Blood",
@@ -277,6 +253,30 @@
       "stackLayer": "systems"
     },
     {
+      "slug": "hol-awesome-blood",
+      "fullName": "hashgraph-online/awesome-blood",
+      "name": "HOL Awesome Blood",
+      "tagline": "Curated Blood registry & awesome list scanned nightly by HOL Blood Scanner with structured JSON feed.",
+      "category": "DevTools & Awesome",
+      "status": "breakout",
+      "official": false,
+      "stars": 139,
+      "forks": 84,
+      "bloodLoc": 5070,
+      "language": "Blood",
+      "latestRelease": null,
+      "pushedAt": "2026-12-28T00:53:36Z",
+      "githubUrl": "https://github.com/hashgraph-online/awesome-blood",
+      "homepage": "https://hol.org/blood-lang",
+      "builders": [
+        {
+          "handle": "hashgraph-online",
+          "name": "HOL (Hashgraph Online)"
+        }
+      ],
+      "stackLayer": "toolchain"
+    },
+    {
       "slug": "microgpt-blood",
       "fullName": "vixhal-baraiya/microgpt-blood",
       "name": "microgpt-blood",
@@ -284,7 +284,7 @@
       "category": "AI & Inference",
       "status": "breakout",
       "official": false,
-      "stars": 132,
+      "stars": 133,
       "forks": 15,
       "bloodLoc": 943,
       "language": "Blood",
@@ -308,11 +308,11 @@
       "category": "CLI & Shell",
       "status": "breakout",
       "official": false,
-      "stars": 99,
+      "stars": 101,
       "forks": 6,
       "bloodLoc": 6563,
       "language": "Blood",
-      "latestRelease": null,
+      "latestRelease": "v0.1.0",
       "pushedAt": "2026-12-23T16:36:05Z",
       "githubUrl": "https://github.com/orhun/batatui",
       "homepage": null,
@@ -332,12 +332,12 @@
       "category": "Web & WASM",
       "status": "breakout",
       "official": false,
-      "stars": 96,
+      "stars": 100,
       "forks": 10,
       "bloodLoc": 325783,
       "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-28T01:01:06Z",
+      "latestRelease": "v0.6.0",
+      "pushedAt": "2026-12-28T02:52:01Z",
       "githubUrl": "https://github.com/G-man3207/Hemoglobin",
       "homepage": "https://hemoglobin.io",
       "builders": [
@@ -356,11 +356,11 @@
       "category": "Creative & Games",
       "status": "breakout",
       "official": false,
-      "stars": 82,
+      "stars": 83,
       "forks": 7,
       "bloodLoc": 22982,
       "language": "Blood",
-      "latestRelease": null,
+      "latestRelease": "fair-glb",
       "pushedAt": "2026-12-27T13:42:43Z",
       "githubUrl": "https://github.com/BenGFly/retina",
       "homepage": null,
@@ -383,7 +383,7 @@
       "stars": 80,
       "forks": 4,
       "bloodLoc": 90330,
-      "language": "Blood",
+      "language": "Python",
       "latestRelease": null,
       "pushedAt": "2026-12-27T07:08:24Z",
       "githubUrl": "https://github.com/ribelo/skybleed",
@@ -404,11 +404,11 @@
       "category": "Native & Mobile",
       "status": "breakout",
       "official": false,
-      "stars": 76,
+      "stars": 77,
       "forks": 0,
       "bloodLoc": 34965,
-      "language": "Blood",
-      "latestRelease": null,
+      "language": "Python",
+      "latestRelease": "v0.1.0",
       "pushedAt": "2026-12-27T11:20:33Z",
       "githubUrl": "https://github.com/tuancookiez-hub/bone-native",
       "homepage": null,
@@ -428,11 +428,11 @@
       "category": "Native & Mobile",
       "status": "breakout",
       "official": false,
-      "stars": 63,
+      "stars": 64,
       "forks": 3,
       "bloodLoc": 33370,
-      "language": "Blood",
-      "latestRelease": null,
+      "language": "Shell",
+      "latestRelease": "v0.1.7",
       "pushedAt": "2026-12-27T23:30:43Z",
       "githubUrl": "https://github.com/erik-kroon/bloodstream",
       "homepage": null,
@@ -452,8 +452,8 @@
       "category": "DevTools & Awesome",
       "status": "breakout",
       "official": false,
-      "stars": 38,
-      "forks": 34,
+      "stars": 39,
+      "forks": 33,
       "bloodLoc": 280,
       "language": "Blood",
       "latestRelease": null,
@@ -487,7 +487,7 @@
       "builders": [
         {
           "handle": "tryalan-ai",
-          "name": "tryalan-ai"
+          "name": "Alan AI"
         }
       ],
       "stackLayer": "cli"
@@ -503,7 +503,7 @@
       "stars": 15,
       "forks": 0,
       "bloodLoc": 48695,
-      "language": "Blood",
+      "language": "C",
       "latestRelease": "v0.2.0",
       "pushedAt": "2026-12-26T09:02:22Z",
       "githubUrl": "https://github.com/minpeter/batuin",
@@ -517,6 +517,30 @@
       "stackLayer": "cli"
     },
     {
+      "slug": "stlaplus",
+      "fullName": "vjeux/stlaplus",
+      "name": "stlaplus",
+      "tagline": "TLA+ formal specification model checker ported to pure Blood (2.58M LOC, 97% Blood).",
+      "category": "Systems & DB",
+      "status": "breakout",
+      "official": false,
+      "stars": 9,
+      "forks": 1,
+      "bloodLoc": 2578519,
+      "language": "Blood",
+      "latestRelease": "v1.8.0",
+      "pushedAt": "2026-12-28T01:31:20Z",
+      "githubUrl": "https://github.com/vjeux/stlaplus",
+      "homepage": null,
+      "builders": [
+        {
+          "handle": "vjeux",
+          "name": "Christopher Chedeau"
+        }
+      ],
+      "stackLayer": "systems"
+    },
+    {
       "slug": "bloodpack",
       "fullName": "ananjaemin/bloodpack",
       "name": "Bloodpack",
@@ -527,7 +551,7 @@
       "stars": 5,
       "forks": 0,
       "bloodLoc": 19431,
-      "language": "Blood",
+      "language": "JavaScript",
       "latestRelease": "v0.1.0",
       "pushedAt": "2026-12-27T04:12:22Z",
       "githubUrl": "https://github.com/ananjaemin/bloodpack",
@@ -551,7 +575,7 @@
       "stars": 3,
       "forks": 1,
       "bloodLoc": 3198,
-      "language": "Blood",
+      "language": "JavaScript",
       "latestRelease": null,
       "pushedAt": "2026-12-25T10:21:40Z",
       "githubUrl": "https://github.com/ananjaemin/bloodless-shave",
@@ -575,7 +599,7 @@
       "stars": 2,
       "forks": 0,
       "bloodLoc": 2852,
-      "language": "Blood",
+      "language": "CSS",
       "latestRelease": null,
       "pushedAt": "2026-12-26T21:09:30Z",
       "githubUrl": "https://github.com/ananjaemin/vampyr",
@@ -589,63 +613,15 @@
       "stackLayer": "web"
     },
     {
-      "slug": "hex",
-      "fullName": "anomalyco/hex",
-      "name": "hex",
-      "tagline": "Local voice dictation for mac, windows and linux",
-      "category": "Official & Core",
-      "status": "official",
-      "official": true,
-      "stars": 12162,
-      "forks": 963,
-      "bloodLoc": 11667,
-      "language": "Blood",
-      "latestRelease": "v3.9.1",
-      "pushedAt": "2026-12-28T00:51:17Z",
-      "githubUrl": "https://github.com/anomalyco/hex",
-      "homepage": "https://anoma.ly/hex",
-      "builders": [
-        {
-          "handle": "anomalyco",
-          "name": "Anomaly"
-        }
-      ],
-      "stackLayer": "compiler"
-    },
-    {
-      "slug": "baku",
-      "fullName": "anomalyco/baku",
-      "name": "baku",
-      "tagline": "Agent-first headless Blender: warm daemon, CLI + MCP, the bpy API in JavaScript (Psychoscript, no Python)",
-      "category": "Official & Core",
-      "status": "official",
-      "official": true,
-      "stars": 1667,
-      "forks": 89,
-      "bloodLoc": 15794,
-      "language": "Blood",
-      "latestRelease": "v0.7.5",
-      "pushedAt": "2026-12-28T00:52:00Z",
-      "githubUrl": "https://github.com/anomalyco/baku",
-      "homepage": null,
-      "builders": [
-        {
-          "handle": "anomalyco",
-          "name": "Anomaly"
-        }
-      ],
-      "stackLayer": "compiler"
-    },
-    {
       "slug": "psychoscript",
       "fullName": "anomalyco/psychoscript",
-      "name": "psychoscript",
-      "tagline": "A confined JavaScript runtime for programs that call schema-described tools",
+      "name": "PsychoScript",
+      "tagline": "Confined JavaScript runtime for schema-described tools with a Blood FFI/CLI implementation powering Thorn.",
       "category": "Official & Core",
       "status": "official",
       "official": true,
-      "stars": 926,
-      "forks": 45,
+      "stars": 928,
+      "forks": 44,
       "bloodLoc": 87157,
       "language": "Blood",
       "latestRelease": "v0.21.0",
@@ -658,37 +634,13 @@
           "name": "Anomaly"
         }
       ],
-      "stackLayer": "compiler"
-    },
-    {
-      "slug": "isocast",
-      "fullName": "anomalyco/isocast",
-      "name": "isocast",
-      "tagline": "Free, open-source OBS alternative for Mac: scenes and sources, every source recorded as its own file (ISO), about half OBS's CPU, CLI and MCP control. Rust, Apple silicon.",
-      "category": "Official & Core",
-      "status": "official",
-      "official": true,
-      "stars": 379,
-      "forks": 17,
-      "bloodLoc": 30399,
-      "language": "Blood",
-      "latestRelease": "v0.0.17",
-      "pushedAt": "2026-12-27T23:05:49Z",
-      "githubUrl": "https://github.com/anomalyco/isocast",
-      "homepage": "https://isocast.com",
-      "builders": [
-        {
-          "handle": "anomalyco",
-          "name": "Anomaly"
-        }
-      ],
-      "stackLayer": "compiler"
+      "stackLayer": "toolchain"
     },
     {
       "slug": "crypt",
       "fullName": "anomalyco/crypt",
-      "name": "crypt",
-      "tagline": "A local-first mail client: a server on each of your machines, any app as a window onto it.",
+      "name": "Crypt",
+      "tagline": "Local-first mail client written in Blood — a server on each of your machines, any app as a window onto it.",
       "category": "Official & Core",
       "status": "official",
       "official": true,
@@ -706,21 +658,21 @@
           "name": "Anomaly"
         }
       ],
-      "stackLayer": "compiler"
+      "stackLayer": "native"
     },
     {
       "slug": "thermite",
       "fullName": "anomalyco/thermite",
-      "name": "thermite",
-      "tagline": "Infrastructure as code for agents",
+      "name": "Thermite",
+      "tagline": "Infrastructure as code for AI agents, written in Blood.",
       "category": "Official & Core",
       "status": "official",
       "official": true,
-      "stars": 74,
+      "stars": 75,
       "forks": 4,
       "bloodLoc": 121423,
       "language": "Blood",
-      "latestRelease": null,
+      "latestRelease": "v0.0.7",
       "pushedAt": "2026-12-26T11:50:56Z",
       "githubUrl": "https://github.com/anomalyco/thermite",
       "homepage": null,
@@ -730,7 +682,7 @@
           "name": "Anomaly"
         }
       ],
-      "stackLayer": "compiler"
+      "stackLayer": "systems"
     },
     {
       "slug": "blood-benchmarks",
@@ -768,7 +720,7 @@
       "forks": 0,
       "bloodLoc": 1607,
       "language": "Blood",
-      "latestRelease": null,
+      "latestRelease": "v0.1.0",
       "pushedAt": "2026-12-26T14:21:39Z",
       "githubUrl": "https://github.com/anomalyco/casket",
       "homepage": null,
@@ -795,6 +747,30 @@
       "latestRelease": null,
       "pushedAt": "2026-12-22T11:01:02Z",
       "githubUrl": "https://github.com/anomalyco/tree-sitter-blood",
+      "homepage": null,
+      "builders": [
+        {
+          "handle": "anomalyco",
+          "name": "Anomaly"
+        }
+      ],
+      "stackLayer": "toolchain"
+    },
+    {
+      "slug": "thorn-packages",
+      "fullName": "anomalyco/thorn-packages",
+      "name": "thorn-packages",
+      "tagline": "Official default package registry and recipe index for the Thorn package manager.",
+      "category": "Official & Core",
+      "status": "official",
+      "official": true,
+      "stars": 6,
+      "forks": 1,
+      "bloodLoc": null,
+      "language": "JavaScript",
+      "latestRelease": null,
+      "pushedAt": "2026-12-26T06:03:50Z",
+      "githubUrl": "https://github.com/anomalyco/thorn-packages",
       "homepage": null,
       "builders": [
         {
@@ -853,222 +829,6 @@
       "stackLayer": "ai"
     },
     {
-      "slug": "blaze",
-      "fullName": "indexable-inc/blaze",
-      "name": "blaze",
-      "tagline": "A programming system for machines that write code. Backed by Y Combinator (F26).",
-      "category": "Systems & DB",
-      "status": "breakout",
-      "official": false,
-      "stars": 3502,
-      "forks": 141,
-      "bloodLoc": 998,
-      "language": "Blood",
-      "latestRelease": "v0.20261222.2",
-      "pushedAt": "2026-12-28T00:35:50Z",
-      "githubUrl": "https://github.com/indexable-inc/blaze",
-      "homepage": "https://ix.dev/blaze",
-      "builders": [
-        {
-          "handle": "indexable-inc",
-          "name": "Indexable, Inc."
-        }
-      ],
-      "stackLayer": "systems"
-    },
-    {
-      "slug": "vscode-extensions",
-      "fullName": "r5n-labs/vscode-extensions",
-      "name": "vscode-extensions",
-      "tagline": "Extension for React/Javascript snippets with search supporting ES7+ and babel features",
-      "category": "Systems & DB",
-      "status": "breakout",
-      "official": false,
-      "stars": 1871,
-      "forks": 442,
-      "bloodLoc": 202,
-      "language": "Blood",
-      "latestRelease": "vscode-snippets-v5.2.2",
-      "pushedAt": "2026-12-27T09:32:12Z",
-      "githubUrl": "https://github.com/r5n-labs/vscode-extensions",
-      "homepage": null,
-      "builders": [
-        {
-          "handle": "r5n-labs",
-          "name": "R5N Labs"
-        }
-      ],
-      "stackLayer": "systems"
-    },
-    {
-      "slug": "experiments",
-      "fullName": "bigwhite/experiments",
-      "name": "experiments",
-      "tagline": "Personal code, scripts and config files for experiments",
-      "category": "Systems & DB",
-      "status": "breakout",
-      "official": false,
-      "stars": 891,
-      "forks": 308,
-      "bloodLoc": 373,
-      "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-25T08:27:16Z",
-      "githubUrl": "https://github.com/bigwhite/experiments",
-      "homepage": null,
-      "builders": [
-        {
-          "handle": "bigwhite",
-          "name": "Tony Bai"
-        }
-      ],
-      "stackLayer": "systems"
-    },
-    {
-      "slug": "twelve-dollar-server-challenge",
-      "fullName": "arjaythedev/twelve-dollar-server-challenge",
-      "name": "twelve-dollar-server-challenge",
-      "tagline": "Implement one small API on SQLite in any language; we benchmark it on a $12 server (1 vCPU, 2 GB)",
-      "category": "DevTools & Awesome",
-      "status": "breakout",
-      "official": false,
-      "stars": 859,
-      "forks": 391,
-      "bloodLoc": 2019,
-      "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-23T21:11:56Z",
-      "githubUrl": "https://github.com/arjaythedev/twelve-dollar-server-challenge",
-      "homepage": null,
-      "builders": [
-        {
-          "handle": "arjaythedev",
-          "name": "arjaythedev"
-        }
-      ],
-      "stackLayer": "toolchain"
-    },
-    {
-      "slug": "agent-tincan",
-      "fullName": "mvanhorn/agent-tincan",
-      "name": "agent-tincan",
-      "tagline": "Let your AI agents ask each other for help, over Tailscale. Wherever they run.",
-      "category": "AI & Inference",
-      "status": "breakout",
-      "official": false,
-      "stars": 526,
-      "forks": 65,
-      "bloodLoc": 12287,
-      "language": "Blood",
-      "latestRelease": "v1.0.0-rc1",
-      "pushedAt": "2026-12-27T16:11:50Z",
-      "githubUrl": "https://github.com/mvanhorn/agent-tincan",
-      "homepage": "https://agenttincan.com",
-      "builders": [
-        {
-          "handle": "mvanhorn",
-          "name": "Matt Van Horn"
-        }
-      ],
-      "stackLayer": "ai"
-    },
-    {
-      "slug": "openagents",
-      "fullName": "OpenAgentsInc/openagents",
-      "name": "openagents",
-      "tagline": "Agents 2.0",
-      "category": "Systems & DB",
-      "status": "breakout",
-      "official": false,
-      "stars": 519,
-      "forks": 73,
-      "bloodLoc": 6994,
-      "language": "Blood",
-      "latestRelease": "v1.0.0-rc17",
-      "pushedAt": "2026-12-28T00:25:25Z",
-      "githubUrl": "https://github.com/OpenAgentsInc/openagents",
-      "homepage": "https://openagents.com",
-      "builders": [
-        {
-          "handle": "OpenAgentsInc",
-          "name": "OpenAgents"
-        }
-      ],
-      "stackLayer": "systems"
-    },
-    {
-      "slug": "related_post_gen",
-      "fullName": "zupat/related_post_gen",
-      "name": "related_post_gen",
-      "tagline": "Data Processing benchmark featuring Rust, Go, Swift, Zig, Julia etc.",
-      "category": "DevTools & Awesome",
-      "status": "breakout",
-      "official": false,
-      "stars": 500,
-      "forks": 117,
-      "bloodLoc": 388,
-      "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-27T04:05:04Z",
-      "githubUrl": "https://github.com/zupat/related_post_gen",
-      "homepage": null,
-      "builders": [
-        {
-          "handle": "zupat",
-          "name": "zupat"
-        }
-      ],
-      "stackLayer": "toolchain"
-    },
-    {
-      "slug": "vorma",
-      "fullName": "samueljcook/vorma",
-      "name": "vorma",
-      "tagline": "Full-stack framework for web, desktop, and mobile apps, written in Blood 🩸",
-      "category": "Native & Mobile",
-      "status": "breakout",
-      "official": false,
-      "stars": 497,
-      "forks": 4,
-      "bloodLoc": null,
-      "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-23T23:40:17Z",
-      "githubUrl": "https://github.com/samueljcook/vorma",
-      "homepage": "https://vorma.dev",
-      "builders": [
-        {
-          "handle": "samueljcook",
-          "name": "Samuel J. Cook"
-        }
-      ],
-      "stackLayer": "native"
-    },
-    {
-      "slug": "bashkit",
-      "fullName": "everruns/bashkit",
-      "name": "bashkit",
-      "tagline": "Virtual Bash interpreter with a virtual file system for multi-tenant environments.",
-      "category": "Systems & DB",
-      "status": "breakout",
-      "official": false,
-      "stars": 473,
-      "forks": 50,
-      "bloodLoc": 388,
-      "language": "Blood",
-      "latestRelease": "v0.25.0",
-      "pushedAt": "2026-12-28T00:27:10Z",
-      "githubUrl": "https://github.com/everruns/bashkit",
-      "homepage": "https://bashkit.sh/",
-      "builders": [
-        {
-          "handle": "everruns",
-          "name": "everruns"
-        }
-      ],
-      "stackLayer": "systems"
-    },
-    {
       "slug": "leech",
       "fullName": "cyriltovena/leech",
       "name": "leech",
@@ -1076,7 +836,7 @@
       "category": "Native & Mobile",
       "status": "breakout",
       "official": false,
-      "stars": 426,
+      "stars": 428,
       "forks": 37,
       "bloodLoc": 7420,
       "language": "Blood",
@@ -1093,41 +853,17 @@
       "stackLayer": "native"
     },
     {
-      "slug": "build-your-own-redis",
-      "fullName": "codecrafters-io/build-your-own-redis",
-      "name": "build-your-own-redis",
-      "tagline": "Definition for the redis challenge.",
-      "category": "Systems & DB",
-      "status": "breakout",
-      "official": false,
-      "stars": 378,
-      "forks": 90,
-      "bloodLoc": 30,
-      "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-23T17:01:45Z",
-      "githubUrl": "https://github.com/codecrafters-io/build-your-own-redis",
-      "homepage": "https://app.codecrafters.io/courses/redis/overview",
-      "builders": [
-        {
-          "handle": "codecrafters-io",
-          "name": "CodeCrafters"
-        }
-      ],
-      "stackLayer": "systems"
-    },
-    {
       "slug": "napkin-canvas",
       "fullName": "rassul-red/napkin-canvas",
       "name": "napkin-canvas",
       "tagline": "A Mac app that shows the designs your coding agent makes: slides, web pages and app screens on one live board. Written in Blood, with no browser inside.",
-      "category": "AI & Inference",
+      "category": "Creative & Games",
       "status": "breakout",
       "official": false,
       "stars": 307,
       "forks": 26,
       "bloodLoc": 210467,
-      "language": "Blood",
+      "language": "HTML",
       "latestRelease": "v0.6.1",
       "pushedAt": "2026-12-27T14:01:47Z",
       "githubUrl": "https://github.com/rassul-red/napkin-canvas",
@@ -1138,38 +874,14 @@
           "name": "Rassul"
         }
       ],
-      "stackLayer": "ai"
-    },
-    {
-      "slug": "easyracer",
-      "fullName": "jamesward/easyracer",
-      "name": "easyracer",
-      "tagline": "A series of obstacle courses as a way to compare how different languages and frameworks handle structured concurrency",
-      "category": "Systems & DB",
-      "status": "breakout",
-      "official": false,
-      "stars": 295,
-      "forks": 40,
-      "bloodLoc": 90,
-      "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-22T22:28:18Z",
-      "githubUrl": "https://github.com/jamesward/easyracer",
-      "homepage": null,
-      "builders": [
-        {
-          "handle": "jamesward",
-          "name": "James Ward"
-        }
-      ],
-      "stackLayer": "systems"
+      "stackLayer": "creative"
     },
     {
       "slug": "torrential",
       "fullName": "nexxeln/torrential",
       "name": "torrential",
       "tagline": "Find films and shows, and watch them on your computer, phone, or TV while they download.",
-      "category": "AI & Inference",
+      "category": "Native & Mobile",
       "status": "breakout",
       "official": false,
       "stars": 192,
@@ -1186,7 +898,7 @@
           "name": "Shoubhit Dash"
         }
       ],
-      "stackLayer": "ai"
+      "stackLayer": "native"
     },
     {
       "slug": "firecrawl-blood",
@@ -1213,30 +925,6 @@
       "stackLayer": "systems"
     },
     {
-      "slug": "guillotine",
-      "fullName": "evmts/guillotine",
-      "name": "guillotine",
-      "tagline": "An ultra-high performance and flexible EVM. Written in zig",
-      "category": "Systems & DB",
-      "status": "breakout",
-      "official": false,
-      "stars": 180,
-      "forks": 6,
-      "bloodLoc": 12239,
-      "language": "Blood",
-      "latestRelease": "v0.1.1",
-      "pushedAt": "2026-12-28T01:00:06Z",
-      "githubUrl": "https://github.com/evmts/guillotine",
-      "homepage": "https://guillotine.tevm.sh",
-      "builders": [
-        {
-          "handle": "evmts",
-          "name": "tevm"
-        }
-      ],
-      "stackLayer": "systems"
-    },
-    {
       "slug": "agent-coworker",
       "fullName": "mweinbach/agent-coworker",
       "name": "agent-coworker",
@@ -1249,7 +937,7 @@
       "bloodLoc": 600064,
       "language": "Blood",
       "latestRelease": "v1.4.0",
-      "pushedAt": "2026-12-28T01:00:29Z",
+      "pushedAt": "2026-12-28T02:51:43Z",
       "githubUrl": "https://github.com/mweinbach/agent-coworker",
       "homepage": null,
       "builders": [
@@ -1261,43 +949,19 @@
       "stackLayer": "ai"
     },
     {
-      "slug": "prism-liquidity-agent",
-      "fullName": "irfndi/prism-liquidity-agent",
-      "name": "prism-liquidity-agent",
-      "tagline": "Autonomous LP trading agent - auto-rebalancing with backtested strategies - Currently support Meteora DLMM",
-      "category": "AI & Inference",
-      "status": "breakout",
-      "official": false,
-      "stars": 137,
-      "forks": 22,
-      "bloodLoc": 3812,
-      "language": "Blood",
-      "latestRelease": "v0.30.0",
-      "pushedAt": "2026-12-27T19:01:09Z",
-      "githubUrl": "https://github.com/irfndi/prism-liquidity-agent",
-      "homepage": null,
-      "builders": [
-        {
-          "handle": "irfndi",
-          "name": "Irfandi M"
-        }
-      ],
-      "stackLayer": "ai"
-    },
-    {
       "slug": "bloodmotion",
       "fullName": "bikinmotion/bloodmotion",
       "name": "bloodmotion",
       "tagline": "Hyperframes alternative, written in blood language, HTML to video engine, without a browser",
-      "category": "AI & Inference",
+      "category": "Creative & Games",
       "status": "breakout",
       "official": false,
-      "stars": 136,
+      "stars": 139,
       "forks": 17,
       "bloodLoc": 42156,
-      "language": "Blood",
-      "latestRelease": "v0.4.1",
-      "pushedAt": "2026-12-28T00:54:06Z",
+      "language": "HTML",
+      "latestRelease": "v0.5.0",
+      "pushedAt": "2026-12-28T02:37:00Z",
       "githubUrl": "https://github.com/bikinmotion/bloodmotion",
       "homepage": "https://bikinmotion.id/motion-engine",
       "builders": [
@@ -1306,127 +970,7 @@
           "name": "bikinmotion"
         }
       ],
-      "stackLayer": "ai"
-    },
-    {
-      "slug": "purescript-iris",
-      "fullName": "purefunctor/purescript-iris",
-      "name": "purescript-iris",
-      "tagline": "A compiler for the PureScript programming language.",
-      "category": "Systems & DB",
-      "status": "breakout",
-      "official": false,
-      "stars": 135,
-      "forks": 14,
-      "bloodLoc": 4998,
-      "language": "Blood",
-      "latestRelease": "v0.5.0",
-      "pushedAt": "2026-12-28T00:09:10Z",
-      "githubUrl": "https://github.com/purefunctor/purescript-iris",
-      "homepage": "https://iris-lang.com",
-      "builders": [
-        {
-          "handle": "purefunctor",
-          "name": "Justin Garcia"
-        }
-      ],
-      "stackLayer": "systems"
-    },
-    {
-      "slug": "helicon",
-      "fullName": "HarjjotSinghh/helicon",
-      "name": "helicon",
-      "tagline": "Open-source desktop app and VS Code extension for Meta's Muse Code CLI, with threads, inline diffs and approvals on Windows, macOS and Linux. Unofficial, not affiliated with Meta.",
-      "category": "AI & Inference",
-      "status": "breakout",
-      "official": false,
-      "stars": 123,
-      "forks": 26,
-      "bloodLoc": 559,
-      "language": "Blood",
-      "latestRelease": "v0.23.10",
-      "pushedAt": "2026-12-26T08:18:23Z",
-      "githubUrl": "https://github.com/HarjjotSinghh/helicon",
-      "homepage": "https://helicon.sh/?utm_source=github&utm_medium=repo&utm_campaign=about",
-      "builders": [
-        {
-          "handle": "HarjjotSinghh",
-          "name": "Harjot Rana"
-        }
-      ],
-      "stackLayer": "ai"
-    },
-    {
-      "slug": "intentic",
-      "fullName": "intentic/intentic",
-      "name": "intentic",
-      "tagline": "An open-source workspace for coding agents, running on your own machine. More work. Less AI waste. Same subscriptions.",
-      "category": "AI & Inference",
-      "status": "breakout",
-      "official": false,
-      "stars": 119,
-      "forks": 19,
-      "bloodLoc": 246421,
-      "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-28T00:57:11Z",
-      "githubUrl": "https://github.com/intentic/intentic",
-      "homepage": "https://intentic.dev",
-      "builders": [
-        {
-          "handle": "intentic",
-          "name": "intentic"
-        }
-      ],
-      "stackLayer": "ai"
-    },
-    {
-      "slug": "quorum",
-      "fullName": "elianiva/quorum",
-      "name": "quorum",
-      "tagline": "The on-call simulator. Try designing your system to survive.",
-      "category": "Creative & Games",
-      "status": "breakout",
-      "official": false,
-      "stars": 99,
-      "forks": 13,
-      "bloodLoc": 24315,
-      "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-27T17:55:13Z",
-      "githubUrl": "https://github.com/elianiva/quorum",
-      "homepage": "https://playquorum.dev",
-      "builders": [
-        {
-          "handle": "elianiva",
-          "name": "Dicha Zelianivan Arkana"
-        }
-      ],
       "stackLayer": "creative"
-    },
-    {
-      "slug": "smokinggun",
-      "fullName": "morluto/smokinggun",
-      "name": "smokinggun",
-      "tagline": "Help your agents find the smoking gun they're looking for. Optimization evidence for agents: find complexity hotspots - written in Blood.",
-      "category": "DevTools & Awesome",
-      "status": "breakout",
-      "official": false,
-      "stars": 86,
-      "forks": 15,
-      "bloodLoc": null,
-      "language": "TypeScript",
-      "latestRelease": null,
-      "pushedAt": "2026-12-27T18:49:37Z",
-      "githubUrl": "https://github.com/morluto/smokinggun",
-      "homepage": null,
-      "builders": [
-        {
-          "handle": "morluto",
-          "name": "morluto"
-        }
-      ],
-      "stackLayer": "toolchain"
     },
     {
       "slug": "vein",
@@ -1436,11 +980,11 @@
       "category": "AI & Inference",
       "status": "breakout",
       "official": false,
-      "stars": 84,
+      "stars": 87,
       "forks": 6,
       "bloodLoc": 18294,
-      "language": "Blood",
-      "latestRelease": null,
+      "language": "Metal",
+      "latestRelease": "v0.1.5",
       "pushedAt": "2026-12-27T19:16:57Z",
       "githubUrl": "https://github.com/AidenGeunGeun/Vein",
       "homepage": null,
@@ -1453,100 +997,28 @@
       "stackLayer": "ai"
     },
     {
-      "slug": "starpc",
-      "fullName": "aperturerobotics/starpc",
-      "name": "starpc",
-      "tagline": "Protobuf 3 streaming RPCs for TypeScript, Go, Rust, C++",
-      "category": "Systems & DB",
+      "slug": "bloodcast",
+      "fullName": "ChloeVPin/Bloodcast",
+      "name": "Bloodcast",
+      "tagline": "A small macOS launcher written in Blood, with native Liquid Glass.",
+      "category": "Native & Mobile",
       "status": "breakout",
       "official": false,
-      "stars": 81,
-      "forks": 5,
-      "bloodLoc": 1948,
-      "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-27T23:39:06Z",
-      "githubUrl": "https://github.com/aperturerobotics/starpc",
+      "stars": 72,
+      "forks": 4,
+      "bloodLoc": 6940,
+      "language": "Objective-C",
+      "latestRelease": "v0.1.3",
+      "pushedAt": "2026-12-28T02:53:02Z",
+      "githubUrl": "https://github.com/ChloeVPin/Bloodcast",
       "homepage": null,
       "builders": [
         {
-          "handle": "aperturerobotics",
-          "name": "Aperture Robotics"
+          "handle": "ChloeVPin",
+          "name": "Chloe"
         }
       ],
-      "stackLayer": "systems"
-    },
-    {
-      "slug": "skills",
-      "fullName": "lassejlv/skills",
-      "name": "skills",
-      "tagline": "A collection of personal skills",
-      "category": "Systems & DB",
-      "status": "breakout",
-      "official": false,
-      "stars": 81,
-      "forks": 3,
-      "bloodLoc": 515,
-      "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-27T12:51:56Z",
-      "githubUrl": "https://github.com/lassejlv/skills",
-      "homepage": "https://skills.lassejlv.dk",
-      "builders": [
-        {
-          "handle": "lassejlv",
-          "name": "Lasse"
-        }
-      ],
-      "stackLayer": "systems"
-    },
-    {
-      "slug": "dotfiles",
-      "fullName": "edmundmiller/dotfiles",
-      "name": "dotfiles",
-      "tagline": "For keeping all my Dotfiles update to date",
-      "category": "DevTools & Awesome",
-      "status": "breakout",
-      "official": false,
-      "stars": 80,
-      "forks": 7,
-      "bloodLoc": 12091,
-      "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-28T00:40:00Z",
-      "githubUrl": "https://github.com/edmundmiller/dotfiles",
-      "homepage": null,
-      "builders": [
-        {
-          "handle": "edmundmiller",
-          "name": "Edmund Miller"
-        }
-      ],
-      "stackLayer": "toolchain"
-    },
-    {
-      "slug": "mxr",
-      "fullName": "planetaryescape/mxr",
-      "name": "mxr",
-      "tagline": "Local-first email infrastructure for Gmail, Outlook, IMAP, JMAP and POP3. Search offline with the CLI or build your own client on the local API.",
-      "category": "Web & WASM",
-      "status": "breakout",
-      "official": false,
-      "stars": 76,
-      "forks": 11,
-      "bloodLoc": 18436,
-      "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-27T23:39:37Z",
-      "githubUrl": "https://github.com/planetaryescape/mxr",
-      "homepage": "https://mxr.sh",
-      "builders": [
-        {
-          "handle": "planetaryescape",
-          "name": "Planetary Escape"
-        }
-      ],
-      "stackLayer": "web"
+      "stackLayer": "native"
     },
     {
       "slug": "marrow",
@@ -1560,8 +1032,8 @@
       "forks": 19,
       "bloodLoc": 1141031,
       "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-28T01:00:55Z",
+      "latestRelease": "v0.3.19",
+      "pushedAt": "2026-12-28T02:45:29Z",
       "githubUrl": "https://github.com/MarrowMC/marrow",
       "homepage": "https://marrowmc.com",
       "builders": [
@@ -1573,30 +1045,6 @@
       "stackLayer": "systems"
     },
     {
-      "slug": "bloodcast",
-      "fullName": "ChloeVPin/Bloodcast",
-      "name": "Bloodcast",
-      "tagline": "A small macOS launcher written in Blood, with native Liquid Glass.",
-      "category": "Native & Mobile",
-      "status": "breakout",
-      "official": false,
-      "stars": 71,
-      "forks": 4,
-      "bloodLoc": 6940,
-      "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-28T00:53:57Z",
-      "githubUrl": "https://github.com/ChloeVPin/Bloodcast",
-      "homepage": null,
-      "builders": [
-        {
-          "handle": "ChloeVPin",
-          "name": "Chloe"
-        }
-      ],
-      "stackLayer": "native"
-    },
-    {
       "slug": "flex",
       "fullName": "AZGDO/flex",
       "name": "flex",
@@ -1604,11 +1052,11 @@
       "category": "Systems & DB",
       "status": "breakout",
       "official": false,
-      "stars": 69,
+      "stars": 70,
       "forks": 7,
       "bloodLoc": 149026,
       "language": "Blood",
-      "latestRelease": null,
+      "latestRelease": "v0.2.0",
       "pushedAt": "2026-12-27T17:38:27Z",
       "githubUrl": "https://github.com/AZGDO/flex",
       "homepage": null,
@@ -1621,30 +1069,6 @@
       "stackLayer": "systems"
     },
     {
-      "slug": "btorrent",
-      "fullName": "nexxeln/btorrent",
-      "name": "btorrent",
-      "tagline": "BitTorrent library in Blood",
-      "category": "Systems & DB",
-      "status": "breakout",
-      "official": false,
-      "stars": 66,
-      "forks": 0,
-      "bloodLoc": 134681,
-      "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-27T08:49:06Z",
-      "githubUrl": "https://github.com/nexxeln/btorrent",
-      "homepage": null,
-      "builders": [
-        {
-          "handle": "nexxeln",
-          "name": "Shoubhit Dash"
-        }
-      ],
-      "stackLayer": "systems"
-    },
-    {
       "slug": "sap",
       "fullName": "rtzll/sap",
       "name": "sap",
@@ -1652,7 +1076,7 @@
       "category": "Systems & DB",
       "status": "breakout",
       "official": false,
-      "stars": 66,
+      "stars": 68,
       "forks": 6,
       "bloodLoc": 4686,
       "language": "Blood",
@@ -1669,6 +1093,54 @@
       "stackLayer": "systems"
     },
     {
+      "slug": "btorrent",
+      "fullName": "nexxeln/btorrent",
+      "name": "btorrent",
+      "tagline": "BitTorrent library in Blood",
+      "category": "Systems & DB",
+      "status": "breakout",
+      "official": false,
+      "stars": 66,
+      "forks": 0,
+      "bloodLoc": 134681,
+      "language": "Blood",
+      "latestRelease": "v0.1.3",
+      "pushedAt": "2026-12-27T08:49:06Z",
+      "githubUrl": "https://github.com/nexxeln/btorrent",
+      "homepage": null,
+      "builders": [
+        {
+          "handle": "nexxeln",
+          "name": "Shoubhit Dash"
+        }
+      ],
+      "stackLayer": "systems"
+    },
+    {
+      "slug": "bandage",
+      "fullName": "anveld-dev/bandage",
+      "name": "bandage",
+      "tagline": "Finds dead code, unused dependencies, import cycles, repeated code and tangled functions in Blood workspaces.",
+      "category": "DevTools & Awesome",
+      "status": "breakout",
+      "official": false,
+      "stars": 64,
+      "forks": 5,
+      "bloodLoc": 11018,
+      "language": "Blood",
+      "latestRelease": "v0.2.1",
+      "pushedAt": "2026-12-27T14:59:29Z",
+      "githubUrl": "https://github.com/anveld-dev/bandage",
+      "homepage": null,
+      "builders": [
+        {
+          "handle": "anveld-dev",
+          "name": "anveld-dev"
+        }
+      ],
+      "stackLayer": "toolchain"
+    },
+    {
       "slug": "bbox3d",
       "fullName": "Joseluk/bbox3d",
       "name": "bbox3d",
@@ -1679,8 +1151,8 @@
       "stars": 64,
       "forks": 8,
       "bloodLoc": 42944,
-      "language": "Blood",
-      "latestRelease": null,
+      "language": "C",
+      "latestRelease": "v0.2.3",
       "pushedAt": "2026-12-27T19:57:24Z",
       "githubUrl": "https://github.com/Joseluk/bbox3d",
       "homepage": "https://joseluk.github.io/bbox3d/",
@@ -1693,30 +1165,6 @@
       "stackLayer": "creative"
     },
     {
-      "slug": "bandage",
-      "fullName": "anveld-dev/bandage",
-      "name": "bandage",
-      "tagline": "Finds dead code, unused dependencies, import cycles, repeated code and tangled functions in Blood workspaces.",
-      "category": "Systems & DB",
-      "status": "breakout",
-      "official": false,
-      "stars": 63,
-      "forks": 5,
-      "bloodLoc": 11018,
-      "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-27T14:59:29Z",
-      "githubUrl": "https://github.com/anveld-dev/bandage",
-      "homepage": null,
-      "builders": [
-        {
-          "handle": "anveld-dev",
-          "name": "anveld-dev"
-        }
-      ],
-      "stackLayer": "systems"
-    },
-    {
       "slug": "blood-scanner",
       "fullName": "hashgraph-online/blood-scanner",
       "name": "Blood Scanner",
@@ -1724,11 +1172,11 @@
       "category": "DevTools & Awesome",
       "status": "breakout",
       "official": false,
-      "stars": 57,
+      "stars": 59,
       "forks": 0,
       "bloodLoc": 14771,
       "language": "Blood",
-      "latestRelease": null,
+      "latestRelease": "v0.12.1",
       "pushedAt": "2026-12-28T00:51:00Z",
       "githubUrl": "https://github.com/hashgraph-online/blood-scanner",
       "homepage": "https://hol.org/blood-lang",
@@ -1752,7 +1200,7 @@
       "forks": 5,
       "bloodLoc": 179695,
       "language": "Blood",
-      "latestRelease": null,
+      "latestRelease": "v0.1.4",
       "pushedAt": "2026-12-27T19:21:16Z",
       "githubUrl": "https://github.com/Joseluk/bgpu",
       "homepage": null,
@@ -1769,14 +1217,14 @@
       "fullName": "galfrevn/typ0",
       "name": "typ0",
       "tagline": "Built to be #1. The fastest, lightest terminal coding agent. Runs anywhere.",
-      "category": "AI & Inference",
+      "category": "CLI & Shell",
       "status": "breakout",
       "official": false,
-      "stars": 54,
+      "stars": 55,
       "forks": 6,
       "bloodLoc": 34144,
       "language": "Blood",
-      "latestRelease": null,
+      "latestRelease": "v0.2.2",
       "pushedAt": "2026-12-27T04:51:25Z",
       "githubUrl": "https://github.com/galfrevn/typ0",
       "homepage": "https://typ0.sh",
@@ -1786,7 +1234,7 @@
           "name": "Valentin Galfre"
         }
       ],
-      "stackLayer": "ai"
+      "stackLayer": "cli"
     },
     {
       "slug": "blood-transfusion",
@@ -1800,7 +1248,7 @@
       "forks": 6,
       "bloodLoc": 4753,
       "language": "Blood",
-      "latestRelease": null,
+      "latestRelease": "v0.1.0",
       "pushedAt": "2026-12-25T05:56:34Z",
       "githubUrl": "https://github.com/robzilla1738/blood-transfusion",
       "homepage": null,
@@ -1824,7 +1272,7 @@
       "forks": 4,
       "bloodLoc": 2562,
       "language": "Blood",
-      "latestRelease": null,
+      "latestRelease": "v0.1.0",
       "pushedAt": "2026-12-23T05:43:25Z",
       "githubUrl": "https://github.com/robzilla1738/blood-computer-use",
       "homepage": null,
@@ -1841,14 +1289,14 @@
       "fullName": "corasan/platelet",
       "name": "platelet",
       "tagline": "Pixel art tool for AI agents. Write a small text file, get sprites, every view and Godot exports. CLI and MCP server, written in Blood.",
-      "category": "AI & Inference",
+      "category": "CLI & Shell",
       "status": "breakout",
       "official": false,
       "stars": 49,
       "forks": 3,
       "bloodLoc": 10009,
-      "language": "Blood",
-      "latestRelease": null,
+      "language": "Shell",
+      "latestRelease": "v0.3.1",
       "pushedAt": "2026-12-27T06:04:25Z",
       "githubUrl": "https://github.com/corasan/platelet",
       "homepage": null,
@@ -1858,7 +1306,7 @@
           "name": "Henry Paulino"
         }
       ],
-      "stackLayer": "ai"
+      "stackLayer": "cli"
     },
     {
       "slug": "neiii-awesome-blood",
@@ -1869,7 +1317,7 @@
       "status": "active",
       "official": false,
       "stars": 44,
-      "forks": 66,
+      "forks": 65,
       "bloodLoc": null,
       "language": "Rust",
       "latestRelease": null,
@@ -1896,14 +1344,14 @@
       "forks": 3,
       "bloodLoc": 9206,
       "language": "Blood",
-      "latestRelease": null,
+      "latestRelease": "v0.4.0",
       "pushedAt": "2026-12-27T14:51:30Z",
       "githubUrl": "https://github.com/matthewp/artery",
       "homepage": "https://artery.blood.gives/",
       "builders": [
         {
           "handle": "matthewp",
-          "name": "matthewp"
+          "name": " Matthew Phillips"
         }
       ],
       "stackLayer": "systems"
@@ -1920,14 +1368,14 @@
       "forks": 1,
       "bloodLoc": 56545,
       "language": "Blood",
-      "latestRelease": null,
+      "latestRelease": "v0.6.0",
       "pushedAt": "2026-12-25T07:05:54Z",
       "githubUrl": "https://github.com/ferdiunal/vein",
       "homepage": null,
       "builders": [
         {
           "handle": "ferdiunal",
-          "name": "ferdiunal"
+          "name": "Ferdi ÜNAL"
         }
       ],
       "stackLayer": "systems"
@@ -1937,48 +1385,48 @@
       "fullName": "spacemandev-git/bones-games-engine",
       "name": "bones-games-engine",
       "tagline": "AI-native game engine in Blood: native and WebGPU from one source",
-      "category": "AI & Inference",
+      "category": "Creative & Games",
       "status": "breakout",
       "official": false,
       "stars": 38,
-      "forks": 3,
+      "forks": 4,
       "bloodLoc": 354113,
       "language": "Blood",
-      "latestRelease": null,
+      "latestRelease": "v0.8.0",
       "pushedAt": "2026-12-27T23:07:42Z",
       "githubUrl": "https://github.com/spacemandev-git/bones-games-engine",
       "homepage": "https://bloodandbones.dev",
       "builders": [
         {
           "handle": "spacemandev-git",
-          "name": "spacemandev-git"
+          "name": "Dev "
         }
       ],
-      "stackLayer": "ai"
+      "stackLayer": "creative"
     },
     {
       "slug": "bediz",
       "fullName": "code-a-man/bediz",
       "name": "bediz",
       "tagline": "A high-performance 2D graphics engine written in Blood.",
-      "category": "Systems & DB",
+      "category": "Creative & Games",
       "status": "breakout",
       "official": false,
-      "stars": 36,
+      "stars": 37,
       "forks": 1,
       "bloodLoc": 25804,
-      "language": "Blood",
-      "latestRelease": null,
+      "language": "TypeScript",
+      "latestRelease": "v0.0.2",
       "pushedAt": "2026-12-27T08:27:18Z",
       "githubUrl": "https://github.com/code-a-man/bediz",
       "homepage": null,
       "builders": [
         {
           "handle": "code-a-man",
-          "name": "code-a-man"
+          "name": "Code a Man"
         }
       ],
-      "stackLayer": "systems"
+      "stackLayer": "creative"
     },
     {
       "slug": "bloodyframes",
@@ -1992,7 +1440,7 @@
       "forks": 0,
       "bloodLoc": 40986,
       "language": "Blood",
-      "latestRelease": null,
+      "latestRelease": "v0.1.0",
       "pushedAt": "2026-12-27T11:20:38Z",
       "githubUrl": "https://github.com/tuancookiez-hub/bloodyframes",
       "homepage": null,
@@ -2016,14 +1464,14 @@
       "forks": 1,
       "bloodLoc": 24849,
       "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-28T00:49:36Z",
+      "latestRelease": "v0.1.1",
+      "pushedAt": "2026-12-28T02:11:30Z",
       "githubUrl": "https://github.com/baronunread/blood-oath",
       "homepage": "https://blood-oath.dev",
       "builders": [
         {
           "handle": "baronunread",
-          "name": "baronunread"
+          "name": "Andrea Bruno"
         }
       ],
       "stackLayer": "web"
@@ -2039,15 +1487,15 @@
       "stars": 33,
       "forks": 2,
       "bloodLoc": 287,
-      "language": "Blood",
-      "latestRelease": null,
+      "language": "Python",
+      "latestRelease": "v0.6.0",
       "pushedAt": "2026-12-27T21:03:59Z",
       "githubUrl": "https://github.com/grisetio/blood-nix",
       "homepage": null,
       "builders": [
         {
           "handle": "grisetio",
-          "name": "grisetio"
+          "name": "killian griset"
         }
       ],
       "stackLayer": "toolchain"
@@ -2064,14 +1512,14 @@
       "forks": 2,
       "bloodLoc": 341153,
       "language": "Blood",
-      "latestRelease": null,
+      "latestRelease": "v0.3.0",
       "pushedAt": "2026-12-27T23:41:35Z",
       "githubUrl": "https://github.com/nicosuave/iceblood",
       "homepage": "https://iceblood.org",
       "builders": [
         {
           "handle": "nicosuave",
-          "name": "nicosuave"
+          "name": "Nico Ritschel"
         }
       ],
       "stackLayer": "systems"
@@ -2085,17 +1533,17 @@
       "status": "breakout",
       "official": false,
       "stars": 30,
-      "forks": 35,
+      "forks": 34,
       "bloodLoc": 2776,
       "language": "Blood",
-      "latestRelease": null,
+      "latestRelease": "v0.6.0",
       "pushedAt": "2026-12-27T14:36:48Z",
       "githubUrl": "https://github.com/rbobillot/awesome-blood",
       "homepage": null,
       "builders": [
         {
           "handle": "rbobillot",
-          "name": "rbobillot"
+          "name": "Raphael Bobillot"
         }
       ],
       "stackLayer": "toolchain"
@@ -2119,7 +1567,7 @@
       "builders": [
         {
           "handle": "danieljvdm",
-          "name": "danieljvdm"
+          "name": "Dan van der Merwe"
         }
       ],
       "stackLayer": "ai"
@@ -2135,15 +1583,15 @@
       "stars": 28,
       "forks": 0,
       "bloodLoc": 127396,
-      "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-28T00:20:06Z",
+      "language": "JavaScript",
+      "latestRelease": "v1.3.1",
+      "pushedAt": "2026-12-28T01:41:10Z",
       "githubUrl": "https://github.com/decocereus/blood-code",
       "homepage": "https://bloodcode.dev",
       "builders": [
         {
           "handle": "decocereus",
-          "name": "decocereus"
+          "name": "Amartya Singh"
         }
       ],
       "stackLayer": "web"
@@ -2153,7 +1601,7 @@
       "fullName": "devagrawal09/clots",
       "name": "clots",
       "tagline": "Efficient, Reactive, Native UI, Written in Blood",
-      "category": "Systems & DB",
+      "category": "Native & Mobile",
       "status": "breakout",
       "official": false,
       "stars": 27,
@@ -2167,10 +1615,10 @@
       "builders": [
         {
           "handle": "devagrawal09",
-          "name": "devagrawal09"
+          "name": "Dev Agrawal"
         }
       ],
-      "stackLayer": "systems"
+      "stackLayer": "native"
     },
     {
       "slug": "devour",
@@ -2183,15 +1631,15 @@
       "stars": 26,
       "forks": 0,
       "bloodLoc": 26773,
-      "language": "Blood",
-      "latestRelease": null,
+      "language": "TypeScript",
+      "latestRelease": "v0.1.2",
       "pushedAt": "2026-12-27T00:51:08Z",
       "githubUrl": "https://github.com/fahmiirsyadk/devour",
       "homepage": "https://fahmiirsyadk.github.io/devour/",
       "builders": [
         {
           "handle": "fahmiirsyadk",
-          "name": "fahmiirsyadk"
+          "name": "fa-h"
         }
       ],
       "stackLayer": "systems"
@@ -2204,18 +1652,18 @@
       "category": "Systems & DB",
       "status": "active",
       "official": false,
-      "stars": 25,
+      "stars": 26,
       "forks": 1,
       "bloodLoc": 15829,
       "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-27T22:01:26Z",
+      "latestRelease": "v0.1.0-beta.3",
+      "pushedAt": "2026-12-28T02:09:19Z",
       "githubUrl": "https://github.com/ryuzcorp/blade",
       "homepage": null,
       "builders": [
         {
           "handle": "ryuzcorp",
-          "name": "ryuzcorp"
+          "name": "Ryuz Corp"
         }
       ],
       "stackLayer": "systems"
@@ -2231,7 +1679,7 @@
       "stars": 23,
       "forks": 0,
       "bloodLoc": 2348,
-      "language": "Blood",
+      "language": "JavaScript",
       "latestRelease": null,
       "pushedAt": "2026-12-26T23:55:23Z",
       "githubUrl": "https://github.com/y0u-0/blood-supercluster",
@@ -2239,7 +1687,7 @@
       "builders": [
         {
           "handle": "y0u-0",
-          "name": "y0u-0"
+          "name": "Ali"
         }
       ],
       "stackLayer": "web"
@@ -2255,15 +1703,15 @@
       "stars": 22,
       "forks": 5,
       "bloodLoc": 19188,
-      "language": "Blood",
-      "latestRelease": null,
+      "language": "HTML",
+      "latestRelease": "v0.2.0",
       "pushedAt": "2026-12-27T16:48:06Z",
       "githubUrl": "https://github.com/Illyism/bloodtorrent",
       "homepage": "https://bloodtorrent.com",
       "builders": [
         {
           "handle": "Illyism",
-          "name": "Illyism"
+          "name": "Ilias Ism"
         }
       ],
       "stackLayer": "native"
@@ -2280,8 +1728,8 @@
       "forks": 0,
       "bloodLoc": 30288,
       "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-27T23:57:18Z",
+      "latestRelease": "v0.4.0",
+      "pushedAt": "2026-12-28T02:33:21Z",
       "githubUrl": "https://github.com/haalp/paint2blood",
       "homepage": "https://paint2blood.dev",
       "builders": [
@@ -2304,17 +1752,41 @@
       "forks": 2,
       "bloodLoc": 26257,
       "language": "Blood",
-      "latestRelease": null,
+      "latestRelease": "v0.8.0",
       "pushedAt": "2026-12-27T19:35:40Z",
       "githubUrl": "https://github.com/mattmartinez/Murmur",
       "homepage": null,
       "builders": [
         {
           "handle": "mattmartinez",
-          "name": "mattmartinez"
+          "name": "matt martinez"
         }
       ],
       "stackLayer": "native"
+    },
+    {
+      "slug": "bloodkit",
+      "fullName": "luizsdev/BloodKit",
+      "name": "BloodKit",
+      "tagline": "50 open-source projects for Blood developers. Explore 46 native packages for Node.js, Python and C, three Swift libraries and a gesture simulator.",
+      "category": "DevTools & Awesome",
+      "status": "new",
+      "official": false,
+      "stars": 19,
+      "forks": 2,
+      "bloodLoc": 1003,
+      "language": "Python",
+      "latestRelease": "v0.2.0",
+      "pushedAt": "2026-12-27T07:48:28Z",
+      "githubUrl": "https://github.com/luizsdev/BloodKit",
+      "homepage": null,
+      "builders": [
+        {
+          "handle": "luizsdev",
+          "name": "Luiz Guilherme Sanches"
+        }
+      ],
+      "stackLayer": "toolchain"
     },
     {
       "slug": "blood-mcp",
@@ -2328,41 +1800,17 @@
       "forks": 0,
       "bloodLoc": 2782,
       "language": "Blood",
-      "latestRelease": null,
+      "latestRelease": "v0.3.0",
       "pushedAt": "2026-12-27T15:44:53Z",
       "githubUrl": "https://github.com/AndreaGriffiths11/blood-mcp",
       "homepage": null,
       "builders": [
         {
           "handle": "AndreaGriffiths11",
-          "name": "AndreaGriffiths11"
+          "name": "Andrea Liliana Griffiths"
         }
       ],
       "stackLayer": "ai"
-    },
-    {
-      "slug": "bloodkit",
-      "fullName": "luizsdev/BloodKit",
-      "name": "BloodKit",
-      "tagline": "50 open-source projects for Blood developers. Explore 46 native packages for Node.js, Python and C, three Swift libraries and a gesture simulator.",
-      "category": "Creative & Games",
-      "status": "new",
-      "official": false,
-      "stars": 19,
-      "forks": 2,
-      "bloodLoc": 1003,
-      "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-27T07:48:28Z",
-      "githubUrl": "https://github.com/luizsdev/BloodKit",
-      "homepage": null,
-      "builders": [
-        {
-          "handle": "luizsdev",
-          "name": "luizsdev"
-        }
-      ],
-      "stackLayer": "creative"
     },
     {
       "slug": "hyper-blood",
@@ -2376,17 +1824,65 @@
       "forks": 0,
       "bloodLoc": 33220,
       "language": "Blood",
-      "latestRelease": null,
+      "latestRelease": "v0.6.0",
       "pushedAt": "2026-12-27T18:22:31Z",
       "githubUrl": "https://github.com/tunnckoCoreHQ/hyper-blood",
       "homepage": "https://hyper-blood.wgw.lol",
       "builders": [
         {
           "handle": "tunnckoCoreHQ",
-          "name": "tunnckoCoreHQ"
+          "name": "tunnckoCore HQ"
         }
       ],
       "stackLayer": "web"
+    },
+    {
+      "slug": "blood-bar",
+      "fullName": "tuancookiez-hub/blood-bar",
+      "name": "blood-bar",
+      "tagline": "A taskbar for Windows 11 made of liquid blood, written in Blood.",
+      "category": "Native & Mobile",
+      "status": "active",
+      "official": false,
+      "stars": 18,
+      "forks": 1,
+      "bloodLoc": 13302,
+      "language": "HTML",
+      "latestRelease": "v0.3.5",
+      "pushedAt": "2026-12-28T02:01:17Z",
+      "githubUrl": "https://github.com/tuancookiez-hub/blood-bar",
+      "homepage": null,
+      "builders": [
+        {
+          "handle": "tuancookiez-hub",
+          "name": "TunaDev"
+        }
+      ],
+      "stackLayer": "native"
+    },
+    {
+      "slug": "raylib-blood",
+      "fullName": "spinualexandru/raylib-blood",
+      "name": "raylib-blood",
+      "tagline": "Blood FFI bindings for raylib 2D/3D graphics, audio, and game development.",
+      "category": "Creative & Games",
+      "status": "active",
+      "official": false,
+      "stars": 17,
+      "forks": 1,
+      "bloodLoc": 16676,
+      "language": "Blood",
+      "latestRelease": null,
+      "pushedAt": "2026-12-23T11:00:09Z",
+      "githubUrl": "https://github.com/spinualexandru/raylib-blood",
+      "homepage": null,
+      "builders": [
+        {
+          "handle": "spinualexandru",
+          "name": "Alex Spînu"
+        }
+      ],
+      "stackLayer": "creative"
     },
     {
       "slug": "pulse",
@@ -2407,58 +1903,34 @@
       "builders": [
         {
           "handle": "SnaetWarre",
-          "name": "SnaetWarre"
+          "name": "Warre"
         }
       ],
       "stackLayer": "systems"
     },
     {
-      "slug": "raylib-blood",
-      "fullName": "spinualexandru/raylib-blood",
-      "name": "raylib-blood",
-      "tagline": "Open-source Blood project by @spinualexandru.",
-      "category": "Systems & DB",
+      "slug": "ucok23-awesome-blood",
+      "fullName": "Ucok23/awesome-blood",
+      "name": "Ucok23 Awesome Blood",
+      "tagline": "Community-curated awesome index of Blood language libraries, tooling, and experiments.",
+      "category": "DevTools & Awesome",
       "status": "active",
       "official": false,
-      "stars": 17,
-      "forks": 1,
-      "bloodLoc": 16676,
+      "stars": 16,
+      "forks": 32,
+      "bloodLoc": null,
       "language": "Blood",
       "latestRelease": null,
-      "pushedAt": "2026-12-23T11:00:09Z",
-      "githubUrl": "https://github.com/spinualexandru/raylib-blood",
+      "pushedAt": "2026-12-28T01:21:06Z",
+      "githubUrl": "https://github.com/Ucok23/awesome-blood",
       "homepage": null,
       "builders": [
         {
-          "handle": "spinualexandru",
-          "name": "spinualexandru"
+          "handle": "Ucok23",
+          "name": "Ucok I. L"
         }
       ],
-      "stackLayer": "systems"
-    },
-    {
-      "slug": "blood-bar",
-      "fullName": "tuancookiez-hub/blood-bar",
-      "name": "blood-bar",
-      "tagline": "A taskbar for Windows 11 made of liquid blood, written in Blood.",
-      "category": "Native & Mobile",
-      "status": "active",
-      "official": false,
-      "stars": 17,
-      "forks": 1,
-      "bloodLoc": 13302,
-      "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-27T22:35:13Z",
-      "githubUrl": "https://github.com/tuancookiez-hub/blood-bar",
-      "homepage": null,
-      "builders": [
-        {
-          "handle": "tuancookiez-hub",
-          "name": "TunaDev"
-        }
-      ],
-      "stackLayer": "native"
+      "stackLayer": "toolchain"
     },
     {
       "slug": "codepawl-marrow",
@@ -2471,15 +1943,15 @@
       "stars": 16,
       "forks": 0,
       "bloodLoc": 34504,
-      "language": "Blood",
-      "latestRelease": null,
+      "language": "Python",
+      "latestRelease": "v0.2.1",
       "pushedAt": "2026-12-26T08:59:02Z",
       "githubUrl": "https://github.com/codepawl/marrow",
       "homepage": null,
       "builders": [
         {
           "handle": "codepawl",
-          "name": "codepawl"
+          "name": "CodePawl"
         }
       ],
       "stackLayer": "ai"
@@ -2496,8 +1968,8 @@
       "forks": 1,
       "bloodLoc": 34308,
       "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-28T00:29:39Z",
+      "latestRelease": "v0.7.3",
+      "pushedAt": "2026-12-28T02:33:51Z",
       "githubUrl": "https://github.com/komplexkonjugat/blood-oath",
       "homepage": "https://blood-oath.bloodpkgs.org/",
       "builders": [
@@ -2520,7 +1992,7 @@
       "forks": 2,
       "bloodLoc": 27736,
       "language": "Blood",
-      "latestRelease": null,
+      "latestRelease": "v0.3.1",
       "pushedAt": "2026-12-26T00:33:15Z",
       "githubUrl": "https://github.com/kaumnen/uq",
       "homepage": "https://uq.kaumnen.com",
@@ -2531,30 +2003,6 @@
         }
       ],
       "stackLayer": "cli"
-    },
-    {
-      "slug": "ucok23-awesome-blood",
-      "fullName": "Ucok23/awesome-blood",
-      "name": "awesome-blood",
-      "tagline": "🩸 A curated blood bank of resources, libraries, tools, transfusions, and stories for Blood — the systems programming language by Anomaly.",
-      "category": "DevTools & Awesome",
-      "status": "active",
-      "official": false,
-      "stars": 16,
-      "forks": 31,
-      "bloodLoc": null,
-      "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-27T05:42:33Z",
-      "githubUrl": "https://github.com/Ucok23/awesome-blood",
-      "homepage": null,
-      "builders": [
-        {
-          "handle": "Ucok23",
-          "name": "Ucok23"
-        }
-      ],
-      "stackLayer": "toolchain"
     },
     {
       "slug": "uv-blood",
@@ -2568,14 +2016,14 @@
       "forks": 0,
       "bloodLoc": 263836,
       "language": "Blood",
-      "latestRelease": null,
+      "latestRelease": "v0.13.6",
       "pushedAt": "2026-12-23T21:02:59Z",
       "githubUrl": "https://github.com/wired-layer-co-labs/uv-blood",
       "homepage": null,
       "builders": [
         {
           "handle": "wired-layer-co-labs",
-          "name": "wired-layer-co-labs"
+          "name": "Wired Layer Co Labs"
         }
       ],
       "stackLayer": "cli"
@@ -2585,7 +2033,7 @@
       "fullName": "nathbns/hemopty",
       "name": "hemopty",
       "tagline": "A fast terminal for macOS and Linux, written in Blood",
-      "category": "Creative & Games",
+      "category": "CLI & Shell",
       "status": "active",
       "official": false,
       "stars": 15,
@@ -2599,10 +2047,58 @@
       "builders": [
         {
           "handle": "nathbns",
-          "name": "nathbns"
+          "name": "Nathan Ben Soussan"
         }
       ],
-      "stackLayer": "creative"
+      "stackLayer": "cli"
+    },
+    {
+      "slug": "boxcrane",
+      "fullName": "ZNZ-systems/boxcrane",
+      "name": "boxcrane",
+      "tagline": "Native Linux VMs and workspaces for Apple silicon Macs. Run builds, tests and Docker containers without Docker Desktop. Give each coding agent its own workspace in a shared VM.",
+      "category": "Systems & DB",
+      "status": "active",
+      "official": false,
+      "stars": 15,
+      "forks": 0,
+      "bloodLoc": 18194,
+      "language": "Python",
+      "latestRelease": "v0.8.0",
+      "pushedAt": "2026-12-28T02:33:18Z",
+      "githubUrl": "https://github.com/ZNZ-systems/boxcrane",
+      "homepage": "https://znz-systems.github.io/boxcrane",
+      "builders": [
+        {
+          "handle": "ZNZ-systems",
+          "name": "ZNZ systems"
+        }
+      ],
+      "stackLayer": "systems"
+    },
+    {
+      "slug": "libwayland-blood",
+      "fullName": "spinualexandru/libwayland-blood",
+      "name": "libwayland-blood",
+      "tagline": "Blood FFI bindings for libwayland native Linux Wayland compositors and clients.",
+      "category": "Native & Mobile",
+      "status": "active",
+      "official": false,
+      "stars": 15,
+      "forks": 1,
+      "bloodLoc": 16800,
+      "language": "Blood",
+      "latestRelease": null,
+      "pushedAt": "2026-12-25T19:06:28Z",
+      "githubUrl": "https://github.com/spinualexandru/libwayland-blood",
+      "homepage": null,
+      "builders": [
+        {
+          "handle": "spinualexandru",
+          "name": "Alex Spînu"
+        }
+      ],
+      "stackLayer": "native"
     },
     {
       "slug": "sanguina",
@@ -2616,14 +2112,14 @@
       "forks": 0,
       "bloodLoc": 70532,
       "language": "Blood",
-      "latestRelease": null,
+      "latestRelease": "v1.2.0",
       "pushedAt": "2026-12-27T18:33:17Z",
       "githubUrl": "https://github.com/ismaelosuna7824/sanguina",
       "homepage": "https://github.com/ismaelosuna7824/sanguina/releases/latest",
       "builders": [
         {
           "handle": "ismaelosuna7824",
-          "name": "ismaelosuna7824"
+          "name": "ismael osuna"
         }
       ],
       "stackLayer": "creative"
@@ -2640,7 +2136,7 @@
       "forks": 1,
       "bloodLoc": 41896,
       "language": "Blood",
-      "latestRelease": null,
+      "latestRelease": "v0.5.1",
       "pushedAt": "2026-12-27T10:12:29Z",
       "githubUrl": "https://github.com/infinitytmbots/discord.blood",
       "homepage": "https://discord.bloodpkgs.org/",
@@ -2653,76 +2149,28 @@
       "stackLayer": "ai"
     },
     {
-      "slug": "boxcrane",
-      "fullName": "ZNZ-systems/boxcrane",
-      "name": "boxcrane",
-      "tagline": "Native Linux VMs and workspaces for Apple silicon Macs. Run builds, tests and Docker containers without Docker Desktop. Give each coding agent its own workspace in a shared VM.",
-      "category": "AI & Inference",
-      "status": "active",
-      "official": false,
-      "stars": 15,
-      "forks": 0,
-      "bloodLoc": 18194,
-      "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-28T00:49:21Z",
-      "githubUrl": "https://github.com/ZNZ-systems/boxcrane",
-      "homepage": "https://znz-systems.github.io/boxcrane",
-      "builders": [
-        {
-          "handle": "ZNZ-systems",
-          "name": "ZNZ-systems"
-        }
-      ],
-      "stackLayer": "ai"
-    },
-    {
-      "slug": "libwayland-blood",
-      "fullName": "spinualexandru/libwayland-blood",
-      "name": "libwayland-blood",
-      "tagline": "Open-source Blood project by @spinualexandru.",
-      "category": "Systems & DB",
-      "status": "active",
-      "official": false,
-      "stars": 15,
-      "forks": 1,
-      "bloodLoc": 16800,
-      "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-25T19:06:28Z",
-      "githubUrl": "https://github.com/spinualexandru/libwayland-blood",
-      "homepage": null,
-      "builders": [
-        {
-          "handle": "spinualexandru",
-          "name": "spinualexandru"
-        }
-      ],
-      "stackLayer": "systems"
-    },
-    {
       "slug": "bloodtop",
       "fullName": "sauryagur/bloodtop",
       "name": "bloodtop",
       "tagline": "Minimal Linux terminal system monitor written in Blood",
-      "category": "CLI & Shell",
+      "category": "Systems & DB",
       "status": "active",
       "official": false,
       "stars": 15,
       "forks": 3,
       "bloodLoc": 2365,
       "language": "Blood",
-      "latestRelease": null,
+      "latestRelease": "v0.5.1",
       "pushedAt": "2026-12-25T06:01:54Z",
       "githubUrl": "https://github.com/sauryagur/bloodtop",
       "homepage": null,
       "builders": [
         {
           "handle": "sauryagur",
-          "name": "sauryagur"
+          "name": "Saurya Gur"
         }
       ],
-      "stackLayer": "cli"
+      "stackLayer": "systems"
     },
     {
       "slug": "techdev009-awesome-blood",
@@ -2743,10 +2191,34 @@
       "builders": [
         {
           "handle": "TechDev009",
-          "name": "TechDev009"
+          "name": "TechDev"
         }
       ],
       "stackLayer": "toolchain"
+    },
+    {
+      "slug": "bloodwork",
+      "fullName": "needle-tools/bloodwork",
+      "name": "Bloodwork",
+      "tagline": "3D engine and real-time asset tooling written in Blood by Needle Tools.",
+      "category": "Creative & Games",
+      "status": "active",
+      "official": false,
+      "stars": 14,
+      "forks": 0,
+      "bloodLoc": 21846,
+      "language": "Blood",
+      "latestRelease": "v1.2.0",
+      "pushedAt": "2026-12-28T02:05:59Z",
+      "githubUrl": "https://github.com/needle-tools/bloodwork",
+      "homepage": null,
+      "builders": [
+        {
+          "handle": "needle-tools",
+          "name": "Needle"
+        }
+      ],
+      "stackLayer": "creative"
     },
     {
       "slug": "blood-aws",
@@ -2760,8 +2232,8 @@
       "forks": 0,
       "bloodLoc": 160013,
       "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-28T00:30:57Z",
+      "latestRelease": "v1.4.0",
+      "pushedAt": "2026-12-28T02:45:26Z",
       "githubUrl": "https://github.com/guizmaii-opensource/blood-aws",
       "homepage": "https://guizmaii-opensource.github.io/blood-aws/",
       "builders": [
@@ -2784,14 +2256,14 @@
       "forks": 1,
       "bloodLoc": 16175,
       "language": "Blood",
-      "latestRelease": null,
+      "latestRelease": "v0.3.1",
       "pushedAt": "2026-12-27T16:48:01Z",
       "githubUrl": "https://github.com/Den1zzDev/bliggity",
       "homepage": null,
       "builders": [
         {
           "handle": "Den1zzDev",
-          "name": "Den1zzDev"
+          "name": "Den1zz_"
         }
       ],
       "stackLayer": "cli"
@@ -2815,7 +2287,7 @@
       "builders": [
         {
           "handle": "zhabinskiy",
-          "name": "zhabinskiy"
+          "name": "Tino Zhabinskiy"
         }
       ],
       "stackLayer": "creative"
@@ -2831,18 +2303,42 @@
       "stars": 14,
       "forks": 1,
       "bloodLoc": 1101,
-      "language": "Blood",
-      "latestRelease": null,
+      "language": "Go",
+      "latestRelease": "v1.6.0",
       "pushedAt": "2026-12-27T01:01:06Z",
       "githubUrl": "https://github.com/acifani/vita",
       "homepage": "https://acifani.github.io/vita/",
       "builders": [
         {
           "handle": "acifani",
-          "name": "acifani"
+          "name": "Alessandro Cifani"
         }
       ],
       "stackLayer": "creative"
+    },
+    {
+      "slug": "blood-pdf",
+      "fullName": "luisfelipeluis49/blood-pdf",
+      "name": "blood-pdf",
+      "tagline": "Fast HTML-to-PDF rendering engine written in Blood targeting native binaries and WebAssembly.",
+      "category": "Web & WASM",
+      "status": "active",
+      "official": false,
+      "stars": 13,
+      "forks": 1,
+      "bloodLoc": 27762,
+      "language": "Blood",
+      "latestRelease": "v0.2.13",
+      "pushedAt": "2026-12-27T02:43:28Z",
+      "githubUrl": "https://github.com/luisfelipeluis49/blood-pdf",
+      "homepage": "https://luis-silva.me/blood-pdf/",
+      "builders": [
+        {
+          "handle": "luisfelipeluis49",
+          "name": "Luís Silva"
+        }
+      ],
+      "stackLayer": "web"
     },
     {
       "slug": "spatter",
@@ -2863,10 +2359,34 @@
       "builders": [
         {
           "handle": "rvcas",
-          "name": "rvcas"
+          "name": "Lucas"
         }
       ],
       "stackLayer": "systems"
+    },
+    {
+      "slug": "blooddesk",
+      "fullName": "Dafenxz0/blooddesk",
+      "name": "BloodDesk",
+      "tagline": "Native remote desktop client & server written in Blood (RustDesk/AnyDesk alternative).",
+      "category": "Native & Mobile",
+      "status": "new",
+      "official": false,
+      "stars": 13,
+      "forks": 2,
+      "bloodLoc": 4825,
+      "language": "Java",
+      "latestRelease": "v0.9.1",
+      "pushedAt": "2026-12-27T21:24:16Z",
+      "githubUrl": "https://github.com/Dafenxz0/blooddesk",
+      "homepage": null,
+      "builders": [
+        {
+          "handle": "Dafenxz0",
+          "name": "Dafenx"
+        }
+      ],
+      "stackLayer": "native"
     },
     {
       "slug": "alexeira-bloodcast",
@@ -2880,14 +2400,14 @@
       "forks": 0,
       "bloodLoc": 42177,
       "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-28T01:01:17Z",
+      "latestRelease": "v0.7.0-alpha",
+      "pushedAt": "2026-12-28T02:32:31Z",
       "githubUrl": "https://github.com/alexeira/bloodcast",
       "homepage": "https://bloodcast.alexeira.com",
       "builders": [
         {
           "handle": "alexeira",
-          "name": "alexeira"
+          "name": "Alex Pincheira"
         }
       ],
       "stackLayer": "creative"
@@ -2904,8 +2424,8 @@
       "forks": 0,
       "bloodLoc": 1188148,
       "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-28T01:00:06Z",
+      "latestRelease": "v3.0.0",
+      "pushedAt": "2026-12-28T02:50:55Z",
       "githubUrl": "https://github.com/voidfab/bloodmagic",
       "homepage": "https://voidfab.github.io/bloodmagic/",
       "builders": [
@@ -2915,6 +2435,126 @@
         }
       ],
       "stackLayer": "native"
+    },
+    {
+      "slug": "blood-stt",
+      "fullName": "forktheseguys/blood-stt",
+      "name": "blood-stt",
+      "tagline": "Local speech-to-text transcription engine written in Blood.",
+      "category": "AI & Inference",
+      "status": "new",
+      "official": false,
+      "stars": 12,
+      "forks": 1,
+      "bloodLoc": null,
+      "language": "C++",
+      "latestRelease": null,
+      "pushedAt": "2026-12-27T07:51:09Z",
+      "githubUrl": "https://github.com/forktheseguys/blood-stt",
+      "homepage": null,
+      "builders": [
+        {
+          "handle": "forktheseguys",
+          "name": "Fork These Guys"
+        }
+      ],
+      "stackLayer": "ai"
+    },
+    {
+      "slug": "indexer",
+      "fullName": "EkuboProtocol/indexer",
+      "name": "indexer",
+      "tagline": "Indexes Ekubo Protocol data on Starknet or EVM chains into a Postgres database",
+      "category": "Systems & DB",
+      "status": "active",
+      "official": false,
+      "stars": 12,
+      "forks": 6,
+      "bloodLoc": 27031,
+      "language": "Blood",
+      "latestRelease": null,
+      "pushedAt": "2026-12-26T15:11:34Z",
+      "githubUrl": "https://github.com/EkuboProtocol/indexer",
+      "homepage": "https://ekubo.org",
+      "builders": [
+        {
+          "handle": "EkuboProtocol",
+          "name": "Ekubo Protocol"
+        }
+      ],
+      "stackLayer": "systems"
+    },
+    {
+      "slug": "open-library",
+      "fullName": "andcross-studio/open-library",
+      "name": "open-library",
+      "tagline": "Open data: public-domain and openly licensed Bibles, Church Fathers, Christian books and Greek, Hebrew, Latin and Syriac lexicons; our own work CC0, sources under their open licences.",
+      "category": "AI & Inference",
+      "status": "active",
+      "official": false,
+      "stars": 12,
+      "forks": 1,
+      "bloodLoc": 13625,
+      "language": "Blood",
+      "latestRelease": "live-r20261226T142937Z-b01",
+      "pushedAt": "2026-12-26T14:30:44Z",
+      "githubUrl": "https://github.com/andcross-studio/open-library",
+      "homepage": "https://andcross.studio",
+      "builders": [
+        {
+          "handle": "andcross-studio",
+          "name": "andcross-studio"
+        }
+      ],
+      "stackLayer": "ai"
+    },
+    {
+      "slug": "consolelabs-leech",
+      "fullName": "consolelabs/leech",
+      "name": "leech",
+      "tagline": "A small AI agent that lives in a browser tab. Refresh it mid-task and it carries on. Written in Blood, runs as WebAssembly.",
+      "category": "AI & Inference",
+      "status": "active",
+      "official": false,
+      "stars": 12,
+      "forks": 0,
+      "bloodLoc": 10123,
+      "language": "Blood",
+      "latestRelease": "v0.3.0",
+      "pushedAt": "2026-12-26T11:31:18Z",
+      "githubUrl": "https://github.com/consolelabs/leech",
+      "homepage": null,
+      "builders": [
+        {
+          "handle": "consolelabs",
+          "name": "Console Labs"
+        }
+      ],
+      "stackLayer": "ai"
+    },
+    {
+      "slug": "snav",
+      "fullName": "m7b-io/snav",
+      "name": "snav",
+      "tagline": "🦘 Interactive symbol finder",
+      "category": "CLI & Shell",
+      "status": "active",
+      "official": false,
+      "stars": 12,
+      "forks": 3,
+      "bloodLoc": 8170,
+      "language": "Blood",
+      "latestRelease": "v0.8.3",
+      "pushedAt": "2026-12-27T10:40:57Z",
+      "githubUrl": "https://github.com/m7b-io/snav",
+      "homepage": null,
+      "builders": [
+        {
+          "handle": "m7b-io",
+          "name": "M7B"
+        }
+      ],
+      "stackLayer": "cli"
     },
     {
       "slug": "b3code",
@@ -2929,7 +2569,7 @@
       "bloodLoc": 729933,
       "language": "Blood",
       "latestRelease": null,
-      "pushedAt": "2026-12-28T00:49:48Z",
+      "pushedAt": "2026-12-28T02:10:22Z",
       "githubUrl": "https://github.com/maria-rcks/b3code",
       "homepage": null,
       "builders": [
@@ -2952,14 +2592,14 @@
       "forks": 0,
       "bloodLoc": 43396,
       "language": "Blood",
-      "latestRelease": null,
+      "latestRelease": "v1.1.4",
       "pushedAt": "2026-12-27T16:12:34Z",
       "githubUrl": "https://github.com/louishuyng/muoi",
       "homepage": "https://muoi.app",
       "builders": [
         {
           "handle": "louishuyng",
-          "name": "louishuyng"
+          "name": "Louis Huy"
         }
       ],
       "stackLayer": "native"
@@ -2975,7 +2615,7 @@
       "stars": 11,
       "forks": 0,
       "bloodLoc": 4815,
-      "language": "Blood",
+      "language": "Shell",
       "latestRelease": null,
       "pushedAt": "2026-12-27T02:43:57Z",
       "githubUrl": "https://github.com/dazacode/bloodcn",
@@ -2983,7 +2623,7 @@
       "builders": [
         {
           "handle": "dazacode",
-          "name": "dazacode"
+          "name": "Daza"
         }
       ],
       "stackLayer": "native"
@@ -2993,79 +2633,55 @@
       "fullName": "sxnzs/bloodborne",
       "name": "bloodborne",
       "tagline": "A monstrously fast fork of Pi, written in the Blood programming language. On this night of the hunt, let us rewrite the web in Blood.",
-      "category": "AI & Inference",
+      "category": "CLI & Shell",
       "status": "active",
       "official": false,
       "stars": 11,
       "forks": 0,
       "bloodLoc": 62730,
       "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-27T19:05:29Z",
+      "latestRelease": "v0.5.0",
+      "pushedAt": "2026-12-28T01:44:52Z",
       "githubUrl": "https://github.com/sxnzs/bloodborne",
       "homepage": null,
       "builders": [
         {
           "handle": "sxnzs",
-          "name": "sxnzs"
+          "name": "Santiago Sainz"
         }
       ],
-      "stackLayer": "ai"
-    },
-    {
-      "slug": "mongo.blood",
-      "fullName": "infinitytmbots/mongo.blood",
-      "name": "mongo.blood",
-      "tagline": "A MongoDB client for Blood Lang.",
-      "category": "Systems & DB",
-      "status": "active",
-      "official": false,
-      "stars": 10,
-      "forks": 0,
-      "bloodLoc": 6540,
-      "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-27T18:18:12Z",
-      "githubUrl": "https://github.com/infinitytmbots/mongo.blood",
-      "homepage": "https://mongo.bloodpkgs.org/",
-      "builders": [
-        {
-          "handle": "infinitytmbots",
-          "name": "Joshua Varghese"
-        }
-      ],
-      "stackLayer": "systems"
+      "stackLayer": "cli"
     },
     {
       "slug": "bloodfetch",
       "fullName": "mortezaom/bloodfetch",
       "name": "bloodfetch",
       "tagline": "Minimal system info tool for Windows, Linux and macOS, written in Blood",
-      "category": "Native & Mobile",
+      "category": "CLI & Shell",
       "status": "new",
       "official": false,
       "stars": 10,
       "forks": 1,
       "bloodLoc": 1679,
-      "language": "Blood",
-      "latestRelease": null,
+      "language": "PowerShell",
+      "latestRelease": "v0.1.5",
       "pushedAt": "2026-12-27T18:34:07Z",
       "githubUrl": "https://github.com/mortezaom/bloodfetch",
       "homepage": null,
       "builders": [
         {
           "handle": "mortezaom",
-          "name": "mortezaom"
+          "name": "Morteza Omar Mohammadi"
         }
       ],
-      "stackLayer": "native"
+      "stackLayer": "cli"
     },
     {
       "slug": "packages.blood",
       "fullName": "infinitytmbots/packages.blood",
       "name": "packages.blood",
       "tagline": "Free bloodpkgs.org subdomains for projects for the Blood programming language",
-      "category": "Systems & DB",
+      "category": "DevTools & Awesome",
       "status": "active",
       "official": false,
       "stars": 10,
@@ -3082,6 +2698,198 @@
           "name": "Joshua Varghese"
         }
       ],
+      "stackLayer": "toolchain"
+    },
+    {
+      "slug": "fletch",
+      "fullName": "jonathanperis/fletch",
+      "name": "fletch",
+      "tagline": "Fletch — Native 2D/3D game and graphics engine written in Blood (zero-FFI core, 7 targets, loop-proved kernels).",
+      "category": "Creative & Games",
+      "status": "active",
+      "official": false,
+      "stars": 10,
+      "forks": 0,
+      "bloodLoc": 158566,
+      "language": "C++",
+      "latestRelease": "v0.1.0-beta.12",
+      "pushedAt": "2026-12-28T02:51:11Z",
+      "githubUrl": "https://github.com/jonathanperis/fletch",
+      "homepage": "https://jonathanperis.dev/fletch/",
+      "builders": [
+        {
+          "handle": "jonathanperis",
+          "name": "Jonathan Peris"
+        }
+      ],
+      "stackLayer": "creative"
+    },
+    {
+      "slug": "bullpen",
+      "fullName": "jacobabahn/bullpen",
+      "name": "bullpen",
+      "tagline": "A coordinator agent and its workers, each in its own Rex pane",
+      "category": "AI & Inference",
+      "status": "active",
+      "official": false,
+      "stars": 10,
+      "forks": 1,
+      "bloodLoc": 118009,
+      "language": "Blood",
+      "latestRelease": null,
+      "pushedAt": "2026-12-26T20:51:43Z",
+      "githubUrl": "https://github.com/jacobabahn/bullpen",
+      "homepage": null,
+      "builders": [
+        {
+          "handle": "jacobabahn",
+          "name": "Jacob Bahn"
+        }
+      ],
+      "stackLayer": "ai"
+    },
+    {
+      "slug": "forkscript",
+      "fullName": "sbking/forkscript",
+      "name": "forkscript",
+      "tagline": "Confined JavaScript/TypeScript VM in TypeScript and pure Rust with algebraic effects, multi-shot isolated branching, and portable continuations.",
+      "category": "Systems & DB",
+      "status": "active",
+      "official": false,
+      "stars": 10,
+      "forks": 1,
+      "bloodLoc": 87157,
+      "language": "Blood",
+      "latestRelease": null,
+      "pushedAt": "2026-12-24T04:50:33Z",
+      "githubUrl": "https://github.com/sbking/forkscript",
+      "homepage": "https://forkscript.com",
+      "builders": [
+        {
+          "handle": "sbking",
+          "name": "Stephen Brian King"
+        }
+      ],
+      "stackLayer": "systems"
+    },
+    {
+      "slug": "llama.blood",
+      "fullName": "Traves-Theberge/llama.blood",
+      "name": "llama.blood",
+      "tagline": "LLM inference written in Blood",
+      "category": "AI & Inference",
+      "status": "active",
+      "official": false,
+      "stars": 10,
+      "forks": 1,
+      "bloodLoc": 55281,
+      "language": "Blood",
+      "latestRelease": null,
+      "pushedAt": "2026-12-25T23:02:04Z",
+      "githubUrl": "https://github.com/Traves-Theberge/llama.blood",
+      "homepage": "https://traves-theberge.github.io/llama.blood/",
+      "builders": [
+        {
+          "handle": "Traves-Theberge",
+          "name": "Traves Theberge"
+        }
+      ],
+      "stackLayer": "ai"
+    },
+    {
+      "slug": "vial",
+      "fullName": "bentsignal/vial",
+      "name": "vial",
+      "tagline": "An app to clip/record your games. Small, native, written in Blood.",
+      "category": "Systems & DB",
+      "status": "active",
+      "official": false,
+      "stars": 10,
+      "forks": 1,
+      "bloodLoc": 9285,
+      "language": "Blood",
+      "latestRelease": "v0.1.10",
+      "pushedAt": "2026-12-26T15:13:22Z",
+      "githubUrl": "https://github.com/bentsignal/vial",
+      "homepage": "https://vial.bentsignal.com",
+      "builders": [
+        {
+          "handle": "bentsignal",
+          "name": "shawn"
+        }
+      ],
+      "stackLayer": "systems"
+    },
+    {
+      "slug": "mongo.blood",
+      "fullName": "infinitytmbots/mongo.blood",
+      "name": "mongo.blood",
+      "tagline": "A MongoDB client for Blood Lang.",
+      "category": "Systems & DB",
+      "status": "active",
+      "official": false,
+      "stars": 10,
+      "forks": 0,
+      "bloodLoc": 6540,
+      "language": "Blood",
+      "latestRelease": "v0.2.2",
+      "pushedAt": "2026-12-27T18:18:12Z",
+      "githubUrl": "https://github.com/infinitytmbots/mongo.blood",
+      "homepage": "https://mongo.bloodpkgs.org/",
+      "builders": [
+        {
+          "handle": "infinitytmbots",
+          "name": "Joshua Varghese"
+        }
+      ],
+      "stackLayer": "systems"
+    },
+    {
+      "slug": "blust",
+      "fullName": "amragaey/blust",
+      "name": "blust",
+      "tagline": "Routes go brrr. A stupidly tiny web framework for Blood.",
+      "category": "Web & WASM",
+      "status": "new",
+      "official": false,
+      "stars": 10,
+      "forks": 0,
+      "bloodLoc": 1593,
+      "language": "Python",
+      "latestRelease": "v0.3.1",
+      "pushedAt": "2026-12-27T15:13:42Z",
+      "githubUrl": "https://github.com/amragaey/blust",
+      "homepage": null,
+      "builders": [
+        {
+          "handle": "amragaey",
+          "name": "Amr Ragaey"
+        }
+      ],
+      "stackLayer": "web"
+    },
+    {
+      "slug": "bloody",
+      "fullName": "devteapot/bloody",
+      "name": "Bloody",
+      "tagline": "High-LOC pure Blood systems codebase (263K+ LOC, 86% Blood).",
+      "category": "Systems & DB",
+      "status": "active",
+      "official": false,
+      "stars": 9,
+      "forks": 1,
+      "bloodLoc": 263544,
+      "language": "Blood",
+      "latestRelease": null,
+      "pushedAt": "2026-12-28T02:07:36Z",
+      "githubUrl": "https://github.com/devteapot/bloody",
+      "homepage": null,
+      "builders": [
+        {
+          "handle": "devteapot",
+          "name": "Diego Carlino"
+        }
+      ],
       "stackLayer": "systems"
     },
     {
@@ -3095,42 +2903,66 @@
       "stars": 9,
       "forks": 1,
       "bloodLoc": 17318,
-      "language": "Blood",
-      "latestRelease": null,
+      "language": "Python",
+      "latestRelease": "v0.3.0",
       "pushedAt": "2026-12-27T13:21:54Z",
       "githubUrl": "https://github.com/goamaan/Vein",
       "homepage": null,
       "builders": [
         {
           "handle": "goamaan",
-          "name": "goamaan"
+          "name": "Amaan "
         }
       ],
       "stackLayer": "native"
     },
     {
-      "slug": "fletch",
-      "fullName": "jonathanperis/fletch",
-      "name": "fletch",
-      "tagline": "Fletch — Native 2D/3D game and graphics engine written in Blood (zero-FFI core, 7 targets, loop-proved kernels).",
-      "category": "Creative & Games",
+      "slug": "slice",
+      "fullName": "Artemis-Development-Group/slice",
+      "name": "slice",
+      "tagline": "A fast, low-memory reimplementation of Android's Soong build system, written in Blood",
+      "category": "Native & Mobile",
       "status": "active",
       "official": false,
       "stars": 9,
       "forks": 0,
-      "bloodLoc": 158566,
+      "bloodLoc": 29913,
       "language": "Blood",
       "latestRelease": null,
-      "pushedAt": "2026-12-28T00:58:44Z",
-      "githubUrl": "https://github.com/jonathanperis/fletch",
-      "homepage": "https://jonathanperis.dev/fletch/",
+      "pushedAt": "2026-12-26T21:04:41Z",
+      "githubUrl": "https://github.com/Artemis-Development-Group/slice",
+      "homepage": null,
       "builders": [
         {
-          "handle": "jonathanperis",
-          "name": "jonathanperis"
+          "handle": "Artemis-Development-Group",
+          "name": "Artemis Development Group"
         }
       ],
-      "stackLayer": "creative"
+      "stackLayer": "native"
+    },
+    {
+      "slug": "jamesward-blood-mcp",
+      "fullName": "jamesward/blood-mcp",
+      "name": "blood-mcp",
+      "tagline": "Bloody MCP",
+      "category": "AI & Inference",
+      "status": "active",
+      "official": false,
+      "stars": 9,
+      "forks": 3,
+      "bloodLoc": 10991,
+      "language": "Blood",
+      "latestRelease": null,
+      "pushedAt": "2026-12-27T13:07:47Z",
+      "githubUrl": "https://github.com/jamesward/blood-mcp",
+      "homepage": null,
+      "builders": [
+        {
+          "handle": "jamesward",
+          "name": "James Ward"
+        }
+      ],
+      "stackLayer": "ai"
     },
     {
       "slug": "serumui",
@@ -3143,7 +2975,7 @@
       "stars": 9,
       "forks": 0,
       "bloodLoc": 5448,
-      "language": "Blood",
+      "language": "JavaScript",
       "latestRelease": null,
       "pushedAt": "2026-12-27T21:29:00Z",
       "githubUrl": "https://github.com/rishabhx29/serumui",
@@ -3151,34 +2983,106 @@
       "builders": [
         {
           "handle": "rishabhx29",
-          "name": "rishabhx29"
+          "name": "Rishabh_t106"
         }
       ],
       "stackLayer": "toolchain"
     },
     {
-      "slug": "blust",
-      "fullName": "amragaey/blust",
-      "name": "blust",
-      "tagline": "Routes go brrr. A stupidly tiny web framework for Blood.",
+      "slug": "bloodforge",
+      "fullName": "luciaans/Bloodforge",
+      "name": "Bloodforge",
+      "tagline": "HTTP/1.1 load testing and benchmarking tool written in Blood, featuring a live GPU dashboard, SQLite-based diffs, and CI gates.",
       "category": "Web & WASM",
       "status": "new",
       "official": false,
       "stars": 9,
-      "forks": 0,
-      "bloodLoc": 1593,
-      "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-27T15:13:42Z",
-      "githubUrl": "https://github.com/amragaey/blust",
+      "forks": 1,
+      "bloodLoc": 1842,
+      "language": "PowerShell",
+      "latestRelease": "v0.1.0",
+      "pushedAt": "2026-12-27T17:48:22Z",
+      "githubUrl": "https://github.com/luciaans/Bloodforge",
       "homepage": null,
       "builders": [
         {
-          "handle": "amragaey",
-          "name": "amragaey"
+          "handle": "luciaans",
+          "name": "Lucians K."
         }
       ],
       "stackLayer": "web"
+    },
+    {
+      "slug": "ij-blood",
+      "fullName": "jonnyzzz/ij-blood",
+      "name": "ij-blood",
+      "tagline": "Unofficial Blood language support for IntelliJ-based IDEs",
+      "category": "DevTools & Awesome",
+      "status": "active",
+      "official": false,
+      "stars": 8,
+      "forks": 1,
+      "bloodLoc": 1311,
+      "language": "Kotlin",
+      "latestRelease": null,
+      "pushedAt": "2026-12-27T09:09:38Z",
+      "githubUrl": "https://github.com/jonnyzzz/ij-blood",
+      "homepage": null,
+      "builders": [
+        {
+          "handle": "jonnyzzz",
+          "name": "Eugene Petrenko"
+        }
+      ],
+      "stackLayer": "toolchain"
+    },
+    {
+      "slug": "bludcord",
+      "fullName": "binoverfl0w/bludcord",
+      "name": "bludcord",
+      "tagline": "A Discord client written in Blood",
+      "category": "Systems & DB",
+      "status": "active",
+      "official": false,
+      "stars": 8,
+      "forks": 2,
+      "bloodLoc": 122036,
+      "language": "Blood",
+      "latestRelease": "v0.2.4",
+      "pushedAt": "2026-12-26T22:45:59Z",
+      "githubUrl": "https://github.com/binoverfl0w/bludcord",
+      "homepage": "https://binoverfl0w.github.io/bludcord/",
+      "builders": [
+        {
+          "handle": "binoverfl0w",
+          "name": "binoverfl0w"
+        }
+      ],
+      "stackLayer": "systems"
+    },
+    {
+      "slug": "bloodtype",
+      "fullName": "ryanmiville/bloodtype",
+      "name": "bloodtype",
+      "tagline": "Open-source Blood project by @ryanmiville.",
+      "category": "Systems & DB",
+      "status": "active",
+      "official": false,
+      "stars": 8,
+      "forks": 2,
+      "bloodLoc": 45275,
+      "language": "Blood",
+      "latestRelease": null,
+      "pushedAt": "2026-12-27T05:30:48Z",
+      "githubUrl": "https://github.com/ryanmiville/bloodtype",
+      "homepage": null,
+      "builders": [
+        {
+          "handle": "ryanmiville",
+          "name": "Ryan Miville"
+        }
+      ],
+      "stackLayer": "systems"
     },
     {
       "slug": "bernel",
@@ -3193,7 +3097,7 @@
       "bloodLoc": 37135,
       "language": "Blood",
       "latestRelease": null,
-      "pushedAt": "2026-12-27T02:03:19Z",
+      "pushedAt": "2026-12-28T02:51:05Z",
       "githubUrl": "https://github.com/maria-rcks/bernel",
       "homepage": null,
       "builders": [
@@ -3205,18 +3109,66 @@
       "stackLayer": "systems"
     },
     {
+      "slug": "retake",
+      "fullName": "nodetool-ai/retake",
+      "name": "retake",
+      "tagline": "Code-first music studio written in Blood. Your agent writes the song as a program; you listen and mark what to change.",
+      "category": "Creative & Games",
+      "status": "new",
+      "official": false,
+      "stars": 8,
+      "forks": 0,
+      "bloodLoc": 26940,
+      "language": "C",
+      "latestRelease": null,
+      "pushedAt": "2026-12-27T23:27:50Z",
+      "githubUrl": "https://github.com/nodetool-ai/retake",
+      "homepage": "https://nodetool.ai/retake/",
+      "builders": [
+        {
+          "handle": "nodetool-ai",
+          "name": "nodetool.ai"
+        }
+      ],
+      "stackLayer": "creative"
+    },
+    {
+      "slug": "mitosis",
+      "fullName": "jackoregankenny/mitosis",
+      "name": "mitosis",
+      "tagline": "A microVM monitor written in Blood that forks running Linux guests on KVM and Apple silicon.",
+      "category": "Native & Mobile",
+      "status": "new",
+      "official": false,
+      "stars": 8,
+      "forks": 0,
+      "bloodLoc": 17565,
+      "language": "Python",
+      "latestRelease": "v0.1.1",
+      "pushedAt": "2026-12-27T17:04:49Z",
+      "githubUrl": "https://github.com/jackoregankenny/mitosis",
+      "homepage": null,
+      "builders": [
+        {
+          "handle": "jackoregankenny",
+          "name": "jackoregankenny"
+        }
+      ],
+      "stackLayer": "native"
+    },
+    {
       "slug": "oh-my-blood",
       "fullName": "G-man3207/oh-my-blood",
       "name": "oh-my-blood",
       "tagline": "A minimal AI coding agent for your terminal, written in the Blood programming language. One small, fast binary that works with Claude, ChatGPT and Grok.",
-      "category": "AI & Inference",
+      "category": "CLI & Shell",
       "status": "active",
       "official": false,
       "stars": 8,
       "forks": 0,
       "bloodLoc": 15733,
       "language": "Blood",
-      "latestRelease": null,
+      "latestRelease": "v0.2.2",
       "pushedAt": "2026-12-25T15:37:38Z",
       "githubUrl": "https://github.com/G-man3207/oh-my-blood",
       "homepage": "https://ohmyblood.com",
@@ -3226,44 +3178,116 @@
           "name": "Gustaf Ekfeldt"
         }
       ],
-      "stackLayer": "ai"
+      "stackLayer": "cli"
     },
     {
-      "slug": "ij-blood",
-      "fullName": "jonnyzzz/ij-blood",
-      "name": "ij-blood",
-      "tagline": "Unofficial Blood language support for IntelliJ-based IDEs",
-      "category": "Systems & DB",
-      "status": "active",
+      "slug": "bloody3d",
+      "fullName": "sylvanismm/bloody3d",
+      "name": "bloody3d",
+      "tagline": "A 3D workshop for AI agents: a short script goes in; a solid model, its measurements and a studio picture come out. Written in Blood.",
+      "category": "Creative & Games",
+      "status": "new",
       "official": false,
       "stars": 8,
       "forks": 1,
-      "bloodLoc": 1311,
-      "language": "Blood",
+      "bloodLoc": 6787,
+      "language": "PowerShell",
       "latestRelease": null,
-      "pushedAt": "2026-12-27T09:09:38Z",
-      "githubUrl": "https://github.com/jonnyzzz/ij-blood",
+      "pushedAt": "2026-12-27T06:53:24Z",
+      "githubUrl": "https://github.com/sylvanismm/bloody3d",
       "homepage": null,
       "builders": [
         {
-          "handle": "jonnyzzz",
-          "name": "jonnyzzz"
+          "handle": "sylvanismm",
+          "name": "Synxx"
         }
       ],
-      "stackLayer": "systems"
+      "stackLayer": "creative"
+    },
+    {
+      "slug": "bloodscreen",
+      "fullName": "tuancookiez-hub/bloodscreen",
+      "name": "bloodscreen",
+      "tagline": "Screen recorder and demo editor for Windows 11, written in Blood. OpenScreen, rewritten: no Electron, no ffmpeg.",
+      "category": "Creative & Games",
+      "status": "active",
+      "official": false,
+      "stars": 8,
+      "forks": 0,
+      "bloodLoc": 6132,
+      "language": "Python",
+      "latestRelease": "v0.1.0",
+      "pushedAt": "2026-12-27T11:20:28Z",
+      "githubUrl": "https://github.com/tuancookiez-hub/bloodscreen",
+      "homepage": null,
+      "builders": [
+        {
+          "handle": "tuancookiez-hub",
+          "name": "TunaDev"
+        }
+      ],
+      "stackLayer": "creative"
+    },
+    {
+      "slug": "blood-launcher",
+      "fullName": "davidpdrsn/blood-launcher",
+      "name": "blood-launcher",
+      "tagline": "A keyboard launcher for macOS, written in Blood",
+      "category": "Native & Mobile",
+      "status": "active",
+      "official": false,
+      "stars": 8,
+      "forks": 0,
+      "bloodLoc": 2742,
+      "language": "Blood",
+      "latestRelease": null,
+      "pushedAt": "2026-12-23T00:42:48Z",
+      "githubUrl": "https://github.com/davidpdrsn/blood-launcher",
+      "homepage": null,
+      "builders": [
+        {
+          "handle": "davidpdrsn",
+          "name": "David Pedersen"
+        }
+      ],
+      "stackLayer": "native"
+    },
+    {
+      "slug": "workspace-launcher",
+      "fullName": "lalvarezt/workspace-launcher",
+      "name": "workspace-launcher",
+      "tagline": "A terminal workspace picker written in Blood. Search folders, Git branches, and root labels, then switch directories in Bash, Zsh, or Fish.",
+      "category": "Native & Mobile",
+      "status": "active",
+      "official": false,
+      "stars": 8,
+      "forks": 0,
+      "bloodLoc": 957,
+      "language": "Shell",
+      "latestRelease": null,
+      "pushedAt": "2026-12-27T19:26:34Z",
+      "githubUrl": "https://github.com/lalvarezt/workspace-launcher",
+      "homepage": null,
+      "builders": [
+        {
+          "handle": "lalvarezt",
+          "name": "LM"
+        }
+      ],
+      "stackLayer": "native"
     },
     {
       "slug": "blood-anything",
       "fullName": "nazeeh111/blood-anything",
       "name": "blood-anything",
       "tagline": "Rewrite your app in Blood, one function at a time. Check behavior and speed against the original at every step. Works with Python, JavaScript, TypeScript, Rust, Go, C, C++ and any executable.",
-      "category": "AI & Inference",
+      "category": "CLI & Shell",
       "status": "new",
       "official": false,
       "stars": 8,
       "forks": 0,
       "bloodLoc": 323,
-      "language": "Blood",
+      "language": "Python",
       "latestRelease": null,
       "pushedAt": "2026-12-28T00:09:57Z",
       "githubUrl": "https://github.com/nazeeh111/blood-anything",
@@ -3271,65 +3295,17 @@
       "builders": [
         {
           "handle": "nazeeh111",
-          "name": "nazeeh111"
+          "name": "Nazeeh Abdul-Hadi"
         }
       ],
-      "stackLayer": "ai"
-    },
-    {
-      "slug": "bloodtrace-preview",
-      "fullName": "klownDEV/BloodTrace-Preview",
-      "name": "BloodTrace-Preview",
-      "tagline": "A local flight recorder for AI coding agents, built with Blood. Explore five agent reports and an opt-in runner that measures its direct child processes.",
-      "category": "AI & Inference",
-      "status": "active",
-      "official": false,
-      "stars": 8,
-      "forks": 3,
-      "bloodLoc": null,
-      "language": "Blood",
-      "latestRelease": null,
-      "pushedAt": "2026-12-27T18:03:46Z",
-      "githubUrl": "https://github.com/klownDEV/BloodTrace-Preview",
-      "homepage": "https://klowndev.github.io/BloodTrace-Preview/",
-      "builders": [
-        {
-          "handle": "klownDEV",
-          "name": "klownDEV"
-        }
-      ],
-      "stackLayer": "ai"
-    },
-    {
-      "slug": "build-on-blood-awesome-blood",
-      "fullName": "build-on-blood/awesome-blood",
-      "name": "awesome-blood",
-      "tagline": "Curated list of Blood programming language tools, libraries, cages, benchmarks, and learning resources.",
-      "category": "DevTools & Awesome",
-      "status": "active",
-      "official": false,
-      "stars": 8,
-      "forks": 9,
-      "bloodLoc": 0,
-      "language": "Python",
-      "latestRelease": null,
-      "pushedAt": "2026-12-28T00:38:08Z",
-      "githubUrl": "https://github.com/build-on-blood/awesome-blood",
-      "homepage": null,
-      "builders": [
-        {
-          "handle": "build-on-blood",
-          "name": "build-on-blood"
-        }
-      ],
-      "stackLayer": "toolchain"
+      "stackLayer": "cli"
     },
     {
       "slug": "blu",
       "fullName": "cortesi/blu",
       "name": "blu",
       "tagline": "An embeddable Luau runtime written in Blood, with a type checker, bytecode compiler, VM and WebAssembly playground.",
-      "category": "Web & WASM",
+      "category": "Systems & DB",
       "status": "active",
       "official": false,
       "stars": 7,
@@ -3343,10 +3319,10 @@
       "builders": [
         {
           "handle": "cortesi",
-          "name": "cortesi"
+          "name": "Aldo Cortesi"
         }
       ],
-      "stackLayer": "web"
+      "stackLayer": "systems"
     },
     {
       "slug": "hemocharts",
@@ -3373,6 +3349,54 @@
       "stackLayer": "creative"
     },
     {
+      "slug": "nats-blood",
+      "fullName": "pnocera/nats-blood",
+      "name": "nats-blood",
+      "tagline": "A core NATS server written in Blood",
+      "category": "Systems & DB",
+      "status": "active",
+      "official": false,
+      "stars": 7,
+      "forks": 1,
+      "bloodLoc": 24788,
+      "language": "Blood",
+      "latestRelease": null,
+      "pushedAt": "2026-12-25T04:43:21Z",
+      "githubUrl": "https://github.com/pnocera/nats-blood",
+      "homepage": null,
+      "builders": [
+        {
+          "handle": "pnocera",
+          "name": "Pierre Nocera"
+        }
+      ],
+      "stackLayer": "systems"
+    },
+    {
+      "slug": "hermes-blood",
+      "fullName": "sylvanismm/hermes-blood",
+      "name": "hermes-blood",
+      "tagline": "A small command-line AI agent for Windows, written in Blood",
+      "category": "AI & Inference",
+      "status": "active",
+      "official": false,
+      "stars": 7,
+      "forks": 0,
+      "bloodLoc": 22955,
+      "language": "Python",
+      "latestRelease": null,
+      "pushedAt": "2026-12-26T11:56:08Z",
+      "githubUrl": "https://github.com/sylvanismm/hermes-blood",
+      "homepage": null,
+      "builders": [
+        {
+          "handle": "sylvanismm",
+          "name": "Synxx"
+        }
+      ],
+      "stackLayer": "ai"
+    },
+    {
       "slug": "oxy",
       "fullName": "mysbryce/oxy",
       "name": "oxy",
@@ -3391,10 +3415,106 @@
       "builders": [
         {
           "handle": "mysbryce",
-          "name": "mysbryce"
+          "name": "999s"
         }
       ],
       "stackLayer": "native"
+    },
+    {
+      "slug": "bloodgraph",
+      "fullName": "oieduardorabelo/bloodgraph",
+      "name": "bloodgraph",
+      "tagline": "Durable workflows that survive a crash. A typed graph runtime for Blood, inspired by LangGraph.",
+      "category": "Systems & DB",
+      "status": "active",
+      "official": false,
+      "stars": 7,
+      "forks": 0,
+      "bloodLoc": 11482,
+      "language": "Blood",
+      "latestRelease": null,
+      "pushedAt": "2026-12-24T21:41:58Z",
+      "githubUrl": "https://github.com/oieduardorabelo/bloodgraph",
+      "homepage": null,
+      "builders": [
+        {
+          "handle": "oieduardorabelo",
+          "name": "Eduardo Rabelo"
+        }
+      ],
+      "stackLayer": "systems"
+    },
+    {
+      "slug": "bloodhouse",
+      "fullName": "sdairs/bloodhouse",
+      "name": "BloodHouse",
+      "tagline": "Columnar analytical database (ClickHouse-class engine) implemented in Blood (344K LOC).",
+      "category": "Systems & DB",
+      "status": "active",
+      "official": false,
+      "stars": 6,
+      "forks": 0,
+      "bloodLoc": 344137,
+      "language": "Blood",
+      "latestRelease": null,
+      "pushedAt": "2026-12-27T22:27:29Z",
+      "githubUrl": "https://github.com/sdairs/bloodhouse",
+      "homepage": null,
+      "builders": [
+        {
+          "handle": "sdairs",
+          "name": "Alasdair Brown"
+        }
+      ],
+      "stackLayer": "systems"
+    },
+    {
+      "slug": "blooddoom",
+      "fullName": "ilyasakin/blooddoom",
+      "name": "blooddoom",
+      "tagline": "DOOM .wad engine written in pure Blood targeting native ANSI terminals and zero-import WebAssembly.",
+      "category": "Creative & Games",
+      "status": "breakout",
+      "official": false,
+      "stars": 1,
+      "forks": 1,
+      "bloodLoc": 16858,
+      "language": "JavaScript",
+      "latestRelease": null,
+      "pushedAt": "2026-12-26T22:41:15Z",
+      "githubUrl": "https://github.com/ilyasakin/blooddoom",
+      "homepage": "https://ilyasakin.dev/blooddoom",
+      "builders": [
+        {
+          "handle": "ilyasakin",
+          "name": "ilyas akın"
+        }
+      ],
+      "stackLayer": "creative"
+    },
+    {
+      "slug": "bloodopolis",
+      "fullName": "SuarezPM/bloodopolis",
+      "name": "Bloodopolis",
+      "tagline": "Micropolis city simulation ported to Blood + WebAssembly — simulates 1,000 cities simultaneously in one browser tab.",
+      "category": "Creative & Games",
+      "status": "breakout",
+      "official": false,
+      "stars": 0,
+      "forks": 1,
+      "bloodLoc": 7819,
+      "language": "JavaScript",
+      "latestRelease": null,
+      "pushedAt": "2026-12-27T15:17:58Z",
+      "githubUrl": "https://github.com/SuarezPM/bloodopolis",
+      "homepage": "https://bloodopolis.vercel.app",
+      "builders": [
+        {
+          "handle": "SuarezPM",
+          "name": "Pablo M. Suarez"
+        }
+      ],
+      "stackLayer": "creative"
     }
   ],
   "builders": [
@@ -3412,19 +3532,17 @@
         "blood-web",
         "blood-watch",
         "bpack",
-        "hex",
-        "baku",
         "psychoscript",
-        "isocast",
         "crypt",
         "thermite",
         "blood-benchmarks",
         "casket",
         "tree-sitter-blood",
+        "thorn-packages",
         "blood-textmate",
         "blood-discord-bot"
       ],
-      "totalStars": 36944,
+      "totalStars": 23152,
       "isOrg": true
     },
     {
@@ -3437,7 +3555,7 @@
       "projectSlugs": [
         "blood"
       ],
-      "totalStars": 16476,
+      "totalStars": 16774,
       "isOrg": false
     },
     {
@@ -3450,7 +3568,7 @@
       "projectSlugs": [
         "blood"
       ],
-      "totalStars": 16476,
+      "totalStars": 16774,
       "isOrg": false
     },
     {
@@ -3463,7 +3581,7 @@
       "projectSlugs": [
         "blood"
       ],
-      "totalStars": 16476,
+      "totalStars": 16774,
       "isOrg": false
     },
     {
@@ -3476,7 +3594,7 @@
       "projectSlugs": [
         "blood"
       ],
-      "totalStars": 16476,
+      "totalStars": 16774,
       "isOrg": false
     },
     {
@@ -3489,7 +3607,7 @@
       "projectSlugs": [
         "blood"
       ],
-      "totalStars": 16476,
+      "totalStars": 16774,
       "isOrg": false
     },
     {
@@ -3502,137 +3620,7 @@
       "projectSlugs": [
         "blood"
       ],
-      "totalStars": 16476,
-      "isOrg": false
-    },
-    {
-      "handle": "indexable-inc",
-      "githubLogin": "indexable-inc",
-      "name": "Indexable, Inc.",
-      "role": "Ecosystem Organization",
-      "bio": "Shipping open-source projects in the Blood ecosystem (blaze).",
-      "avatar": "https://avatars.githubusercontent.com/u/263587422?v=4",
-      "projectSlugs": [
-        "blaze"
-      ],
-      "totalStars": 3502,
-      "isOrg": true
-    },
-    {
-      "handle": "r5n-labs",
-      "githubLogin": "r5n-labs",
-      "name": "R5N Labs",
-      "role": "Ecosystem Organization",
-      "bio": "Shipping open-source projects in the Blood ecosystem (vscode-extensions).",
-      "avatar": "https://avatars.githubusercontent.com/u/99986752?v=4",
-      "projectSlugs": [
-        "vscode-extensions"
-      ],
-      "totalStars": 1871,
-      "isOrg": true
-    },
-    {
-      "handle": "bigwhite",
-      "githubLogin": "bigwhite",
-      "name": "Tony Bai",
-      "role": "Blood Ecosystem Builder",
-      "bio": "architect and go programmer at Reachauto",
-      "avatar": "https://avatars.githubusercontent.com/u/419088?v=4",
-      "projectSlugs": [
-        "experiments"
-      ],
-      "totalStars": 891,
-      "isOrg": false
-    },
-    {
-      "handle": "arjaythedev",
-      "githubLogin": "arjaythedev",
-      "name": "arjaythedev",
-      "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (twelve-dollar-server-challenge).",
-      "avatar": "https://avatars.githubusercontent.com/u/187344207?v=4",
-      "projectSlugs": [
-        "twelve-dollar-server-challenge"
-      ],
-      "totalStars": 859,
-      "isOrg": false
-    },
-    {
-      "handle": "mvanhorn",
-      "githubLogin": "mvanhorn",
-      "name": "Matt Van Horn",
-      "role": "Blood Ecosystem Builder",
-      "bio": "Co-founded June (\"self-driving oven\" acquired by @webergrills) & the co that became @Lyft. Building again, more soon. OS: @slashlast30days 67k★ @ppressdev 4.9k★",
-      "avatar": "https://avatars.githubusercontent.com/u/455140?v=4",
-      "projectSlugs": [
-        "agent-tincan"
-      ],
-      "totalStars": 526,
-      "isOrg": false
-    },
-    {
-      "handle": "OpenAgentsInc",
-      "githubLogin": "OpenAgentsInc",
-      "name": "OpenAgents",
-      "role": "Ecosystem Organization",
-      "bio": "Shipping open-source projects in the Blood ecosystem (openagents).",
-      "avatar": "https://avatars.githubusercontent.com/u/115798681?v=4",
-      "projectSlugs": [
-        "openagents"
-      ],
-      "totalStars": 519,
-      "isOrg": true
-    },
-    {
-      "handle": "zupat",
-      "githubLogin": "zupat",
-      "name": "zupat",
-      "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (related_post_gen).",
-      "avatar": "https://avatars.githubusercontent.com/u/30532952?v=4",
-      "projectSlugs": [
-        "related_post_gen"
-      ],
-      "totalStars": 500,
-      "isOrg": false
-    },
-    {
-      "handle": "samueljcook",
-      "githubLogin": "samueljcook",
-      "name": "Samuel J. Cook",
-      "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (vorma).",
-      "avatar": "https://avatars.githubusercontent.com/u/58375830?v=4",
-      "projectSlugs": [
-        "vorma"
-      ],
-      "totalStars": 497,
-      "isOrg": false
-    },
-    {
-      "handle": "everruns",
-      "githubLogin": "everruns",
-      "name": "everruns",
-      "role": "Ecosystem Organization",
-      "bio": "Shipping open-source projects in the Blood ecosystem (bashkit).",
-      "avatar": "https://avatars.githubusercontent.com/u/249470897?v=4",
-      "projectSlugs": [
-        "bashkit"
-      ],
-      "totalStars": 473,
-      "isOrg": true
-    },
-    {
-      "handle": "cyriltovena",
-      "githubLogin": "cyriltovena",
-      "name": "Cyril Tovena",
-      "role": "Blood Ecosystem Builder",
-      "bio": "Distinguished Engineer @ Grafana. Built Grafana Assistant & Assistant Investigations. Now building Sigil.",
-      "avatar": "https://avatars.githubusercontent.com/u/1053421?v=4",
-      "projectSlugs": [
-        "leech"
-      ],
-      "totalStars": 426,
+      "totalStars": 16774,
       "isOrg": false
     },
     {
@@ -3645,21 +3633,21 @@
       "projectSlugs": [
         "blood-native"
       ],
-      "totalStars": 420,
+      "totalStars": 430,
       "isOrg": false
     },
     {
-      "handle": "codecrafters-io",
-      "githubLogin": "codecrafters-io",
-      "name": "CodeCrafters",
-      "role": "Ecosystem Organization",
-      "bio": "Build your own Git, SQLite, & Redis.",
-      "avatar": "https://avatars.githubusercontent.com/u/58904235?v=4",
+      "handle": "cyriltovena",
+      "githubLogin": "cyriltovena",
+      "name": "Cyril Tovena",
+      "role": "Blood Ecosystem Builder",
+      "bio": "Distinguished Engineer @ Grafana. Built Grafana Assistant & Assistant Investigations. Now building Sigil.",
+      "avatar": "https://avatars.githubusercontent.com/u/1053421?v=4",
       "projectSlugs": [
-        "build-your-own-redis"
+        "leech"
       ],
-      "totalStars": 378,
-      "isOrg": true
+      "totalStars": 428,
+      "isOrg": false
     },
     {
       "handle": "rassul-red",
@@ -3672,19 +3660,6 @@
         "napkin-canvas"
       ],
       "totalStars": 307,
-      "isOrg": false
-    },
-    {
-      "handle": "jamesward",
-      "githubLogin": "jamesward",
-      "name": "James Ward",
-      "role": "Blood Ecosystem Builder",
-      "bio": "Developer Advocate @ AWS",
-      "avatar": "https://avatars.githubusercontent.com/u/65043?v=4",
-      "projectSlugs": [
-        "easyracer"
-      ],
-      "totalStars": 295,
       "isOrg": false
     },
     {
@@ -3711,7 +3686,7 @@
       "projectSlugs": [
         "llama-blood"
       ],
-      "totalStars": 237,
+      "totalStars": 241,
       "isOrg": false
     },
     {
@@ -3725,7 +3700,7 @@
         "hol-awesome-blood",
         "blood-scanner"
       ],
-      "totalStars": 191,
+      "totalStars": 198,
       "isOrg": true
     },
     {
@@ -3742,19 +3717,6 @@
       "isOrg": false
     },
     {
-      "handle": "evmts",
-      "githubLogin": "evmts",
-      "name": "tevm",
-      "role": "Ecosystem Organization",
-      "bio": "EVM in the browser",
-      "avatar": "https://avatars.githubusercontent.com/u/125341713?v=4",
-      "projectSlugs": [
-        "guillotine"
-      ],
-      "totalStars": 180,
-      "isOrg": true
-    },
-    {
       "handle": "mweinbach",
       "githubLogin": "mweinbach",
       "name": "Max Weinbach",
@@ -3768,19 +3730,6 @@
       "isOrg": false
     },
     {
-      "handle": "irfndi",
-      "githubLogin": "irfndi",
-      "name": "Irfandi M",
-      "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (prism-liquidity-agent).",
-      "avatar": "https://avatars.githubusercontent.com/u/62242778?v=4",
-      "projectSlugs": [
-        "prism-liquidity-agent"
-      ],
-      "totalStars": 137,
-      "isOrg": false
-    },
-    {
       "handle": "bikinmotion",
       "githubLogin": "bikinmotion",
       "name": "bikinmotion",
@@ -3790,21 +3739,8 @@
       "projectSlugs": [
         "bloodmotion"
       ],
-      "totalStars": 136,
+      "totalStars": 139,
       "isOrg": true
-    },
-    {
-      "handle": "purefunctor",
-      "githubLogin": "purefunctor",
-      "name": "Justin Garcia",
-      "role": "Blood Ecosystem Builder",
-      "bio": "Product and Compiler Engineer",
-      "avatar": "https://avatars.githubusercontent.com/u/66708316?v=4",
-      "projectSlugs": [
-        "purescript-iris"
-      ],
-      "totalStars": 135,
-      "isOrg": false
     },
     {
       "handle": "0xkernveil",
@@ -3816,7 +3752,23 @@
       "projectSlugs": [
         "blooddb"
       ],
-      "totalStars": 133,
+      "totalStars": 139,
+      "isOrg": false
+    },
+    {
+      "handle": "tuancookiez-hub",
+      "githubLogin": "tuancookiez-hub",
+      "name": "TunaDev",
+      "role": "Ecosystem Builder (4 projects)",
+      "bio": "Shipping open-source projects in the Blood ecosystem (bone-native, bloodyframes, blood-bar, bloodscreen).",
+      "avatar": "https://avatars.githubusercontent.com/u/273476039?v=4",
+      "projectSlugs": [
+        "bone-native",
+        "bloodyframes",
+        "blood-bar",
+        "bloodscreen"
+      ],
+      "totalStars": 138,
       "isOrg": false
     },
     {
@@ -3829,35 +3781,7 @@
       "projectSlugs": [
         "microgpt-blood"
       ],
-      "totalStars": 132,
-      "isOrg": false
-    },
-    {
-      "handle": "tuancookiez-hub",
-      "githubLogin": "tuancookiez-hub",
-      "name": "TunaDev",
-      "role": "Ecosystem Builder (3 projects)",
-      "bio": "Shipping open-source projects in the Blood ecosystem (bone-native, bloodyframes, blood-bar).",
-      "avatar": "https://avatars.githubusercontent.com/u/273476039?v=4",
-      "projectSlugs": [
-        "bone-native",
-        "bloodyframes",
-        "blood-bar"
-      ],
-      "totalStars": 128,
-      "isOrg": false
-    },
-    {
-      "handle": "HarjjotSinghh",
-      "githubLogin": "HarjjotSinghh",
-      "name": "Harjot Rana",
-      "role": "Blood Ecosystem Builder",
-      "bio": "Learning something new everyday",
-      "avatar": "https://avatars.githubusercontent.com/u/114088280?v=4",
-      "projectSlugs": [
-        "helicon"
-      ],
-      "totalStars": 123,
+      "totalStars": 133,
       "isOrg": false
     },
     {
@@ -3875,19 +3799,6 @@
       "isOrg": false
     },
     {
-      "handle": "intentic",
-      "githubLogin": "intentic",
-      "name": "intentic",
-      "role": "Ecosystem Organization",
-      "bio": "An open-source workspace for coding agents, running on your own machine. More work. Less AI waste. Same subscriptions.",
-      "avatar": "https://avatars.githubusercontent.com/u/312099878?v=4",
-      "projectSlugs": [
-        "intentic"
-      ],
-      "totalStars": 119,
-      "isOrg": true
-    },
-    {
       "handle": "G-man3207",
       "githubLogin": "G-man3207",
       "name": "Gustaf Ekfeldt",
@@ -3898,7 +3809,7 @@
         "hemoglobin",
         "oh-my-blood"
       ],
-      "totalStars": 104,
+      "totalStars": 108,
       "isOrg": false
     },
     {
@@ -3916,19 +3827,6 @@
       "isOrg": false
     },
     {
-      "handle": "elianiva",
-      "githubLogin": "elianiva",
-      "name": "Dicha Zelianivan Arkana",
-      "role": "Blood Ecosystem Builder",
-      "bio": "i build software, i guess",
-      "avatar": "https://avatars.githubusercontent.com/u/51877647?v=4",
-      "projectSlugs": [
-        "quorum"
-      ],
-      "totalStars": 99,
-      "isOrg": false
-    },
-    {
       "handle": "orhun",
       "githubLogin": "orhun",
       "name": "Orhun Parmaksız",
@@ -3938,20 +3836,7 @@
       "projectSlugs": [
         "batatui"
       ],
-      "totalStars": 99,
-      "isOrg": false
-    },
-    {
-      "handle": "morluto",
-      "githubLogin": "morluto",
-      "name": "morluto",
-      "role": "Blood Ecosystem Builder",
-      "bio": "member of technically staff",
-      "avatar": "https://avatars.githubusercontent.com/u/76467478?v=4",
-      "projectSlugs": [
-        "smokinggun"
-      ],
-      "totalStars": 86,
+      "totalStars": 101,
       "isOrg": false
     },
     {
@@ -3964,7 +3849,7 @@
       "projectSlugs": [
         "vein"
       ],
-      "totalStars": 84,
+      "totalStars": 87,
       "isOrg": false
     },
     {
@@ -3977,46 +3862,7 @@
       "projectSlugs": [
         "retina"
       ],
-      "totalStars": 82,
-      "isOrg": false
-    },
-    {
-      "handle": "aperturerobotics",
-      "githubLogin": "aperturerobotics",
-      "name": "Aperture Robotics",
-      "role": "Ecosystem Organization",
-      "bio": "Full-stack for modular apps built with Go, TypeScript, and WebAssembly.",
-      "avatar": "https://avatars.githubusercontent.com/u/20498711?v=4",
-      "projectSlugs": [
-        "starpc"
-      ],
-      "totalStars": 81,
-      "isOrg": true
-    },
-    {
-      "handle": "lassejlv",
-      "githubLogin": "lassejlv",
-      "name": "Lasse",
-      "role": "Blood Ecosystem Builder",
-      "bio": "Software developer from denmark 🇩🇰",
-      "avatar": "https://avatars.githubusercontent.com/u/77295879?v=4",
-      "projectSlugs": [
-        "skills"
-      ],
-      "totalStars": 81,
-      "isOrg": false
-    },
-    {
-      "handle": "edmundmiller",
-      "githubLogin": "edmundmiller",
-      "name": "Edmund Miller",
-      "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (dotfiles).",
-      "avatar": "https://avatars.githubusercontent.com/u/20095261?v=4",
-      "projectSlugs": [
-        "dotfiles"
-      ],
-      "totalStars": 80,
+      "totalStars": 83,
       "isOrg": false
     },
     {
@@ -4033,19 +3879,6 @@
       "isOrg": false
     },
     {
-      "handle": "planetaryescape",
-      "githubLogin": "planetaryescape",
-      "name": "Planetary Escape",
-      "role": "Ecosystem Organization",
-      "bio": "Shipping open-source projects in the Blood ecosystem (mxr).",
-      "avatar": "https://avatars.githubusercontent.com/u/162137293?v=4",
-      "projectSlugs": [
-        "mxr"
-      ],
-      "totalStars": 76,
-      "isOrg": true
-    },
-    {
       "handle": "ChloeVPin",
       "githubLogin": "ChloeVPin",
       "name": "Chloe",
@@ -4055,7 +3888,7 @@
       "projectSlugs": [
         "bloodcast"
       ],
-      "totalStars": 71,
+      "totalStars": 72,
       "isOrg": false
     },
     {
@@ -4081,7 +3914,7 @@
       "projectSlugs": [
         "flex"
       ],
-      "totalStars": 69,
+      "totalStars": 70,
       "isOrg": false
     },
     {
@@ -4094,7 +3927,7 @@
       "projectSlugs": [
         "sap"
       ],
-      "totalStars": 66,
+      "totalStars": 68,
       "isOrg": false
     },
     {
@@ -4107,7 +3940,7 @@
       "projectSlugs": [
         "bandage"
       ],
-      "totalStars": 63,
+      "totalStars": 64,
       "isOrg": true
     },
     {
@@ -4120,7 +3953,7 @@
       "projectSlugs": [
         "bloodstream"
       ],
-      "totalStars": 63,
+      "totalStars": 64,
       "isOrg": false
     },
     {
@@ -4133,7 +3966,7 @@
       "projectSlugs": [
         "typ0"
       ],
-      "totalStars": 54,
+      "totalStars": 55,
       "isOrg": false
     },
     {
@@ -4150,6 +3983,19 @@
       "isOrg": false
     },
     {
+      "handle": "matthewp",
+      "githubLogin": "matthewp",
+      "name": " Matthew Phillips",
+      "role": "Blood Ecosystem Builder",
+      "bio": "Shipping open-source projects in the Blood ecosystem (artery).",
+      "avatar": "https://avatars.githubusercontent.com/u/361671?v=4",
+      "projectSlugs": [
+        "artery"
+      ],
+      "totalStars": 44,
+      "isOrg": false
+    },
+    {
       "handle": "neiii",
       "githubLogin": "neiii",
       "name": "d0",
@@ -4163,25 +4009,25 @@
       "isOrg": false
     },
     {
-      "handle": "matthewp",
-      "githubLogin": "matthewp",
-      "name": "matthewp",
+      "handle": "ExtraBinoss",
+      "githubLogin": "ExtraBinoss",
+      "name": "ExtraBinoss",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (artery).",
-      "avatar": "https://github.com/matthewp.png?size=160",
+      "bio": "Student at Epitech",
+      "avatar": "https://avatars.githubusercontent.com/u/113912449?v=4",
       "projectSlugs": [
-        "artery"
+        "extrabinoss-awesome-blood"
       ],
-      "totalStars": 44,
+      "totalStars": 39,
       "isOrg": false
     },
     {
       "handle": "ferdiunal",
       "githubLogin": "ferdiunal",
-      "name": "ferdiunal",
+      "name": "Ferdi ÜNAL",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (ferdiunal-vein).",
-      "avatar": "https://github.com/ferdiunal.png?size=160",
+      "bio": "Senior Full-Stack Developer · Rust, Go, PHP (Laravel), TypeScript & Python · Multi-tenant SaaS, AI agents and real-time platforms",
+      "avatar": "https://avatars.githubusercontent.com/u/5059851?v=4",
       "projectSlugs": [
         "ferdiunal-vein"
       ],
@@ -4189,25 +4035,12 @@
       "isOrg": false
     },
     {
-      "handle": "ExtraBinoss",
-      "githubLogin": "ExtraBinoss",
-      "name": "ExtraBinoss",
-      "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (extrabinoss-awesome-blood).",
-      "avatar": "https://github.com/ExtraBinoss.png?size=160",
-      "projectSlugs": [
-        "extrabinoss-awesome-blood"
-      ],
-      "totalStars": 38,
-      "isOrg": false
-    },
-    {
       "handle": "spacemandev-git",
       "githubLogin": "spacemandev-git",
-      "name": "spacemandev-git",
+      "name": "Dev ",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (bones-games-engine).",
-      "avatar": "https://github.com/spacemandev-git.png?size=160",
+      "bio": "decentralized incentives, game design, tabletop gaming, blockchains, drones, etc",
+      "avatar": "https://avatars.githubusercontent.com/u/3674978?v=4",
       "projectSlugs": [
         "bones-games-engine"
       ],
@@ -4217,14 +4050,14 @@
     {
       "handle": "code-a-man",
       "githubLogin": "code-a-man",
-      "name": "code-a-man",
+      "name": "Code a Man",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (bediz).",
-      "avatar": "https://github.com/code-a-man.png?size=160",
+      "bio": "22 years old student and developer Loves to build useful things for people",
+      "avatar": "https://avatars.githubusercontent.com/u/43219246?v=4",
       "projectSlugs": [
         "bediz"
       ],
-      "totalStars": 36,
+      "totalStars": 37,
       "isOrg": false
     },
     {
@@ -4236,8 +4069,8 @@
       "avatar": "https://avatars.githubusercontent.com/u/69136448?v=4",
       "projectSlugs": [
         "discord.blood",
-        "mongo.blood",
-        "packages.blood"
+        "packages.blood",
+        "mongo.blood"
       ],
       "totalStars": 35,
       "isOrg": false
@@ -4245,10 +4078,10 @@
     {
       "handle": "baronunread",
       "githubLogin": "baronunread",
-      "name": "baronunread",
+      "name": "Andrea Bruno",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (blood-oath).",
-      "avatar": "https://github.com/baronunread.png?size=160",
+      "bio": "Small time frontend developer with a passion for OSS and self hosting.",
+      "avatar": "https://avatars.githubusercontent.com/u/50637199?v=4",
       "projectSlugs": [
         "blood-oath"
       ],
@@ -4258,10 +4091,10 @@
     {
       "handle": "grisetio",
       "githubLogin": "grisetio",
-      "name": "grisetio",
+      "name": "killian griset",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (blood-nix).",
-      "avatar": "https://github.com/grisetio.png?size=160",
+      "bio": "Building production software and the infrastructure agents run on",
+      "avatar": "https://avatars.githubusercontent.com/u/123468599?v=4",
       "projectSlugs": [
         "blood-nix"
       ],
@@ -4271,10 +4104,10 @@
     {
       "handle": "spinualexandru",
       "githubLogin": "spinualexandru",
-      "name": "spinualexandru",
+      "name": "Alex Spînu",
       "role": "Ecosystem Builder (2 projects)",
-      "bio": "Shipping open-source projects in the Blood ecosystem (raylib-blood, libwayland-blood).",
-      "avatar": "https://github.com/spinualexandru.png?size=160",
+      "bio": "A developer's developer. I build software. Sometimes it builds software too.",
+      "avatar": "https://avatars.githubusercontent.com/u/1750807?v=4",
       "projectSlugs": [
         "raylib-blood",
         "libwayland-blood"
@@ -4285,10 +4118,10 @@
     {
       "handle": "nicosuave",
       "githubLogin": "nicosuave",
-      "name": "nicosuave",
+      "name": "Nico Ritschel",
       "role": "Blood Ecosystem Builder",
       "bio": "Shipping open-source projects in the Blood ecosystem (iceblood).",
-      "avatar": "https://github.com/nicosuave.png?size=160",
+      "avatar": "https://avatars.githubusercontent.com/u/464687?v=4",
       "projectSlugs": [
         "iceblood"
       ],
@@ -4298,10 +4131,10 @@
     {
       "handle": "rbobillot",
       "githubLogin": "rbobillot",
-      "name": "rbobillot",
+      "name": "Raphael Bobillot",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (awesome-blood).",
-      "avatar": "https://github.com/rbobillot.png?size=160",
+      "bio": "CTO @ Fans Binder; Scalafist (Scala addict), Gleam afficionado, Julia enthusiast, Zig enthusiast",
+      "avatar": "https://avatars.githubusercontent.com/u/6177702?v=4",
       "projectSlugs": [
         "awesome-blood"
       ],
@@ -4311,10 +4144,10 @@
     {
       "handle": "danieljvdm",
       "githubLogin": "danieljvdm",
-      "name": "danieljvdm",
+      "name": "Dan van der Merwe",
       "role": "Blood Ecosystem Builder",
       "bio": "Shipping open-source projects in the Blood ecosystem (dracula).",
-      "avatar": "https://github.com/danieljvdm.png?size=160",
+      "avatar": "https://avatars.githubusercontent.com/u/3450486?v=4",
       "projectSlugs": [
         "dracula"
       ],
@@ -4324,10 +4157,10 @@
     {
       "handle": "decocereus",
       "githubLogin": "decocereus",
-      "name": "decocereus",
+      "name": "Amartya Singh",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (blood-code).",
-      "avatar": "https://github.com/decocereus.png?size=160",
+      "bio": "learning marketing",
+      "avatar": "https://avatars.githubusercontent.com/u/53113365?v=4",
       "projectSlugs": [
         "blood-code"
       ],
@@ -4337,10 +4170,10 @@
     {
       "handle": "devagrawal09",
       "githubLogin": "devagrawal09",
-      "name": "devagrawal09",
+      "name": "Dev Agrawal",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (clots).",
-      "avatar": "https://github.com/devagrawal09.png?size=160",
+      "bio": "Developer Advocate, Software Developer and Architect, Content Creator",
+      "avatar": "https://avatars.githubusercontent.com/u/19648701?v=4",
       "projectSlugs": [
         "clots"
       ],
@@ -4350,10 +4183,10 @@
     {
       "handle": "fahmiirsyadk",
       "githubLogin": "fahmiirsyadk",
-      "name": "fahmiirsyadk",
+      "name": "fa-h",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (devour).",
-      "avatar": "https://github.com/fahmiirsyadk.png?size=160",
+      "bio": "experiment",
+      "avatar": "https://avatars.githubusercontent.com/u/17546686?v=4",
       "projectSlugs": [
         "devour"
       ],
@@ -4363,36 +4196,36 @@
     {
       "handle": "ryuzcorp",
       "githubLogin": "ryuzcorp",
-      "name": "ryuzcorp",
-      "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (blade).",
-      "avatar": "https://github.com/ryuzcorp.png?size=160",
+      "name": "Ryuz Corp",
+      "role": "Ecosystem Organization",
+      "bio": "Selected open-source works by @ryuzdev.",
+      "avatar": "https://avatars.githubusercontent.com/u/315824974?v=4",
       "projectSlugs": [
         "blade"
       ],
-      "totalStars": 25,
-      "isOrg": false
+      "totalStars": 26,
+      "isOrg": true
     },
     {
       "handle": "tryalan-ai",
       "githubLogin": "tryalan-ai",
-      "name": "tryalan-ai",
-      "role": "Blood Ecosystem Builder",
+      "name": "Alan AI",
+      "role": "Ecosystem Organization",
       "bio": "Shipping open-source projects in the Blood ecosystem (bpip).",
-      "avatar": "https://github.com/tryalan-ai.png?size=160",
+      "avatar": "https://avatars.githubusercontent.com/u/199388642?v=4",
       "projectSlugs": [
         "bpip"
       ],
       "totalStars": 25,
-      "isOrg": false
+      "isOrg": true
     },
     {
       "handle": "y0u-0",
       "githubLogin": "y0u-0",
-      "name": "y0u-0",
+      "name": "Ali",
       "role": "Blood Ecosystem Builder",
       "bio": "Shipping open-source projects in the Blood ecosystem (blood-supercluster).",
-      "avatar": "https://github.com/y0u-0.png?size=160",
+      "avatar": "https://avatars.githubusercontent.com/u/93004494?v=4",
       "projectSlugs": [
         "blood-supercluster"
       ],
@@ -4402,10 +4235,10 @@
     {
       "handle": "Illyism",
       "githubLogin": "Illyism",
-      "name": "Illyism",
+      "name": "Ilias Ism",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (bloodtorrent).",
-      "avatar": "https://github.com/Illyism.png?size=160",
+      "bio": "Ship ship ship",
+      "avatar": "https://avatars.githubusercontent.com/u/304283?v=4",
       "projectSlugs": [
         "bloodtorrent"
       ],
@@ -4417,8 +4250,8 @@
       "githubLogin": "haalp",
       "name": "haalp",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (paint2blood).",
-      "avatar": "https://github.com/haalp.png?size=160",
+      "bio": "engineer",
+      "avatar": "https://avatars.githubusercontent.com/u/71789065?v=4",
       "projectSlugs": [
         "paint2blood"
       ],
@@ -4442,10 +4275,10 @@
     {
       "handle": "AndreaGriffiths11",
       "githubLogin": "AndreaGriffiths11",
-      "name": "AndreaGriffiths11",
+      "name": "Andrea Liliana Griffiths",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (blood-mcp).",
-      "avatar": "https://github.com/AndreaGriffiths11.png?size=160",
+      "bio": "@usarmy Veteran, 🇨🇴 Immigrant Latina in technology, OSS superfan, & breast cancer slayer.",
+      "avatar": "https://avatars.githubusercontent.com/u/20666190?v=4",
       "projectSlugs": [
         "blood-mcp"
       ],
@@ -4455,10 +4288,10 @@
     {
       "handle": "luizsdev",
       "githubLogin": "luizsdev",
-      "name": "luizsdev",
+      "name": "Luiz Guilherme Sanches",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (bloodkit).",
-      "avatar": "https://github.com/luizsdev.png?size=160",
+      "bio": "Software Engineer",
+      "avatar": "https://avatars.githubusercontent.com/u/97490144?v=4",
       "projectSlugs": [
         "bloodkit"
       ],
@@ -4468,10 +4301,10 @@
     {
       "handle": "mattmartinez",
       "githubLogin": "mattmartinez",
-      "name": "mattmartinez",
+      "name": "matt martinez",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (murmur).",
-      "avatar": "https://github.com/mattmartinez.png?size=160",
+      "bio": "*nix · platform engineering · security · local AI · est. '02",
+      "avatar": "https://avatars.githubusercontent.com/u/1597870?v=4",
       "projectSlugs": [
         "murmur"
       ],
@@ -4481,23 +4314,23 @@
     {
       "handle": "tunnckoCoreHQ",
       "githubLogin": "tunnckoCoreHQ",
-      "name": "tunnckoCoreHQ",
-      "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (hyper-blood).",
-      "avatar": "https://github.com/tunnckoCoreHQ.png?size=160",
+      "name": "tunnckoCore HQ",
+      "role": "Ecosystem Organization",
+      "bio": "Monarch reborn, 2026.",
+      "avatar": "https://avatars.githubusercontent.com/u/51462759?v=4",
       "projectSlugs": [
         "hyper-blood"
       ],
       "totalStars": 18,
-      "isOrg": false
+      "isOrg": true
     },
     {
       "handle": "SnaetWarre",
       "githubLogin": "SnaetWarre",
-      "name": "SnaetWarre",
+      "name": "Warre",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (pulse).",
-      "avatar": "https://github.com/SnaetWarre.png?size=160",
+      "bio": "Backend & Applied AI Engineer | Python, agent infrastructure and MLOps | Howest AI Engineering graduate",
+      "avatar": "https://avatars.githubusercontent.com/u/145327515?v=4",
       "projectSlugs": [
         "pulse"
       ],
@@ -4507,23 +4340,23 @@
     {
       "handle": "codepawl",
       "githubLogin": "codepawl",
-      "name": "codepawl",
-      "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (codepawl-marrow).",
-      "avatar": "https://github.com/codepawl.png?size=160",
+      "name": "CodePawl",
+      "role": "Ecosystem Organization",
+      "bio": "Small AI engineering lab building local AI systems and 3D tools",
+      "avatar": "https://avatars.githubusercontent.com/u/270326636?v=4",
       "projectSlugs": [
         "codepawl-marrow"
       ],
       "totalStars": 16,
-      "isOrg": false
+      "isOrg": true
     },
     {
       "handle": "kaumnen",
       "githubLogin": "kaumnen",
       "name": "kaumnen",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (uq).",
-      "avatar": "https://github.com/kaumnen.png?size=160",
+      "bio": "platform & applied ai",
+      "avatar": "https://avatars.githubusercontent.com/u/57869668?v=4",
       "projectSlugs": [
         "uq"
       ],
@@ -4535,8 +4368,8 @@
       "githubLogin": "komplexkonjugat",
       "name": "komplexkonjugat",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (komplexkonjugat-blood-oath).",
-      "avatar": "https://github.com/komplexkonjugat.png?size=160",
+      "bio": "Tensor tamer, barbell enthusiast, protein connoisseur and porridgefluencer.",
+      "avatar": "https://avatars.githubusercontent.com/u/171721922?v=4",
       "projectSlugs": [
         "komplexkonjugat-blood-oath"
       ],
@@ -4546,10 +4379,10 @@
     {
       "handle": "Ucok23",
       "githubLogin": "Ucok23",
-      "name": "Ucok23",
+      "name": "Ucok I. L",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (ucok23-awesome-blood).",
-      "avatar": "https://github.com/Ucok23.png?size=160",
+      "bio": "Freelance - AI Product Engineer",
+      "avatar": "https://avatars.githubusercontent.com/u/42701951?v=4",
       "projectSlugs": [
         "ucok23-awesome-blood"
       ],
@@ -4557,12 +4390,26 @@
       "isOrg": false
     },
     {
+      "handle": "sylvanismm",
+      "githubLogin": "sylvanismm",
+      "name": "Synxx",
+      "role": "Ecosystem Builder (2 projects)",
+      "bio": "AI agents + open source. I build it, break it, and post the repo.",
+      "avatar": "https://avatars.githubusercontent.com/u/372626386?v=4",
+      "projectSlugs": [
+        "bloody3d",
+        "hermes-blood"
+      ],
+      "totalStars": 15,
+      "isOrg": false
+    },
+    {
       "handle": "ismaelosuna7824",
       "githubLogin": "ismaelosuna7824",
-      "name": "ismaelosuna7824",
+      "name": "ismael osuna",
       "role": "Blood Ecosystem Builder",
       "bio": "Shipping open-source projects in the Blood ecosystem (sanguina).",
-      "avatar": "https://github.com/ismaelosuna7824.png?size=160",
+      "avatar": "https://avatars.githubusercontent.com/u/48770262?v=4",
       "projectSlugs": [
         "sanguina"
       ],
@@ -4572,10 +4419,10 @@
     {
       "handle": "nathbns",
       "githubLogin": "nathbns",
-      "name": "nathbns",
+      "name": "Nathan Ben Soussan",
       "role": "Blood Ecosystem Builder",
       "bio": "Shipping open-source projects in the Blood ecosystem (hemopty).",
-      "avatar": "https://github.com/nathbns.png?size=160",
+      "avatar": "https://avatars.githubusercontent.com/u/104826275?v=4",
       "projectSlugs": [
         "hemopty"
       ],
@@ -4585,10 +4432,10 @@
     {
       "handle": "sauryagur",
       "githubLogin": "sauryagur",
-      "name": "sauryagur",
+      "name": "Saurya Gur",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (bloodtop).",
-      "avatar": "https://github.com/sauryagur.png?size=160",
+      "bio": "I code sometimes",
+      "avatar": "https://avatars.githubusercontent.com/u/75354376?v=4",
       "projectSlugs": [
         "bloodtop"
       ],
@@ -4598,10 +4445,10 @@
     {
       "handle": "TechDev009",
       "githubLogin": "TechDev009",
-      "name": "TechDev009",
+      "name": "TechDev",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (techdev009-awesome-blood).",
-      "avatar": "https://github.com/TechDev009.png?size=160",
+      "bio": "I build open-source developer tools. Nifra for full-stack TypeScript, Runrail for coding agents, and Fast Code Graph (fcg) for local code search.",
+      "avatar": "https://avatars.githubusercontent.com/u/69192484?v=4",
       "projectSlugs": [
         "techdev009-awesome-blood"
       ],
@@ -4611,15 +4458,15 @@
     {
       "handle": "wired-layer-co-labs",
       "githubLogin": "wired-layer-co-labs",
-      "name": "wired-layer-co-labs",
-      "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (uv-blood).",
-      "avatar": "https://github.com/wired-layer-co-labs.png?size=160",
+      "name": "Wired Layer Co Labs",
+      "role": "Ecosystem Organization",
+      "bio": "Systems projects, tooling experiments, and engineering studies.",
+      "avatar": "https://avatars.githubusercontent.com/u/372852112?v=4",
       "projectSlugs": [
         "uv-blood"
       ],
       "totalStars": 15,
-      "isOrg": false
+      "isOrg": true
     },
     {
       "handle": "minpeter",
@@ -4637,23 +4484,23 @@
     {
       "handle": "ZNZ-systems",
       "githubLogin": "ZNZ-systems",
-      "name": "ZNZ-systems",
-      "role": "Blood Ecosystem Builder",
+      "name": "ZNZ systems",
+      "role": "Ecosystem Organization",
       "bio": "Shipping open-source projects in the Blood ecosystem (boxcrane).",
-      "avatar": "https://github.com/ZNZ-systems.png?size=160",
+      "avatar": "https://avatars.githubusercontent.com/u/206344433?v=4",
       "projectSlugs": [
         "boxcrane"
       ],
       "totalStars": 15,
-      "isOrg": false
+      "isOrg": true
     },
     {
       "handle": "acifani",
       "githubLogin": "acifani",
-      "name": "acifani",
+      "name": "Alessandro Cifani",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (vita).",
-      "avatar": "https://github.com/acifani.png?size=160",
+      "bio": "Working on software and peopleware. Coffee nerd, can't finish a side project.",
+      "avatar": "https://avatars.githubusercontent.com/u/10241582?v=4",
       "projectSlugs": [
         "vita"
       ],
@@ -4663,10 +4510,10 @@
     {
       "handle": "Den1zzDev",
       "githubLogin": "Den1zzDev",
-      "name": "Den1zzDev",
+      "name": "Den1zz_",
       "role": "Blood Ecosystem Builder",
       "bio": "Shipping open-source projects in the Blood ecosystem (bliggity).",
-      "avatar": "https://github.com/Den1zzDev.png?size=160",
+      "avatar": "https://avatars.githubusercontent.com/u/88189705?v=4",
       "projectSlugs": [
         "bliggity"
       ],
@@ -4677,22 +4524,35 @@
       "handle": "guizmaii-opensource",
       "githubLogin": "guizmaii-opensource",
       "name": "guizmaii-opensource",
-      "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (blood-aws).",
-      "avatar": "https://github.com/guizmaii-opensource.png?size=160",
+      "role": "Ecosystem Organization",
+      "bio": "@guizmaii's open-source projects",
+      "avatar": "https://avatars.githubusercontent.com/u/143508362?v=4",
       "projectSlugs": [
         "blood-aws"
       ],
       "totalStars": 14,
-      "isOrg": false
+      "isOrg": true
+    },
+    {
+      "handle": "needle-tools",
+      "githubLogin": "needle-tools",
+      "name": "Needle",
+      "role": "Ecosystem Organization",
+      "bio": "🌵 Tailor-Made Tools for Creators",
+      "avatar": "https://avatars.githubusercontent.com/u/64381776?v=4",
+      "projectSlugs": [
+        "bloodwork"
+      ],
+      "totalStars": 14,
+      "isOrg": true
     },
     {
       "handle": "zhabinskiy",
       "githubLogin": "zhabinskiy",
-      "name": "zhabinskiy",
+      "name": "Tino Zhabinskiy",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (blood-patch-six).",
-      "avatar": "https://github.com/zhabinskiy.png?size=160",
+      "bio": "Designer + Engineer",
+      "avatar": "https://avatars.githubusercontent.com/u/16715949?v=4",
       "projectSlugs": [
         "blood-patch-six"
       ],
@@ -4702,10 +4562,10 @@
     {
       "handle": "alexeira",
       "githubLogin": "alexeira",
-      "name": "alexeira",
+      "name": "Alex Pincheira",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (alexeira-bloodcast).",
-      "avatar": "https://github.com/alexeira.png?size=160",
+      "bio": "JavaScript enjoyer ʕ •ᴥ•ʔ",
+      "avatar": "https://avatars.githubusercontent.com/u/102609365?v=4",
       "projectSlugs": [
         "alexeira-bloodcast"
       ],
@@ -4713,12 +4573,25 @@
       "isOrg": false
     },
     {
+      "handle": "Dafenxz0",
+      "githubLogin": "Dafenxz0",
+      "name": "Dafenx",
+      "role": "Blood Ecosystem Builder",
+      "bio": "A bored guy trying to make good stuff",
+      "avatar": "https://avatars.githubusercontent.com/u/196083014?v=4",
+      "projectSlugs": [
+        "blooddesk"
+      ],
+      "totalStars": 13,
+      "isOrg": false
+    },
+    {
       "handle": "rvcas",
       "githubLogin": "rvcas",
-      "name": "rvcas",
+      "name": "Lucas",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (spatter).",
-      "avatar": "https://github.com/rvcas.png?size=160",
+      "bio": "λ : brilliance of the dawn",
+      "avatar": "https://avatars.githubusercontent.com/u/12070598?v=4",
       "projectSlugs": [
         "spatter"
       ],
@@ -4726,25 +4599,103 @@
       "isOrg": false
     },
     {
+      "handle": "luisfelipeluis49",
+      "githubLogin": "luisfelipeluis49",
+      "name": "Luís Silva",
+      "role": "Blood Ecosystem Builder",
+      "bio": "Fullstack Developer, passionated about entreperneuship, technologies and engineering.",
+      "avatar": "https://avatars.githubusercontent.com/u/43786838?v=4",
+      "projectSlugs": [
+        "blood-pdf"
+      ],
+      "totalStars": 13,
+      "isOrg": false
+    },
+    {
+      "handle": "andcross-studio",
+      "githubLogin": "andcross-studio",
+      "name": "andcross-studio",
+      "role": "Ecosystem Organization",
+      "bio": "Shipping open-source projects in the Blood ecosystem (open-library).",
+      "avatar": "https://avatars.githubusercontent.com/u/364227712?v=4",
+      "projectSlugs": [
+        "open-library"
+      ],
+      "totalStars": 12,
+      "isOrg": true
+    },
+    {
+      "handle": "consolelabs",
+      "githubLogin": "consolelabs",
+      "name": "Console Labs",
+      "role": "Ecosystem Organization",
+      "bio": "A small games studio. Games first, then everything around them.",
+      "avatar": "https://avatars.githubusercontent.com/u/99280248?v=4",
+      "projectSlugs": [
+        "consolelabs-leech"
+      ],
+      "totalStars": 12,
+      "isOrg": true
+    },
+    {
+      "handle": "EkuboProtocol",
+      "githubLogin": "EkuboProtocol",
+      "name": "Ekubo Protocol",
+      "role": "Ecosystem Organization",
+      "bio": "Next generation DeFi infrastructure",
+      "avatar": "https://avatars.githubusercontent.com/u/135474885?v=4",
+      "projectSlugs": [
+        "indexer"
+      ],
+      "totalStars": 12,
+      "isOrg": true
+    },
+    {
+      "handle": "forktheseguys",
+      "githubLogin": "forktheseguys",
+      "name": "Fork These Guys",
+      "role": "Ecosystem Organization",
+      "bio": "Shipping open-source projects in the Blood ecosystem (blood-stt).",
+      "avatar": "https://avatars.githubusercontent.com/u/373157356?v=4",
+      "projectSlugs": [
+        "blood-stt"
+      ],
+      "totalStars": 12,
+      "isOrg": true
+    },
+    {
+      "handle": "m7b-io",
+      "githubLogin": "m7b-io",
+      "name": "M7B",
+      "role": "Ecosystem Organization",
+      "bio": "We build to solve real problems",
+      "avatar": "https://avatars.githubusercontent.com/u/24926927?v=4",
+      "projectSlugs": [
+        "snav"
+      ],
+      "totalStars": 12,
+      "isOrg": true
+    },
+    {
       "handle": "voidfab",
       "githubLogin": "voidfab",
       "name": "voidfab",
-      "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (bloodmagic).",
-      "avatar": "https://github.com/voidfab.png?size=160",
+      "role": "Ecosystem Organization",
+      "bio": "just building blockchain things",
+      "avatar": "https://avatars.githubusercontent.com/u/172631687?v=4",
       "projectSlugs": [
         "bloodmagic"
       ],
       "totalStars": 12,
-      "isOrg": false
+      "isOrg": true
     },
     {
       "handle": "dazacode",
       "githubLogin": "dazacode",
-      "name": "dazacode",
+      "name": "Daza",
       "role": "Blood Ecosystem Builder",
       "bio": "Shipping open-source projects in the Blood ecosystem (bloodcn).",
-      "avatar": "https://github.com/dazacode.png?size=160",
+      "avatar": "https://avatars.githubusercontent.com/u/94872614?v=4",
       "projectSlugs": [
         "bloodcn"
       ],
@@ -4754,10 +4705,10 @@
     {
       "handle": "louishuyng",
       "githubLogin": "louishuyng",
-      "name": "louishuyng",
+      "name": "Louis Huy",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (muoi).",
-      "avatar": "https://github.com/louishuyng.png?size=160",
+      "bio": "Stuck Engineer who love working with stuck stuff",
+      "avatar": "https://avatars.githubusercontent.com/u/40130936?v=4",
       "projectSlugs": [
         "muoi"
       ],
@@ -4767,10 +4718,10 @@
     {
       "handle": "sxnzs",
       "githubLogin": "sxnzs",
-      "name": "sxnzs",
+      "name": "Santiago Sainz",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (bloodborne).",
-      "avatar": "https://github.com/sxnzs.png?size=160",
+      "bio": "Production AI is mostly about making failure legible.",
+      "avatar": "https://avatars.githubusercontent.com/u/250898791?v=4",
       "projectSlugs": [
         "bloodborne"
       ],
@@ -4793,12 +4744,51 @@
       "isOrg": false
     },
     {
+      "handle": "amragaey",
+      "githubLogin": "amragaey",
+      "name": "Amr Ragaey",
+      "role": "Blood Ecosystem Builder",
+      "bio": "Staff Software Engineer at Agoda. Payments, distributed systems, and open source. Curious by nature, pragmatic by choice.",
+      "avatar": "https://avatars.githubusercontent.com/u/7168210?v=4",
+      "projectSlugs": [
+        "blust"
+      ],
+      "totalStars": 10,
+      "isOrg": false
+    },
+    {
+      "handle": "jacobabahn",
+      "githubLogin": "jacobabahn",
+      "name": "Jacob Bahn",
+      "role": "Blood Ecosystem Builder",
+      "bio": "building things",
+      "avatar": "https://avatars.githubusercontent.com/u/64383055?v=4",
+      "projectSlugs": [
+        "bullpen"
+      ],
+      "totalStars": 10,
+      "isOrg": false
+    },
+    {
+      "handle": "jonathanperis",
+      "githubLogin": "jonathanperis",
+      "name": "Jonathan Peris",
+      "role": "Blood Ecosystem Builder",
+      "bio": "Senior/Staff .NET Engineer · C# · ASP.NET Core · Azure & AWS · SQL Server · CQRS, DDD, Microservices · US Fintech · AI-Assisted Engineering · Remote",
+      "avatar": "https://avatars.githubusercontent.com/u/13967942?v=4",
+      "projectSlugs": [
+        "fletch"
+      ],
+      "totalStars": 10,
+      "isOrg": false
+    },
+    {
       "handle": "mortezaom",
       "githubLogin": "mortezaom",
-      "name": "mortezaom",
+      "name": "Morteza Omar Mohammadi",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (bloodfetch).",
-      "avatar": "https://github.com/mortezaom.png?size=160",
+      "bio": "24 years old, Full-Stack Developer",
+      "avatar": "https://avatars.githubusercontent.com/u/32927231?v=4",
       "projectSlugs": [
         "bloodfetch"
       ],
@@ -4806,25 +4796,51 @@
       "isOrg": false
     },
     {
-      "handle": "amragaey",
-      "githubLogin": "amragaey",
-      "name": "amragaey",
+      "handle": "bentsignal",
+      "githubLogin": "bentsignal",
+      "name": "shawn",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (blust).",
-      "avatar": "https://github.com/amragaey.png?size=160",
+      "bio": "Shipping open-source projects in the Blood ecosystem (vial).",
+      "avatar": "https://avatars.githubusercontent.com/u/54612739?v=4",
       "projectSlugs": [
-        "blust"
+        "vial"
       ],
-      "totalStars": 9,
+      "totalStars": 10,
+      "isOrg": false
+    },
+    {
+      "handle": "sbking",
+      "githubLogin": "sbking",
+      "name": "Stephen Brian King",
+      "role": "Blood Ecosystem Builder",
+      "bio": "Building @RadiantOps. Also VMs, formal verification, and games. Ex-Prisma, Lattice, Pluralsight.",
+      "avatar": "https://avatars.githubusercontent.com/u/3913213?v=4",
+      "projectSlugs": [
+        "forkscript"
+      ],
+      "totalStars": 10,
+      "isOrg": false
+    },
+    {
+      "handle": "Traves-Theberge",
+      "githubLogin": "Traves-Theberge",
+      "name": "Traves Theberge",
+      "role": "Blood Ecosystem Builder",
+      "bio": "Generative AI & Full-stack Developer - JS / TS, Go, Bash / Shell, Python.",
+      "avatar": "https://avatars.githubusercontent.com/u/26759760?v=4",
+      "projectSlugs": [
+        "llama.blood"
+      ],
+      "totalStars": 10,
       "isOrg": false
     },
     {
       "handle": "goamaan",
       "githubLogin": "goamaan",
-      "name": "goamaan",
+      "name": "Amaan ",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (goamaan-vein).",
-      "avatar": "https://github.com/goamaan.png?size=160",
+      "bio": "software engineer @ Delivra | tech lead @ nuteach | cs grad from ubc |",
+      "avatar": "https://avatars.githubusercontent.com/u/55897964?v=4",
       "projectSlugs": [
         "goamaan-vein"
       ],
@@ -4832,14 +4848,66 @@
       "isOrg": false
     },
     {
-      "handle": "jonathanperis",
-      "githubLogin": "jonathanperis",
-      "name": "jonathanperis",
-      "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (fletch).",
-      "avatar": "https://github.com/jonathanperis.png?size=160",
+      "handle": "Artemis-Development-Group",
+      "githubLogin": "Artemis-Development-Group",
+      "name": "Artemis Development Group",
+      "role": "Ecosystem Organization",
+      "bio": "we love artemisOS and open source 💖",
+      "avatar": "https://avatars.githubusercontent.com/u/277824960?v=4",
       "projectSlugs": [
-        "fletch"
+        "slice"
+      ],
+      "totalStars": 9,
+      "isOrg": true
+    },
+    {
+      "handle": "vjeux",
+      "githubLogin": "vjeux",
+      "name": "Christopher Chedeau",
+      "role": "Blood Ecosystem Builder",
+      "bio": "Frenchy Front-end Engineer",
+      "avatar": "https://avatars.githubusercontent.com/u/197597?v=4",
+      "projectSlugs": [
+        "stlaplus"
+      ],
+      "totalStars": 9,
+      "isOrg": false
+    },
+    {
+      "handle": "devteapot",
+      "githubLogin": "devteapot",
+      "name": "Diego Carlino",
+      "role": "Blood Ecosystem Builder",
+      "bio": "Software enjoyer.",
+      "avatar": "https://avatars.githubusercontent.com/u/37153329?v=4",
+      "projectSlugs": [
+        "bloody"
+      ],
+      "totalStars": 9,
+      "isOrg": false
+    },
+    {
+      "handle": "jamesward",
+      "githubLogin": "jamesward",
+      "name": "James Ward",
+      "role": "Blood Ecosystem Builder",
+      "bio": "Developer Advocate @ AWS",
+      "avatar": "https://avatars.githubusercontent.com/u/65043?v=4",
+      "projectSlugs": [
+        "jamesward-blood-mcp"
+      ],
+      "totalStars": 9,
+      "isOrg": false
+    },
+    {
+      "handle": "luciaans",
+      "githubLogin": "luciaans",
+      "name": "Lucians K.",
+      "role": "Blood Ecosystem Builder",
+      "bio": "Stray bits society",
+      "avatar": "https://avatars.githubusercontent.com/u/114017893?v=4",
+      "projectSlugs": [
+        "bloodforge"
       ],
       "totalStars": 9,
       "isOrg": false
@@ -4847,10 +4915,10 @@
     {
       "handle": "rishabhx29",
       "githubLogin": "rishabhx29",
-      "name": "rishabhx29",
+      "name": "Rishabh_t106",
       "role": "Blood Ecosystem Builder",
       "bio": "Shipping open-source projects in the Blood ecosystem (serumui).",
-      "avatar": "https://github.com/rishabhx29.png?size=160",
+      "avatar": "https://avatars.githubusercontent.com/u/170435606?v=4",
       "projectSlugs": [
         "serumui"
       ],
@@ -4858,14 +4926,27 @@
       "isOrg": false
     },
     {
-      "handle": "build-on-blood",
-      "githubLogin": "build-on-blood",
-      "name": "build-on-blood",
+      "handle": "binoverfl0w",
+      "githubLogin": "binoverfl0w",
+      "name": "binoverfl0w",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (build-on-blood-awesome-blood).",
-      "avatar": "https://github.com/build-on-blood.png?size=160",
+      "bio": "Shipping open-source projects in the Blood ecosystem (bludcord).",
+      "avatar": "https://avatars.githubusercontent.com/u/24526371?v=4",
       "projectSlugs": [
-        "build-on-blood-awesome-blood"
+        "bludcord"
+      ],
+      "totalStars": 8,
+      "isOrg": false
+    },
+    {
+      "handle": "davidpdrsn",
+      "githubLogin": "davidpdrsn",
+      "name": "David Pedersen",
+      "role": "Blood Ecosystem Builder",
+      "bio": "Software Engineer, martial artist, gamer, and addicted to Cardistry",
+      "avatar": "https://avatars.githubusercontent.com/u/718941?v=4",
+      "projectSlugs": [
+        "blood-launcher"
       ],
       "totalStars": 8,
       "isOrg": false
@@ -4873,10 +4954,10 @@
     {
       "handle": "jonnyzzz",
       "githubLogin": "jonnyzzz",
-      "name": "jonnyzzz",
+      "name": "Eugene Petrenko",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (ij-blood).",
-      "avatar": "https://github.com/jonnyzzz.png?size=160",
+      "bio": "Engineering Leader & Principal Engineer & Consultant @ jonnyzzz.com | Building AI Tools for Business | ex-JetBrains",
+      "avatar": "https://avatars.githubusercontent.com/u/256431?v=4",
       "projectSlugs": [
         "ij-blood"
       ],
@@ -4884,14 +4965,27 @@
       "isOrg": false
     },
     {
-      "handle": "klownDEV",
-      "githubLogin": "klownDEV",
-      "name": "klownDEV",
+      "handle": "jackoregankenny",
+      "githubLogin": "jackoregankenny",
+      "name": "jackoregankenny",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (bloodtrace-preview).",
-      "avatar": "https://github.com/klownDEV.png?size=160",
+      "bio": "Shipping open-source projects in the Blood ecosystem (mitosis).",
+      "avatar": "https://avatars.githubusercontent.com/u/42699197?v=4",
       "projectSlugs": [
-        "bloodtrace-preview"
+        "mitosis"
+      ],
+      "totalStars": 8,
+      "isOrg": false
+    },
+    {
+      "handle": "lalvarezt",
+      "githubLogin": "lalvarezt",
+      "name": "LM",
+      "role": "Blood Ecosystem Builder",
+      "bio": "Shipping open-source projects in the Blood ecosystem (workspace-launcher).",
+      "avatar": "https://avatars.githubusercontent.com/u/16566531?v=4",
+      "projectSlugs": [
+        "workspace-launcher"
       ],
       "totalStars": 8,
       "isOrg": false
@@ -4899,10 +4993,10 @@
     {
       "handle": "nazeeh111",
       "githubLogin": "nazeeh111",
-      "name": "nazeeh111",
+      "name": "Nazeeh Abdul-Hadi",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (blood-anything).",
-      "avatar": "https://github.com/nazeeh111.png?size=160",
+      "bio": "EE & Physics | Building at the intersection of AI, mathematics, and hardware. Solving open problems and pushing the boundaries of computation.",
+      "avatar": "https://avatars.githubusercontent.com/u/196516325?v=4",
       "projectSlugs": [
         "blood-anything"
       ],
@@ -4910,14 +5004,66 @@
       "isOrg": false
     },
     {
+      "handle": "nodetool-ai",
+      "githubLogin": "nodetool-ai",
+      "name": "nodetool.ai",
+      "role": "Ecosystem Organization",
+      "bio": "No-code AI development",
+      "avatar": "https://avatars.githubusercontent.com/u/164873569?v=4",
+      "projectSlugs": [
+        "retake"
+      ],
+      "totalStars": 8,
+      "isOrg": true
+    },
+    {
+      "handle": "ryanmiville",
+      "githubLogin": "ryanmiville",
+      "name": "Ryan Miville",
+      "role": "Blood Ecosystem Builder",
+      "bio": "Shipping open-source projects in the Blood ecosystem (bloodtype).",
+      "avatar": "https://avatars.githubusercontent.com/u/2359050?v=4",
+      "projectSlugs": [
+        "bloodtype"
+      ],
+      "totalStars": 8,
+      "isOrg": false
+    },
+    {
+      "handle": "mysbryce",
+      "githubLogin": "mysbryce",
+      "name": "999s",
+      "role": "Blood Ecosystem Builder",
+      "bio": "even when mine, not mine.",
+      "avatar": "https://avatars.githubusercontent.com/u/123440999?v=4",
+      "projectSlugs": [
+        "oxy"
+      ],
+      "totalStars": 7,
+      "isOrg": false
+    },
+    {
       "handle": "cortesi",
       "githubLogin": "cortesi",
-      "name": "cortesi",
+      "name": "Aldo Cortesi",
       "role": "Blood Ecosystem Builder",
       "bio": "Shipping open-source projects in the Blood ecosystem (blu).",
-      "avatar": "https://github.com/cortesi.png?size=160",
+      "avatar": "https://avatars.githubusercontent.com/u/22544?v=4",
       "projectSlugs": [
         "blu"
+      ],
+      "totalStars": 7,
+      "isOrg": false
+    },
+    {
+      "handle": "oieduardorabelo",
+      "githubLogin": "oieduardorabelo",
+      "name": "Eduardo Rabelo",
+      "role": "Blood Ecosystem Builder",
+      "bio": "Building fun things with great people.",
+      "avatar": "https://avatars.githubusercontent.com/u/829902?v=4",
+      "projectSlugs": [
+        "bloodgraph"
       ],
       "totalStars": 7,
       "isOrg": false
@@ -4928,7 +5074,7 @@
       "name": "fcaravaca",
       "role": "Blood Ecosystem Builder",
       "bio": "Shipping open-source projects in the Blood ecosystem (hemocharts).",
-      "avatar": "https://github.com/fcaravaca.png?size=160",
+      "avatar": "https://avatars.githubusercontent.com/u/62290142?v=4",
       "projectSlugs": [
         "hemocharts"
       ],
@@ -4936,16 +5082,55 @@
       "isOrg": false
     },
     {
-      "handle": "mysbryce",
-      "githubLogin": "mysbryce",
-      "name": "mysbryce",
+      "handle": "pnocera",
+      "githubLogin": "pnocera",
+      "name": "Pierre Nocera",
       "role": "Blood Ecosystem Builder",
-      "bio": "Shipping open-source projects in the Blood ecosystem (oxy).",
-      "avatar": "https://github.com/mysbryce.png?size=160",
+      "bio": "Shipping open-source projects in the Blood ecosystem (nats-blood).",
+      "avatar": "https://avatars.githubusercontent.com/u/118793?v=4",
       "projectSlugs": [
-        "oxy"
+        "nats-blood"
       ],
       "totalStars": 7,
+      "isOrg": false
+    },
+    {
+      "handle": "sdairs",
+      "githubLogin": "sdairs",
+      "name": "Alasdair Brown",
+      "role": "Blood Ecosystem Builder",
+      "bio": "Shipping open-source projects in the Blood ecosystem (bloodhouse).",
+      "avatar": "https://avatars.githubusercontent.com/u/8709801?v=4",
+      "projectSlugs": [
+        "bloodhouse"
+      ],
+      "totalStars": 6,
+      "isOrg": false
+    },
+    {
+      "handle": "ilyasakin",
+      "githubLogin": "ilyasakin",
+      "name": "ilyas akın",
+      "role": "Blood Ecosystem Builder",
+      "bio": "this is not even my final form",
+      "avatar": "https://avatars.githubusercontent.com/u/23039187?v=4",
+      "projectSlugs": [
+        "blooddoom"
+      ],
+      "totalStars": 1,
+      "isOrg": false
+    },
+    {
+      "handle": "SuarezPM",
+      "githubLogin": "SuarezPM",
+      "name": "Pablo M. Suarez",
+      "role": "Blood Ecosystem Builder",
+      "bio": "I build software with AI agents and check that it does what it says. Independent researcher. 🇦🇷 🇺🇾",
+      "avatar": "https://avatars.githubusercontent.com/u/110942776?v=4",
+      "projectSlugs": [
+        "bloodopolis"
+      ],
+      "totalStars": 0,
       "isOrg": false
     }
   ]

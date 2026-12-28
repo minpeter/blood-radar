@@ -8,16 +8,19 @@ export interface ProjectCardInput {
   project: WorkerCatalogProject;
   liveStars?: number;
   liveRelease?: string | null;
+  siteHost?: string;
 }
 
 export interface BuilderCardInput {
   builder: WorkerCatalogBuilder;
   projectNames: string[];
+  siteHost?: string;
 }
 
 export interface PageCardInput {
   page: "index" | "graph" | "feed" | "team" | "pulse" | "stack";
   catalog: WorkerCatalog;
+  siteHost?: string;
 }
 
 function escapeXml(str: string): string {
@@ -84,7 +87,11 @@ const SANS_FONT =
 const MONO_FONT =
   "Liberation Mono, Noto Sans Mono, IBM Plex Mono, Menlo, monospace";
 
-function baseFrame(topRightLabel: string, inner: string): string {
+function baseFrame(
+  topRightLabel: string,
+  inner: string,
+  siteHost = "blood.minpeter.internal",
+): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <defs>
     <radialGradient id="crimsonGlow" cx="88%" cy="16%" r="62%">
@@ -111,7 +118,7 @@ function baseFrame(topRightLabel: string, inner: string): string {
   ${inner}
   <!-- Footer bar -->
   <line x1="72" y1="528" x2="1128" y2="528" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1"/>
-  <text x="72" y="566" fill="#ffffff" fill-opacity="0.46" font-family="${MONO_FONT}" font-size="14" letter-spacing="0.8">blood.minpeter.com</text>
+  <text x="72" y="566" fill="#ffffff" fill-opacity="0.46" font-family="${MONO_FONT}" font-size="14" letter-spacing="0.8">${escapeXml(siteHost)}</text>
   <text x="1128" y="566" text-anchor="end" fill="#ffffff" fill-opacity="0.36" font-family="${MONO_FONT}" font-size="13" letter-spacing="1.2">BLOOD ECOSYSTEM RADAR · BLOOD-LANG.ORG</text>
 </svg>`;
 }
@@ -188,7 +195,11 @@ export function renderProjectOgSvg(input: ProjectCardInput): string {
   ${metricSvg}
   `;
 
-  return baseFrame(`PROJECT FILE · /P/${project.slug.toUpperCase()}`, inner);
+  return baseFrame(
+    `PROJECT FILE · /P/${project.slug.toUpperCase()}`,
+    inner,
+    input.siteHost,
+  );
 }
 
 export function renderBuilderOgSvg(input: BuilderCardInput): string {
@@ -225,7 +236,11 @@ export function renderBuilderOgSvg(input: BuilderCardInput): string {
   <text x="1128" y="488" text-anchor="end" fill="#dc1f3a" font-family="${MONO_FONT}" font-size="24" font-weight="700">${escapeXml(formatCompact(builder.totalStars))}</text>
   `;
 
-  return baseFrame(`BUILDERS · @${builder.handle.toUpperCase()}`, inner);
+  return baseFrame(
+    `BUILDERS · @${builder.handle.toUpperCase()}`,
+    inner,
+    input.siteHost,
+  );
 }
 
 export function renderPageOgSvg(input: PageCardInput): string {
@@ -342,5 +357,5 @@ export function renderPageOgSvg(input: PageCardInput): string {
   ${statsRow}
   `;
 
-  return baseFrame(`ROUTE · ${info.route}`, inner);
+  return baseFrame(`ROUTE · ${info.route}`, inner, input.siteHost);
 }

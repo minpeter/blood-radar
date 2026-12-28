@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowUpRight, ExternalLink } from "lucide-react";
 import type { BloodDataset } from "../data/types";
@@ -9,13 +9,48 @@ interface PulsePageProps {
   dataset: BloodDataset;
 }
 
+function useElementWidth(
+  ref: React.RefObject<HTMLDivElement | null>,
+  fallback = 520,
+): number {
+  const [width, setWidth] = useState(fallback);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => {
+      const w = Math.round(el.getBoundingClientRect().width);
+      if (w > 0) setWidth(w);
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return width;
+}
+
+function formatShortMonthDay(iso: string): string {
+  const d = new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso);
+  if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
+  return d.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 export function PulsePage({ dataset }: PulsePageProps) {
   const navigate = useNavigate();
   const { openProduct } = useProductNav();
   const { pulse, stats } = dataset;
 
-  const [hoveredDay, setHoveredDay] = useState<number | null>(null);
-  const [hoveredStarIdx, setHoveredStarIdx] = useState<number | null>(null);
+  const [selectedDay, setSelectedDay] = useState<number | null>(null);
+  const [selectedStarIdx, setSelectedStarIdx] = useState<number | null>(null);
+
+  const barChartRef = useRef<HTMLDivElement | null>(null);
+  const starChartRef = useRef<HTMLDivElement | null>(null);
+  const barWidth = Math.max(260, useElementWidth(barChartRef, 520));
+  const starWidth = Math.max(260, useElementWidth(starChartRef, 520));
 
   const maxDailyCreated = useMemo(
     () => Math.max(1, ...pulse.repoCreation.map((d) => d.created)),
@@ -48,22 +83,59 @@ export function PulsePage({ dataset }: PulsePageProps) {
     [categoryBreakdown],
   );
 
-  // Star trajectory SVG geometry
+  // Sync star history's final checkpoint with live pulse.coreStars so header, curve, caption & KPI always agree
+  const effectiveStarHistory = useMemo(() => {
+    const pts = pulse.starHistory.map((p) => ({ ...p }));
+    if (pts.length === 0) return pts;
+    const last = pts[pts.length - 1];
+    const targetStars = Math.max(last.stars, pulse.coreStars);
+    const liveDate =
+      (dataset.generatedAt || last.at).slice(0, 10) > last.at.slice(0, 10)
+        ? dataset.generatedAt
+        : last.at;
+    if (targetStars > last.stars) {
+      if (liveDate.slice(0, 10) === last.at.slice(0, 10)) {
+        pts[pts.length - 1] = { at: liveDate, stars: targetStars };
+      } else {
+        pts.push({ at: liveDate, stars: targetStars });
+      }
+    }
+    return pts;
+  }, [pulse.starHistory, pulse.coreStars, dataset.generatedAt]);
+
+  // Daily bar chart responsive 1:1 CSS-pixel geometry (zero overflow, legible 10.5px labels on all viewports)
+  const barChart = useMemo(() => {
+    const W = barWidth;
+    const H = W < 400 ? 196 : 220;
+    const padL = 38;
+    const padR = 10;
+    const padT = 16;
+    const padB = 28;
+    const innerW = Math.max(120, W - padL - padR);
+    const innerH = H - padT - padB;
+    const count = Math.max(1, pulse.repoCreation.length);
+    const slotW = innerW / count;
+    const barW = Math.max(6, Math.min(28, slotW * 0.62));
+    const dense = W < 380;
+    return { W, H, padL, padR, padT, padB, innerW, innerH, slotW, barW, dense };
+  }, [barWidth, pulse.repoCreation.length]);
+
+  // Star trajectory responsive 1:1 CSS-pixel geometry
   const starSeries = useMemo(() => {
-    const pts = pulse.starHistory;
+    const pts = effectiveStarHistory;
     if (pts.length < 2) return null;
     const minT = Date.parse(pts[0].at);
     const maxT = Date.parse(pts[pts.length - 1].at);
     const spanT = Math.max(1, maxT - minT);
     const maxStars = Math.max(1, ...pts.map((p) => p.stars));
 
-    const W = 560;
-    const H = 220;
+    const W = starWidth;
+    const H = W < 400 ? 196 : 220;
     const padL = 44;
-    const padR = 14;
+    const padR = 12;
     const padT = 16;
     const padB = 28;
-    const innerW = W - padL - padR;
+    const innerW = Math.max(120, W - padL - padR);
     const innerH = H - padT - padB;
 
     const coords = pts.map((p, i) => {
@@ -78,20 +150,50 @@ export function PulsePage({ dataset }: PulsePageProps) {
       .join(" ");
     const areaPath = `${linePath} L${coords[coords.length - 1].x.toFixed(1)},${(padT + innerH).toFixed(1)} L${coords[0].x.toFixed(1)},${(padT + innerH).toFixed(1)} Z`;
 
-    return { W, H, padL, padR, padT, padB, innerW, innerH, maxStars, coords, linePath, areaPath };
-  }, [pulse.starHistory]);
+    const elapsedDays = Math.max(
+      1,
+      Math.round((maxT - minT) / (1000 * 60 * 60 * 24)),
+    );
+
+    return {
+      W,
+      H,
+      padL,
+      padR,
+      padT,
+      padB,
+      innerW,
+      innerH,
+      maxStars,
+      coords,
+      linePath,
+      areaPath,
+      elapsedDays,
+      startDate: formatShortMonthDay(pts[0].at),
+      endStars: pts[pts.length - 1].stars,
+    };
+  }, [effectiveStarHistory, starWidth]);
 
   const activeDay =
-    hoveredDay !== null
-      ? pulse.repoCreation[hoveredDay]
+    selectedDay !== null && pulse.repoCreation[selectedDay]
+      ? pulse.repoCreation[selectedDay]
       : pulse.repoCreation[pulse.repoCreation.length - 1];
 
   const activeStarPoint =
-    starSeries && hoveredStarIdx !== null
-      ? starSeries.coords[hoveredStarIdx]
+    starSeries &&
+    selectedStarIdx !== null &&
+    starSeries.coords[selectedStarIdx]
+      ? starSeries.coords[selectedStarIdx]
       : starSeries
         ? starSeries.coords[starSeries.coords.length - 1]
         : null;
+
+  const repoRangeLabel = useMemo(() => {
+    if (pulse.repoCreation.length === 0) return "";
+    const first = pulse.repoCreation[0].date;
+    const last = pulse.repoCreation[pulse.repoCreation.length - 1].date;
+    return `${formatShortMonthDay(first)}–${formatShortMonthDay(last)}, ${last.slice(0, 4)}`;
+  }, [pulse.repoCreation]);
 
   return (
     <div className="animate-view-enter mx-auto max-w-[1380px] px-5 pb-20 sm:px-8">
@@ -176,7 +278,7 @@ export function PulsePage({ dataset }: PulsePageProps) {
       {/* Primary Charts Grid */}
       <section className="grid grid-cols-1 gap-8 border-b border-white/[0.12] py-10 lg:grid-cols-2 lg:gap-10">
         {/* Chart 1: Daily Repo Creation Velocity */}
-        <div className="border border-white/[0.1] bg-[#060607] p-5 sm:p-6">
+        <div className="border border-white/[0.1] bg-[#060607] p-4 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="blood-eyebrow text-[10px] text-[#ff5a70]">
@@ -187,7 +289,7 @@ export function PulsePage({ dataset }: PulsePageProps) {
               </h2>
             </div>
             {activeDay && (
-              <div className="text-right font-mono-tech">
+              <div className="text-left sm:text-right font-mono-tech">
                 <div className="text-sm text-white">
                   +{activeDay.created.toLocaleString()} repos
                   {activeDay.partial ? "*" : ""}
@@ -200,32 +302,34 @@ export function PulsePage({ dataset }: PulsePageProps) {
             )}
           </div>
 
-          <div className="mt-6">
+          <div ref={barChartRef} className="mt-6 w-full">
             <svg
-              viewBox="0 0 560 220"
-              className="h-auto w-full overflow-visible"
+              viewBox={`0 0 ${barChart.W} ${barChart.H}`}
+              width={barChart.W}
+              height={barChart.H}
+              className="block h-auto w-full overflow-hidden"
               role="img"
               aria-label="Daily Blood repository creation chart"
-              onMouseLeave={() => setHoveredDay(null)}
+              onMouseLeave={() => setSelectedDay(null)}
             >
               {[0.25, 0.5, 0.75, 1].map((frac) => {
-                const y = 16 + (1 - frac) * 172;
+                const y = barChart.padT + (1 - frac) * barChart.innerH;
                 return (
                   <g key={frac}>
                     <line
-                      x1="40"
+                      x1={barChart.padL}
                       y1={y}
-                      x2="548"
+                      x2={barChart.W - barChart.padR}
                       y2={y}
-                      stroke="rgba(255,255,255,0.07)"
+                      stroke="rgba(255,255,255,0.08)"
                       strokeDasharray="2 4"
                     />
                     <text
-                      x="34"
-                      y={y + 3}
+                      x={barChart.padL - 6}
+                      y={y + 3.5}
                       textAnchor="end"
-                      fill="rgba(255,255,255,0.42)"
-                      fontSize="9"
+                      fill="rgba(255,255,255,0.52)"
+                      fontSize="10.5"
                       fontFamily="IBM Plex Mono, monospace"
                     >
                       {Math.round(maxDailyCreated * frac)}
@@ -235,72 +339,92 @@ export function PulsePage({ dataset }: PulsePageProps) {
               })}
 
               {pulse.repoCreation.map((d, i) => {
-                const count = pulse.repoCreation.length;
-                const slotW = (548 - 44) / Math.max(1, count);
-                const barW = Math.max(10, slotW * 0.62);
-                const x = 44 + i * slotW + (slotW - barW) / 2;
+                const x =
+                  barChart.padL +
+                  i * barChart.slotW +
+                  (barChart.slotW - barChart.barW) / 2;
                 const barH = Math.max(
                   3,
-                  (d.created / maxDailyCreated) * 172,
+                  (d.created / maxDailyCreated) * barChart.innerH,
                 );
-                const y = 188 - barH;
+                const y = barChart.padT + barChart.innerH - barH;
                 const isPeak = d.created >= 100;
-                const isHovered = hoveredDay === i;
+                const isSelected = selectedDay === i;
+                const showTick =
+                  !barChart.dense ||
+                  i % 2 === 0 ||
+                  i === pulse.repoCreation.length - 1;
 
                 return (
                   <g
                     key={d.date}
-                    onMouseEnter={() => setHoveredDay(i)}
-                    className="cursor-pointer"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${d.date}: +${d.created} new repos (${d.cumulative} cumulative)`}
+                    onMouseEnter={() => setSelectedDay(i)}
+                    onFocus={() => setSelectedDay(i)}
+                    onClick={() =>
+                      setSelectedDay((prev) => (prev === i ? null : i))
+                    }
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setSelectedDay(i);
+                      }
+                    }}
+                    className="cursor-pointer focus:outline-none"
                   >
                     <rect
-                      x={44 + i * slotW}
-                      y={12}
-                      width={slotW}
-                      height={196}
+                      x={barChart.padL + i * barChart.slotW}
+                      y={barChart.padT}
+                      width={barChart.slotW}
+                      height={barChart.innerH + 22}
                       fill="transparent"
                     />
                     <rect
                       x={x}
                       y={y}
-                      width={barW}
+                      width={barChart.barW}
                       height={barH}
                       fill={
-                        isHovered
+                        isSelected
                           ? "#ffffff"
                           : isPeak
                             ? "#dc1f3a"
                             : "rgba(255,255,255,0.34)"
                       }
-                      opacity={d.partial && !isHovered ? 0.72 : 1}
+                      opacity={d.partial && !isSelected ? 0.72 : 1}
                     />
-                    <text
-                      x={x + barW / 2}
-                      y={205}
-                      textAnchor="middle"
-                      fill={
-                        isHovered
-                          ? "#ffffff"
-                          : "rgba(255,255,255,0.46)"
-                      }
-                      fontSize="9"
-                      fontFamily="IBM Plex Mono, monospace"
-                    >
-                      {d.date.slice(8)}
-                    </text>
+                    {showTick && (
+                      <text
+                        x={x + barChart.barW / 2}
+                        y={barChart.H - 7}
+                        textAnchor="middle"
+                        fill={
+                          isSelected
+                            ? "#ffffff"
+                            : "rgba(255,255,255,0.52)"
+                        }
+                        fontSize="10.5"
+                        fontFamily="IBM Plex Mono, monospace"
+                      >
+                        {d.date.slice(8)}
+                      </text>
+                    )}
                   </g>
                 );
               })}
             </svg>
-            <p className="mt-2 font-mono-tech text-[10px] text-white/44">
-              December 12–24, 2026 (*Dec 24 partial Blood Watch window before
-              3,672+ ExtraBinoss expansion)
+            <p className="mt-2 font-mono-tech text-[10px] leading-relaxed text-white/48">
+              {repoRangeLabel} · Tap or hover any bar (*last day partial Blood
+              Watch window before {formatNumber(pulse.totalTrackedRepos)}+
+              expansion)
             </p>
           </div>
         </div>
 
         {/* Chart 2: anomalyco/blood Star Trajectory */}
-        <div className="border border-white/[0.1] bg-[#060607] p-5 sm:p-6">
+        <div className="border border-white/[0.1] bg-[#060607] p-4 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="blood-eyebrow text-[10px] text-[#ff5a70]">
@@ -311,7 +435,7 @@ export function PulsePage({ dataset }: PulsePageProps) {
               </h2>
             </div>
             {activeStarPoint && (
-              <div className="text-right font-mono-tech">
+              <div className="text-left sm:text-right font-mono-tech">
                 <div className="text-sm text-white">
                   {activeStarPoint.stars.toLocaleString()}★
                 </div>
@@ -323,13 +447,15 @@ export function PulsePage({ dataset }: PulsePageProps) {
           </div>
 
           {starSeries && (
-            <div className="mt-6">
+            <div ref={starChartRef} className="mt-6 w-full">
               <svg
                 viewBox={`0 0 ${starSeries.W} ${starSeries.H}`}
-                className="h-auto w-full overflow-visible"
+                width={starSeries.W}
+                height={starSeries.H}
+                className="block h-auto w-full overflow-hidden"
                 role="img"
                 aria-label="anomalyco/blood GitHub star growth chart"
-                onMouseLeave={() => setHoveredStarIdx(null)}
+                onMouseLeave={() => setSelectedStarIdx(null)}
               >
                 <defs>
                   <linearGradient
@@ -345,8 +471,7 @@ export function PulsePage({ dataset }: PulsePageProps) {
                 </defs>
 
                 {[0.25, 0.5, 0.75, 1].map((frac) => {
-                  const y =
-                    starSeries.padT + (1 - frac) * starSeries.innerH;
+                  const y = starSeries.padT + (1 - frac) * starSeries.innerH;
                   return (
                     <g key={frac}>
                       <line
@@ -354,15 +479,15 @@ export function PulsePage({ dataset }: PulsePageProps) {
                         y1={y}
                         x2={starSeries.W - starSeries.padR}
                         y2={y}
-                        stroke="rgba(255,255,255,0.07)"
+                        stroke="rgba(255,255,255,0.08)"
                         strokeDasharray="2 4"
                       />
                       <text
                         x={starSeries.padL - 6}
-                        y={y + 3}
+                        y={y + 3.5}
                         textAnchor="end"
-                        fill="rgba(255,255,255,0.42)"
-                        fontSize="9"
+                        fill="rgba(255,255,255,0.52)"
+                        fontSize="10.5"
                         fontFamily="IBM Plex Mono, monospace"
                       >
                         {formatNumber(Math.round(starSeries.maxStars * frac))}
@@ -400,7 +525,7 @@ export function PulsePage({ dataset }: PulsePageProps) {
                   </g>
                 )}
 
-                {/* Invisible hover bands */}
+                {/* Interactive hover / tap / keyboard bands */}
                 {starSeries.coords.map((pt, i) => {
                   const prevX =
                     i === 0
@@ -412,19 +537,30 @@ export function PulsePage({ dataset }: PulsePageProps) {
                       : (pt.x + starSeries.coords[i + 1].x) / 2;
                   return (
                     <rect
-                      key={pt.at}
+                      key={`${pt.at}-${i}`}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`${pt.at.slice(0, 10)}: ${pt.stars.toLocaleString()} stars`}
                       x={prevX}
                       y={starSeries.padT}
                       width={Math.max(4, nextX - prevX)}
                       height={starSeries.innerH}
                       fill="transparent"
-                      onMouseEnter={() => setHoveredStarIdx(i)}
-                      className="cursor-crosshair"
+                      onMouseEnter={() => setSelectedStarIdx(i)}
+                      onFocus={() => setSelectedStarIdx(i)}
+                      onClick={() => setSelectedStarIdx(i)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setSelectedStarIdx(i);
+                        }
+                      }}
+                      className="cursor-crosshair focus:outline-none"
                     />
                   );
                 })}
 
-                {/* Start / Mid / End axis labels */}
+                {/* Start / Mid / End axis labels strictly inside viewBox */}
                 {[
                   starSeries.coords[0],
                   starSeries.coords[Math.floor(starSeries.coords.length / 2)],
@@ -432,20 +568,29 @@ export function PulsePage({ dataset }: PulsePageProps) {
                 ].map((pt, i) => (
                   <text
                     key={`${pt.at}-${i}`}
-                    x={pt.x}
-                    y={starSeries.H - 6}
+                    x={
+                      i === 0
+                        ? starSeries.padL
+                        : i === 2
+                          ? starSeries.W - starSeries.padR
+                          : pt.x
+                    }
+                    y={starSeries.H - 7}
                     textAnchor={i === 0 ? "start" : i === 2 ? "end" : "middle"}
-                    fill="rgba(255,255,255,0.46)"
-                    fontSize="9"
+                    fill="rgba(255,255,255,0.52)"
+                    fontSize="10.5"
                     fontFamily="IBM Plex Mono, monospace"
                   >
                     {pt.at.slice(5, 10)}
                   </text>
                 ))}
               </svg>
-              <p className="mt-2 font-mono-tech text-[10px] text-white/44">
-                1 star on Dec 12 → {pulse.coreStars.toLocaleString()} stars in
-                16 days ({pulse.starHistory.length} checkpoints)
+              <p className="mt-2 font-mono-tech text-[10px] leading-relaxed text-white/48">
+                {effectiveStarHistory[0]?.stars.toLocaleString() || "1"} star on{" "}
+                {starSeries.startDate} → {starSeries.endStars.toLocaleString()}{" "}
+                stars in {starSeries.elapsedDays} days (
+                {effectiveStarHistory.length} checkpoints · tap or hover to
+                inspect)
               </p>
             </div>
           )}
@@ -475,7 +620,7 @@ export function PulsePage({ dataset }: PulsePageProps) {
               const pct = Math.max(1.5, (area.lines / totalCoreLines) * 100);
               return (
                 <div key={area.name} className="space-y-1.5">
-                  <div className="flex items-center justify-between font-mono-tech text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 font-mono-tech text-xs">
                     <span className="text-white/90">{area.name}/</span>
                     <span className="text-white/62">
                       {formatNumber(area.lines)} lines ·{" "}
@@ -507,7 +652,7 @@ export function PulsePage({ dataset }: PulsePageProps) {
               </h2>
             </div>
             <span className="font-mono-tech text-xs text-white/58">
-              Click any bar to filter
+              Select any bar to filter
             </span>
           </div>
 
@@ -522,11 +667,11 @@ export function PulsePage({ dataset }: PulsePageProps) {
                   onClick={() => navigate({ to: "/", search: { cat: c.name } })}
                   className="group block w-full cursor-pointer space-y-1.5 text-left"
                 >
-                  <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center justify-between gap-2 text-xs">
                     <span className="text-white/85 transition-colors group-hover:text-white">
                       {c.name}
                     </span>
-                    <span className="font-mono-tech text-white/58">
+                    <span className="font-mono-tech shrink-0 text-white/58">
                       {c.count} repos · {formatNumber(c.stars)}★
                     </span>
                   </div>
@@ -563,15 +708,19 @@ export function PulsePage({ dataset }: PulsePageProps) {
           </span>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left">
+        <div className="overflow-x-auto -mx-5 px-5 sm:mx-0 sm:px-0">
+          <table className="w-full min-w-[540px] border-collapse text-left">
             <thead>
               <tr className="border-b border-white/[0.14] blood-eyebrow text-[10px] text-white/55">
-                <th className="py-3 pr-4">#</th>
-                <th className="py-3 pr-4">Repository</th>
-                <th className="py-3 pr-4 text-right">.blood Files</th>
-                <th className="py-3 pr-4 text-right">Blood LOC</th>
-                <th className="py-3 text-right">Action</th>
+                <th className="py-3 pr-4 whitespace-nowrap">#</th>
+                <th className="py-3 pr-4 whitespace-nowrap">Repository</th>
+                <th className="py-3 pr-4 text-right whitespace-nowrap">
+                  .blood Files
+                </th>
+                <th className="py-3 pr-4 text-right whitespace-nowrap">
+                  Blood LOC
+                </th>
+                <th className="py-3 text-right whitespace-nowrap">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/[0.07] font-mono-tech text-xs">
@@ -580,19 +729,19 @@ export function PulsePage({ dataset }: PulsePageProps) {
                   key={repo.fullName}
                   className="transition-colors hover:bg-white/[0.03]"
                 >
-                  <td className="py-3.5 pr-4 text-white/46">
+                  <td className="py-3.5 pr-4 whitespace-nowrap text-white/46">
                     {String(idx + 1).padStart(2, "0")}
                   </td>
-                  <td className="py-3.5 pr-4 font-sans text-sm text-white/90">
+                  <td className="py-3.5 pr-4 whitespace-nowrap font-sans text-sm text-white/90">
                     {repo.fullName}
                   </td>
-                  <td className="py-3.5 pr-4 text-right text-white/62">
+                  <td className="py-3.5 pr-4 text-right whitespace-nowrap text-white/62">
                     {repo.files.toLocaleString()}
                   </td>
-                  <td className="py-3.5 pr-4 text-right text-white">
+                  <td className="py-3.5 pr-4 text-right whitespace-nowrap text-white">
                     {repo.loc.toLocaleString()}
                   </td>
-                  <td className="py-3.5 text-right">
+                  <td className="py-3.5 text-right whitespace-nowrap">
                     {repo.slug ? (
                       <button
                         type="button"

@@ -1,3 +1,4 @@
+import { isExcludedRepo } from "../src/data/curation";
 import type {
   LiveSnapshot,
   WorkerCatalogBuilder,
@@ -11,13 +12,19 @@ import {
   type PageCardInput,
 } from "./ogCardSvg";
 
-const SITE_ORIGIN = "https://blood.minpeter.com";
+const DEFAULT_SITE_ORIGIN = "https://blood.minpeter.internal";
 
 export function resolveSiteOrigin(url: URL): string {
   if (url.hostname.endsWith(".minpeter.internal")) {
     return `https://${url.hostname}`;
   }
-  return SITE_ORIGIN;
+  if (url.hostname === "localhost" || url.hostname === "127.0.0.1") {
+    return url.origin;
+  }
+  if (url.hostname === "blood.minpeter.com") {
+    return "https://blood.minpeter.com";
+  }
+  return DEFAULT_SITE_ORIGIN;
 }
 
 export interface ResolvedOgMeta {
@@ -49,32 +56,45 @@ function findProject(
 function findProjectWithLive(
   slug: string | null | undefined,
   live?: LiveSnapshot | null,
-): WorkerCatalogProject | null {
+): { project: WorkerCatalogProject; hasStaticPng: boolean } | null {
   const staticMatch = findProject(slug);
-  if (staticMatch) return staticMatch;
+  if (staticMatch) return { project: staticMatch, hasStaticPng: true };
   if (!slug || !live?.newRepos?.length) return null;
   const clean = slug.trim().toLowerCase();
-  const liveNew = live.newRepos.find((r) => r.name.toLowerCase() === clean);
+  const liveNew = live.newRepos.find(
+    (r) =>
+      !isExcludedRepo(r.fullName) &&
+      (r.name.toLowerCase() === clean ||
+        r.name.toLowerCase().replace(/[^a-z0-9._-]+/g, "-") === clean),
+  );
   if (!liveNew) return null;
+  const normalizedSlug = liveNew.name
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, "-");
+  const isOfficial = liveNew.owner.toLowerCase() === "anomalyco";
   return {
-    slug: liveNew.name.toLowerCase(),
-    fullName: liveNew.fullName,
-    name: liveNew.name,
-    tagline:
-      liveNew.description ||
-      `Newly discovered public Blood repository by @${liveNew.owner}.`,
-    category: "DevTools & Awesome",
-    status: "new",
-    stars: liveNew.stars,
-    forks: liveNew.forks,
-    bloodLoc: null,
-    language: "Blood",
-    latestRelease: liveNew.latestRelease || null,
-    pushedAt: liveNew.pushedAt,
-    githubUrl: liveNew.htmlUrl,
-    homepage: liveNew.homepage || null,
-    builders: [{ handle: liveNew.owner, name: liveNew.owner }],
-    stackLayer: "toolchain",
+    hasStaticPng: false,
+    project: {
+      slug: normalizedSlug,
+      fullName: liveNew.fullName,
+      name: liveNew.name,
+      tagline:
+        liveNew.description ||
+        `Newly discovered public Blood repository by @${liveNew.owner}.`,
+      category: isOfficial ? "Official & Core" : "DevTools & Awesome",
+      status: isOfficial ? "official" : "new",
+      official: isOfficial,
+      stars: liveNew.stars,
+      forks: liveNew.forks,
+      bloodLoc: null,
+      language: "Blood",
+      latestRelease: liveNew.latestRelease || null,
+      pushedAt: liveNew.pushedAt,
+      githubUrl: liveNew.htmlUrl,
+      homepage: liveNew.homepage || null,
+      builders: [{ handle: liveNew.owner, name: liveNew.owner }],
+      stackLayer: isOfficial ? "compiler" : "toolchain",
+    },
   };
 }
 
@@ -113,8 +133,9 @@ export function resolveOgMeta(
     ? safeDecodeURIComponent(pathProductMatch[1])
     : queryProductSlug;
 
-  const project = findProjectWithLive(projectSlug, live);
-  if (project) {
+  const projectMatch = findProjectWithLive(projectSlug, live);
+  if (projectMatch) {
+    const { project, hasStaticPng } = projectMatch;
     const liveRepo = live?.repos?.[project.fullName.toLowerCase()];
     const stars = Math.max(project.stars, liveRepo?.stars ?? 0);
     const release = liveRepo?.latestRelease || project.latestRelease;
@@ -127,12 +148,13 @@ export function resolveOgMeta(
       .filter(Boolean)
       .join(" · ");
 
+    const ext = hasStaticPng ? "png" : "svg";
     return {
       title: `${project.name} — BLOOD INDEX`,
       description: cleanSingleLine(
         `${project.tagline}${extras ? ` (${extras})` : ""}`,
       ),
-      image: `${origin}/og/product/${encodeURIComponent(project.slug)}.png`,
+      image: `${origin}/og/product/${encodeURIComponent(project.slug)}.${ext}`,
       url: `${origin}/p/${encodeURIComponent(project.slug)}`,
       type: "article",
     };
@@ -294,18 +316,21 @@ export function rewriteHtmlWithOg(
 export function renderDynamicOgSvgForPath(
   pathname: string,
   live?: LiveSnapshot | null,
+  siteHost?: string,
 ): string | null {
   const productMatch = pathname.match(/^\/og\/product\/([^/]+)\.svg$/i);
   if (productMatch?.[1]) {
     const slug = safeDecodeURIComponent(productMatch[1]);
     if (!slug) return null;
-    const project = findProjectWithLive(slug, live);
-    if (project) {
+    const match = findProjectWithLive(slug, live);
+    if (match) {
+      const { project } = match;
       const liveRepo = live?.repos?.[project.fullName.toLowerCase()];
       return renderProjectOgSvg({
         project,
         liveStars: liveRepo?.stars,
         liveRelease: liveRepo?.latestRelease,
+        siteHost,
       });
     }
     return null;
@@ -320,7 +345,7 @@ export function renderDynamicOgSvgForPath(
     const projectNames = builder.projectSlugs
       .map((s) => findProject(s)?.name || s)
       .filter(Boolean);
-    return renderBuilderOgSvg({ builder, projectNames });
+    return renderBuilderOgSvg({ builder, projectNames, siteHost });
   }
 
   const pageMatch = pathname.match(
@@ -330,6 +355,7 @@ export function renderDynamicOgSvgForPath(
     return renderPageOgSvg({
       page: pageMatch[1].toLowerCase() as PageCardInput["page"],
       catalog: workerCatalog,
+      siteHost,
     });
   }
 

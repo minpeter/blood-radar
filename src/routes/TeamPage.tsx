@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { parseAsBoolean, parseAsString, useQueryState } from "nuqs";
 import { useNavigate } from "@tanstack/react-router";
 import { Search, X } from "lucide-react";
+import { BuilderAvatar } from "../components/BuilderAvatar";
 import type { BloodDataset, BloodProjectItem } from "../data/types";
 import { formatLoc, formatNumber } from "../lib/format";
 import { useProductNav } from "../lib/productNavContext";
@@ -37,6 +38,15 @@ export function TeamPage({ dataset }: TeamPageProps) {
     for (const p of dataset.projects) m.set(p.slug, p);
     return m;
   }, [dataset.projects]);
+
+  const dispatchCountByBuilder = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const d of dataset.dispatches) {
+      const k = d.builderHandle.toLowerCase();
+      m.set(k, (m.get(k) || 0) + 1);
+    }
+    return m;
+  }, [dataset.dispatches]);
 
   const visibleBuilders = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -88,6 +98,10 @@ export function TeamPage({ dataset }: TeamPageProps) {
         searchRef.current?.focus();
         return;
       }
+      if (e.key === "Escape" && typing && searchQuery) {
+        setSearchQuery("");
+        return;
+      }
       if (typing || visibleBuilders.length === 0) return;
 
       if (e.key === "j" || e.key === "ArrowDown") {
@@ -125,7 +139,22 @@ export function TeamPage({ dataset }: TeamPageProps) {
 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [visibleBuilders, activeHandle, isOverlayOpen, navigate]);
+  }, [
+    visibleBuilders,
+    activeHandle,
+    isOverlayOpen,
+    navigate,
+    searchQuery,
+    setSearchQuery,
+  ]);
+
+  const hasFilters = Boolean(searchQuery.trim() || multiOnly || focusedBuilder);
+  const resetFilters = () => {
+    setSearchQuery("");
+    setMultiOnly(false);
+    setFocusedBuilder(null);
+    setActiveHandle(null);
+  };
 
   return (
     <div className="animate-view-enter mx-auto max-w-[1380px] px-5 sm:px-8">
@@ -183,11 +212,11 @@ export function TeamPage({ dataset }: TeamPageProps) {
             )}
           </div>
 
-          <div className="flex items-center gap-5 text-[12px] text-white/66">
+          <div className="flex flex-wrap items-center gap-4 sm:gap-5 text-[12px] text-white/66">
             <button
               type="button"
               onClick={() => setMultiOnly((v) => !v)}
-              className={`cursor-pointer transition-colors ${
+              className={`min-h-[36px] sm:min-h-0 cursor-pointer py-1.5 sm:py-0.5 transition-colors ${
                 multiOnly
                   ? "font-medium text-[#ff5a70]"
                   : "text-white/66 hover:text-white"
@@ -195,6 +224,15 @@ export function TeamPage({ dataset }: TeamPageProps) {
             >
               Multi-project builders
             </button>
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="min-h-[36px] sm:min-h-0 cursor-pointer py-1.5 sm:py-0.5 text-white/66 underline decoration-white/25 underline-offset-4 hover:text-white"
+              >
+                Reset
+              </button>
+            )}
             <span className="font-mono-tech text-[11px] text-white/55">
               {visibleBuilders.length} shown
             </span>
@@ -203,12 +241,31 @@ export function TeamPage({ dataset }: TeamPageProps) {
       </section>
 
       {/* Unboxed 3-column monograph portrait directory */}
+      {visibleBuilders.length === 0 ? (
+        <div className="py-24 text-center">
+          <p className="text-base text-white/75">
+            No Blood builders match that filter.
+          </p>
+          <p className="mt-1 text-xs text-white/62">
+            Try clearing the search query or multi-project filter.
+          </p>
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="mt-4 cursor-pointer border-b border-[#dc1f3a] pb-0.5 text-sm text-white/85 hover:text-white"
+          >
+            Clear filters
+          </button>
+        </div>
+      ) : (
       <section className="grid grid-cols-1 gap-x-10 gap-y-12 py-12 md:grid-cols-2 lg:grid-cols-3">
         {visibleBuilders.map((b, idx) => {
           const isHighlighted =
             activeHandle !== null &&
             activeHandle.toLowerCase() === b.handle.toLowerCase();
           const isAnomaly = b.handle.toLowerCase() === "anomalyco";
+          const builderDispatchCount =
+            dispatchCountByBuilder.get(b.handle.toLowerCase()) || 0;
           return (
             <article
               key={b.handle}
@@ -228,12 +285,14 @@ export function TeamPage({ dataset }: TeamPageProps) {
               <div className="space-y-4">
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex items-center gap-4 min-w-0">
-                    <img
+                    <BuilderAvatar
                       src={b.avatar}
-                      alt={b.name}
+                      name={b.name}
+                      handle={b.handle}
+                      rounded="none"
                       loading={idx < 9 ? "eager" : "lazy"}
                       decoding={idx < 9 ? "sync" : "async"}
-                      className="portrait-mono h-14 w-14 shrink-0 bg-[#141416] object-cover"
+                      className="portrait-mono h-14 w-14 text-base"
                     />
                     <div className="min-w-0">
                       <h2 className="blood-heading truncate text-xl text-white">
@@ -333,6 +392,20 @@ export function TeamPage({ dataset }: TeamPageProps) {
                   >
                     Graph
                   </button>
+                  {builderDispatchCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate({
+                          to: "/feed",
+                          search: { builder: b.handle },
+                        })
+                      }
+                      className="cursor-pointer transition-colors hover:text-white"
+                    >
+                      Releases ({builderDispatchCount})
+                    </button>
+                  )}
                 </div>
 
                 {b.projectSlugs.length > 0 && (
@@ -354,6 +427,7 @@ export function TeamPage({ dataset }: TeamPageProps) {
           );
         })}
       </section>
+      )}
     </div>
   );
 }

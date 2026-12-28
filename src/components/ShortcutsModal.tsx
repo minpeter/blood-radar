@@ -1,5 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
+import { useFocusTrap } from "../lib/useFocusTrap";
 
 interface ShortcutsModalProps {
   open: boolean;
@@ -40,6 +41,7 @@ const GROUPS: Array<{
       { keys: ["cat:"], label: "Filter by category (e.g. cat:ai)" },
       { keys: ["target:"], label: "Filter by target (e.g. target:wasm)" },
       { keys: ["is:"], label: "is:official or is:live" },
+      { keys: ["has:"], label: "has:demo (repos with live site)" },
       { keys: ["?"], label: "Toggle this shortcuts guide" },
     ],
   },
@@ -50,6 +52,18 @@ export function ShortcutsModal({
   isTopMost = true,
   onClose,
 }: ShortcutsModalProps) {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useFocusTrap(dialogRef, open && isTopMost);
+
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [open]);
+
   useEffect(() => {
     if (!open || !isTopMost) return;
     const onKey = (e: KeyboardEvent) => {
@@ -66,17 +80,19 @@ export function ShortcutsModal({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 px-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 px-4 py-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label="Keyboard shortcuts"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl border border-white/[0.16] bg-[#070709] shadow-2xl"
+        className="flex max-h-[85dvh] w-full max-w-2xl flex-col overflow-hidden border border-white/[0.16] bg-[#070709] shadow-2xl"
       >
-        <div className="flex items-center justify-between border-b border-white/[0.1] px-6 py-4">
+        <div className="flex shrink-0 items-center justify-between border-b border-white/[0.1] px-5 py-3.5 sm:px-6 sm:py-4">
           <div>
             <div className="blood-eyebrow text-[10px] text-[#dc1f3a]">
               Keyboard Navigation
@@ -89,13 +105,13 @@ export function ShortcutsModal({
             type="button"
             onClick={onClose}
             aria-label="Close shortcuts"
-            className="flex h-8 w-8 cursor-pointer items-center justify-center text-white/66 transition-colors hover:bg-white/[0.06] hover:text-white"
+            className="flex h-10 w-10 sm:h-8 sm:w-8 cursor-pointer items-center justify-center text-white/66 transition-colors hover:bg-white/[0.06] hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="grid grid-cols-1 gap-8 p-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-7 overflow-y-auto p-5 sm:grid-cols-2 sm:gap-8 sm:p-6 lg:grid-cols-3">
           {GROUPS.map((group) => (
             <div key={group.title} className="space-y-3">
               <div className="blood-eyebrow text-[10px] text-white/62">
@@ -125,7 +141,7 @@ export function ShortcutsModal({
           ))}
         </div>
 
-        <div className="flex items-center justify-between border-t border-white/[0.08] px-6 py-3 font-mono-tech text-[10px] text-white/58">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] px-5 py-3 sm:px-6 font-mono-tech text-[10px] text-white/58">
           <span>Disabled while typing inside inputs</span>
           <span>Press ? or ESC to close</span>
         </div>

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp } from "lucide-react";
+import { ArrowUp, X } from "lucide-react";
 import {
   createRootRoute,
   createRoute,
   createRouter,
+  Link,
   Outlet,
   useNavigate,
   useRouter,
@@ -41,6 +42,66 @@ function isTypingTarget(el: Element | null): boolean {
   if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
   if ((el as HTMLElement).isContentEditable) return true;
   return false;
+}
+
+function NotFoundView() {
+  return (
+    <div className="animate-view-enter mx-auto flex min-h-[60vh] max-w-[1380px] flex-col items-start justify-center px-5 py-20 sm:px-8">
+      <div className="blood-eyebrow mb-3 text-[#ff5a70]">404 · Not Found</div>
+      <h1 className="blood-display text-4xl text-white sm:text-6xl">
+        Route not found.
+      </h1>
+      <p className="mt-4 max-w-md text-sm leading-relaxed text-white/66">
+        That path does not exist in the Blood Index. Return to the curated
+        ledger or explore the builder constellation graph.
+      </p>
+      <div className="mt-8 flex flex-wrap items-center gap-4 text-xs">
+        <Link
+          to="/"
+          className="border border-[#dc1f3a] bg-[#dc1f3a] px-4 py-2.5 font-medium text-white transition-colors hover:bg-[#c51a33]"
+        >
+          Back to Index
+        </Link>
+        <Link
+          to="/graph"
+          className="border border-white/[0.16] px-4 py-2.5 text-white/75 transition-colors hover:border-white/40 hover:text-white"
+        >
+          Open Constellation Graph
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+function RouteErrorView({ error }: { error: unknown }) {
+  const message =
+    error instanceof Error ? error.message : "An unexpected error occurred.";
+  return (
+    <div className="animate-view-enter mx-auto flex min-h-[60vh] max-w-[1380px] flex-col items-start justify-center px-5 py-20 sm:px-8">
+      <div className="blood-eyebrow mb-3 text-[#ff5a70]">Runtime Error</div>
+      <h1 className="blood-display text-4xl text-white sm:text-5xl">
+        Something went wrong.
+      </h1>
+      <p className="mt-4 max-w-lg font-mono-tech text-xs leading-relaxed text-white/66">
+        {message}
+      </p>
+      <div className="mt-8 flex flex-wrap items-center gap-4 text-xs">
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="cursor-pointer border border-[#dc1f3a] bg-[#dc1f3a] px-4 py-2.5 font-medium text-white transition-colors hover:bg-[#c51a33]"
+        >
+          Reload page
+        </button>
+        <Link
+          to="/"
+          className="border border-white/[0.16] px-4 py-2.5 text-white/75 transition-colors hover:border-white/40 hover:text-white"
+        >
+          Back to Index
+        </Link>
+      </div>
+    </div>
+  );
 }
 
 function RootShell() {
@@ -170,6 +231,9 @@ function RootShell() {
     );
   }, [dataset.projects, effectiveSlug]);
 
+  const missingProjectSlug =
+    effectiveSlug && !selectedProject ? effectiveSlug : null;
+
   const [showTop, setShowTop] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -213,7 +277,7 @@ function RootShell() {
         return;
       }
 
-      if (shortcutsOpen) return;
+      if (shortcutsOpen || selectedProject) return;
 
       if (gChordTimerRef.current !== null) {
         const k = e.key.toLowerCase();
@@ -260,7 +324,7 @@ function RootShell() {
       window.removeEventListener("keydown", onKey);
       clearChord();
     };
-  }, [commandOpen, shortcutsOpen, selectedProject, navigate, closeProduct]);
+  }, [commandOpen, shortcutsOpen, selectedProject, navigate]);
 
   const isOverlayOpen = Boolean(selectedProject || commandOpen || shortcutsOpen);
   const productNavValue = useMemo(
@@ -284,6 +348,33 @@ function RootShell() {
           onOpenCommand={() => setCommandOpen(true)}
           onOpenShortcuts={() => setShortcutsOpen(true)}
         />
+
+        {missingProjectSlug && (
+          <div
+            role="status"
+            className="border-b border-[#dc1f3a]/40 bg-[#dc1f3a]/[0.08]"
+          >
+            <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-4 px-5 py-2.5 text-xs sm:px-8">
+              <span className="font-mono-tech text-white/85">
+                Project{" "}
+                <strong className="text-[#ff5a70]">
+                  /p/{missingProjectSlug}
+                </strong>{" "}
+                was not found in the indexed Blood catalog.
+              </span>
+              <button
+                type="button"
+                onClick={closeProduct}
+                aria-label="Dismiss missing project notice"
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-white/70 transition-colors hover:text-white"
+              >
+                <span>Dismiss</span>
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
+
         <main className="flex-1">
           <Outlet />
         </main>
@@ -307,13 +398,13 @@ function RootShell() {
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
           aria-label="Back to top"
-          className={`fixed right-5 bottom-5 z-30 flex h-9 w-9 cursor-pointer items-center justify-center border border-white/[0.16] bg-black/85 text-white/65 backdrop-blur-md transition-all duration-200 hover:border-[#dc1f3a]/70 hover:text-white sm:right-7 sm:bottom-7 ${
+          className={`fixed right-5 bottom-5 z-30 flex h-11 w-11 sm:h-9 sm:w-9 cursor-pointer items-center justify-center border border-white/[0.16] bg-black/85 text-white/65 backdrop-blur-md transition-all duration-200 hover:border-[#dc1f3a]/70 hover:text-white sm:right-7 sm:bottom-7 ${
             showTop && !selectedProject && !commandOpen && !shortcutsOpen
               ? "translate-y-0 opacity-100"
               : "pointer-events-none translate-y-2 opacity-0"
           }`}
         >
-          <ArrowUp className="h-3.5 w-3.5" />
+          <ArrowUp className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
         </button>
 
         <ProjectDrawer
@@ -395,6 +486,8 @@ function GraphRouteComponent() {
 
 const rootRoute = createRootRoute({
   component: RootLayout,
+  notFoundComponent: NotFoundView,
+  errorComponent: RouteErrorView,
 });
 
 const indexRoute = createRoute({
@@ -453,6 +546,8 @@ export const router = createRouter({
   routeTree,
   defaultPreload: "intent",
   scrollRestoration: true,
+  defaultNotFoundComponent: NotFoundView,
+  defaultErrorComponent: RouteErrorView,
 });
 
 declare module "@tanstack/react-router" {

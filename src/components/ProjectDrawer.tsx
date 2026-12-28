@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Check, ChevronLeft, ChevronRight, Copy, ExternalLink, X } from "lucide-react";
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  ExternalLink,
+  X,
+} from "lucide-react";
 import type {
   BloodProjectItem,
   BuilderProfile,
@@ -13,6 +20,10 @@ import {
   formatShortDate,
   formatStatusLabel,
 } from "../lib/format";
+import { useFocusTrap } from "../lib/useFocusTrap";
+import { BuilderAvatar } from "./BuilderAvatar";
+import { InlineCodeText } from "./InlineCodeText";
+import { SmoothImage } from "./SmoothImage";
 
 interface ProjectDrawerProps {
   project: BloodProjectItem | null;
@@ -22,6 +33,31 @@ interface ProjectDrawerProps {
   isTopMost?: boolean;
   onSelectSlug: (slug: string) => void;
   onClose: () => void;
+}
+
+async function copyTextSafe(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fallback below
+  }
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
+  }
 }
 
 export function ProjectDrawer({
@@ -34,15 +70,20 @@ export function ProjectDrawer({
   onClose,
 }: ProjectDrawerProps) {
   const navigate = useNavigate();
+  const drawerRef = useRef<HTMLElement | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
   const [renderedProject, setRenderedProject] =
     useState<BloodProjectItem | null>(project);
   const [visible, setVisible] = useState(false);
   const [copied, setCopied] = useState(false);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
 
+  useFocusTrap(drawerRef, Boolean(project && isTopMost));
+
   useEffect(() => {
     if (project) {
       setRenderedProject(project);
+      setCopied(false);
       const raf = requestAnimationFrame(() => setVisible(true));
       return () => cancelAnimationFrame(raf);
     }
@@ -50,6 +91,12 @@ export function ProjectDrawer({
     const timer = window.setTimeout(() => setRenderedProject(null), 240);
     return () => window.clearTimeout(timer);
   }, [project]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (!project) return;
@@ -96,11 +143,25 @@ export function ProjectDrawer({
     .filter((d) => d.projectSlug === renderedProject.slug)
     .slice(0, 6);
 
-  const handleCopyLink = () => {
-    const shareUrl = `${window.location.origin}/p/${encodeURIComponent(renderedProject.slug)}`;
-    navigator.clipboard.writeText(shareUrl).catch(() => {});
+  const isLiveNew = Boolean(renderedProject.live?.isNewlyDiscovered);
+  const encodedSlug = encodeURIComponent(renderedProject.slug);
+  const platePrimarySrc = isLiveNew
+    ? `/og/product/${encodedSlug}.svg`
+    : `/og/product/${encodedSlug}.png`;
+  const plateFallbackSrc = isLiveNew
+    ? "/og/page/index.png"
+    : `/og/product/${encodedSlug}.svg`;
+
+  const handleCopyLink = async () => {
+    const shareUrl = `${window.location.origin}/p/${encodedSlug}`;
+    const ok = await copyTextSafe(shareUrl);
+    if (!ok) return;
     setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
+    if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopied(false);
+      copyTimerRef.current = null;
+    }, 1800);
   };
 
   return (
@@ -113,6 +174,8 @@ export function ProjectDrawer({
       onClick={onClose}
     >
       <aside
+        ref={drawerRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={renderedProject.name}
@@ -138,8 +201,8 @@ export function ProjectDrawer({
         }`}
       >
         {/* Sticky top bar */}
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-white/[0.08] bg-[#060607]/95 px-5 py-3.5 backdrop-blur-md sm:px-6">
-          <div className="flex min-w-0 items-center gap-2.5 text-xs text-white/66">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-white/[0.08] bg-[#060607]/95 px-4 py-2.5 backdrop-blur-md sm:px-6 sm:py-3.5">
+          <div className="flex min-w-0 items-center gap-2 text-xs text-white/66">
             <span
               className={`blood-eyebrow truncate ${
                 renderedProject.official ? "text-[#dc1f3a]" : "text-white/75"
@@ -154,15 +217,15 @@ export function ProjectDrawer({
             </span>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2.5">
             {allProjects.length > 1 && prevProject && nextProject && (
-              <div className="flex items-center gap-0.5 border-r border-white/[0.1] pr-2 sm:pr-3">
+              <div className="flex items-center gap-0.5 border-r border-white/[0.1] pr-1.5 sm:pr-3">
                 <button
                   type="button"
                   onClick={() => onSelectSlug(prevProject.slug)}
                   aria-label={`Previous: ${prevProject.name}`}
                   title={`Previous (${prevProject.name}) · ←`}
-                  className="flex h-7 w-7 cursor-pointer items-center justify-center text-white/66 transition-colors hover:bg-white/[0.06] hover:text-white"
+                  className="flex h-10 w-10 sm:h-8 sm:w-8 cursor-pointer items-center justify-center text-white/66 transition-colors hover:bg-white/[0.06] hover:text-white"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -177,7 +240,7 @@ export function ProjectDrawer({
                   onClick={() => onSelectSlug(nextProject.slug)}
                   aria-label={`Next: ${nextProject.name}`}
                   title={`Next (${nextProject.name}) · →`}
-                  className="flex h-7 w-7 cursor-pointer items-center justify-center text-white/66 transition-colors hover:bg-white/[0.06] hover:text-white"
+                  className="flex h-10 w-10 sm:h-8 sm:w-8 cursor-pointer items-center justify-center text-white/66 transition-colors hover:bg-white/[0.06] hover:text-white"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
@@ -186,8 +249,9 @@ export function ProjectDrawer({
 
             <button
               type="button"
-              onClick={handleCopyLink}
-              className="inline-flex cursor-pointer items-center gap-1.5 px-1.5 py-1 text-xs text-white/66 transition-colors hover:text-white"
+              onClick={() => void handleCopyLink()}
+              aria-label={copied ? "Link copied" : "Copy project permalink"}
+              className="inline-flex min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 cursor-pointer items-center justify-center gap-1.5 px-2 py-1 text-xs text-white/66 transition-colors hover:text-white"
             >
               {copied ? (
                 <Check className="h-3.5 w-3.5 text-[#dc1f3a]" />
@@ -203,7 +267,7 @@ export function ProjectDrawer({
               type="button"
               onClick={onClose}
               aria-label="Close project dossier"
-              className="flex h-8 w-8 cursor-pointer items-center justify-center text-white/66 transition-colors hover:bg-white/[0.06] hover:text-white"
+              className="flex h-10 w-10 sm:h-8 sm:w-8 cursor-pointer items-center justify-center text-white/66 transition-colors hover:bg-white/[0.06] hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
@@ -213,7 +277,7 @@ export function ProjectDrawer({
         <div className="space-y-8 p-5 pb-12 sm:p-8">
           {/* Title & Tagline */}
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono-tech text-xs text-white/58">
                 {renderedProject.fullName}
               </span>
@@ -226,6 +290,17 @@ export function ProjectDrawer({
               >
                 {formatStatusLabel(renderedProject.status)}
               </span>
+              {renderedProject.live?.hasNewRelease && (
+                <span className="font-mono-tech border border-[#dc1f3a]/55 bg-[#dc1f3a]/12 px-1.5 py-0.5 text-[10px] uppercase tracking-[0.1em] text-[#ff5a70]">
+                  New release
+                </span>
+              )}
+              {renderedProject.live?.recentlyPushed && (
+                <span className="inline-flex items-center gap-1 font-mono-tech text-[10px] text-white/68">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#dc1f3a]" />
+                  active
+                </span>
+              )}
             </div>
             <h2 className="blood-display text-3xl sm:text-4xl text-white">
               {renderedProject.name}
@@ -302,24 +377,24 @@ export function ProjectDrawer({
               </a>
             )}
             <a
-              href={`/og/product/${encodeURIComponent(renderedProject.slug)}.png`}
+              href={platePrimarySrc}
               target="_blank"
               rel="noopener noreferrer"
               className="border-b border-white/20 pb-0.5 text-white/62 transition-colors hover:border-white hover:text-white"
             >
-              OG card PNG
+              {isLiveNew ? "OG card SVG" : "OG card PNG"}
             </a>
           </div>
 
           {/* Pre-rendered Dark-Deep Shareable Plate */}
-          <div className="overflow-hidden border border-white/[0.1] bg-black">
-            <img
-              src={`/og/product/${encodeURIComponent(renderedProject.slug)}.png`}
+          <div className="overflow-hidden border border-white/[0.1] bg-black aspect-[1200/630]">
+            <SmoothImage
+              src={platePrimarySrc}
+              fallbackSrc={plateFallbackSrc}
               alt={`${renderedProject.name} telemetry card`}
-              className="aspect-[1200/630] w-full object-cover"
-              onError={(e) => {
-                (e.currentTarget as HTMLImageElement).src = "/og/page/index.png";
-              }}
+              className="object-cover"
+              loading="eager"
+              keepPrevious
             />
           </div>
 
@@ -354,7 +429,7 @@ export function ProjectDrawer({
                 {renderedProject.highlights.map((h) => (
                   <li key={h} className="flex items-start gap-3">
                     <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#dc1f3a]" />
-                    <span>{h}</span>
+                    <InlineCodeText text={h} />
                   </li>
                 ))}
               </ul>
@@ -375,24 +450,17 @@ export function ProjectDrawer({
                       onClick={() => {
                         navigate({
                           to: "/",
-                          search: (prev: Record<string, unknown>) => ({
-                            ...prev,
-                            builder: b.handle,
-                            item: undefined,
-                            product: undefined,
-                          }),
+                          search: { builder: b.handle },
                         });
                       }}
                       className="group flex w-full cursor-pointer items-center justify-between gap-3 py-3 text-left transition-colors hover:text-white"
                     >
                       <div className="flex min-w-0 items-center gap-3">
-                        <img
-                          src={
-                            prof?.avatar ||
-                            `https://github.com/${b.handle}.png?size=96`
-                          }
-                          alt={b.name}
-                          className="portrait-mono h-8 w-8 shrink-0 rounded-full bg-white/10 object-cover"
+                        <BuilderAvatar
+                          src={prof?.avatar}
+                          name={b.name}
+                          handle={b.handle}
+                          className="portrait-mono h-8 w-8"
                         />
                         <div className="min-w-0">
                           <div className="truncate text-sm text-white/90 group-hover:text-white">
@@ -430,12 +498,14 @@ export function ProjectDrawer({
                     rel="noopener noreferrer"
                     className="block py-3.5 transition-colors hover:text-white"
                   >
-                    <div className="mb-1 flex items-center justify-between font-mono-tech text-[11px] text-white/62">
-                      <span>
+                    <div className="mb-1 flex items-center justify-between gap-2 font-mono-tech text-[11px] text-white/62">
+                      <span className="truncate">
                         @{d.builderHandle}
                         {d.tag ? ` · ${d.tag}` : ""}
                       </span>
-                      <span>{d.date}</span>
+                      <span className="shrink-0 whitespace-nowrap">
+                        {d.date}
+                      </span>
                     </div>
                     <p className="text-sm leading-relaxed text-white/72">
                       {d.summary}

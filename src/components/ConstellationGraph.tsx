@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Maximize2, Minus, Plus, RotateCcw } from "lucide-react";
+import { Info, Maximize2, Minus, Plus, RotateCcw, X } from "lucide-react";
 import type {
   ConstellationGraphData,
   GraphLayoutMode,
@@ -30,6 +30,19 @@ interface RenderNodePos {
   ty: number;
 }
 
+const ORBIT_LABEL_RADIUS = 695;
+
+function getBuilderInitials(node: GraphNode): string {
+  const source = (node.builder?.name || node.builder?.handle || node.label)
+    .replace(/^@/, "")
+    .trim();
+  const words = source.split(/[\s._-]+/).filter(Boolean);
+  if (words.length >= 2) {
+    return `${words[0][0]}${words[1][0]}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase() || "BL";
+}
+
 export function ConstellationGraph({
   graph,
   layoutMode,
@@ -44,12 +57,19 @@ export function ConstellationGraph({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [mobileLegendOpen, setMobileLegendOpen] = useState(false);
   const [size, setSize] = useState<{ w: number; h: number }>({ w: 960, h: 620 });
 
   const cameraRef = useRef<Camera>({ x: 0, y: 0, scale: 0.65 });
   const targetCameraRef = useRef<Camera>({ x: 0, y: 0, scale: 0.65 });
   const positionsRef = useRef<Map<string, RenderNodePos>>(new Map());
   const avatarImagesRef = useRef<Map<string, HTMLImageElement>>(new Map());
+  const brokenAvatarsRef = useRef<Set<string>>(new Set());
+  const scheduleDrawRef = useRef<() => void>(() => {});
+
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(
+    new Map(),
+  );
   const dragRef = useRef<{
     mode: "pan" | "node" | null;
     nodeId?: string;
@@ -66,7 +86,12 @@ export function ConstellationGraph({
     camStartY: 0,
     moved: false,
   });
-  const pinchRef = useRef<{ dist: number; scale: number } | null>(null);
+  const pinchRef = useRef<{
+    startDist: number;
+    startScale: number;
+    anchorWorldX: number;
+    anchorWorldY: number;
+  } | null>(null);
   const lastClickRef = useRef<{ id: string; at: number } | null>(null);
 
   useEffect(() => {
@@ -82,6 +107,7 @@ export function ConstellationGraph({
         posMap.set(node.id, { x: tx, y: ty, tx, ty });
       }
     }
+    scheduleDrawRef.current();
   }, [graph, layoutMode]);
 
   useEffect(() => {
@@ -90,6 +116,13 @@ export function ConstellationGraph({
       if (avatarImagesRef.current.has(node.id)) continue;
       const img = new Image();
       img.decoding = "async";
+      img.onload = () => {
+        scheduleDrawRef.current();
+      };
+      img.onerror = () => {
+        brokenAvatarsRef.current.add(node.id);
+        scheduleDrawRef.current();
+      };
       img.src = node.builder.avatar;
       avatarImagesRef.current.set(node.id, img);
     }
@@ -129,6 +162,22 @@ export function ConstellationGraph({
       if (y > maxY) maxY = y;
     }
 
+    if (layoutMode === "orbit") {
+      const visibleLayerIds = new Set<string>();
+      for (const n of list) {
+        if (n.stackLayerId) visibleLayerIds.add(n.stackLayerId);
+      }
+      for (const ring of graph.stackRings) {
+        if (visibleLayerIds.size > 0 && !visibleLayerIds.has(ring.id)) continue;
+        const lx = Math.cos(ring.midAngle) * (ORBIT_LABEL_RADIUS + 40);
+        const ly = Math.sin(ring.midAngle) * (ORBIT_LABEL_RADIUS + 20);
+        if (lx < minX) minX = lx;
+        if (lx > maxX) maxX = lx;
+        if (ly < minY) minY = ly;
+        if (ly > maxY) maxY = ly;
+      }
+    }
+
     const spanX = Math.max(260, maxX - minX + 200);
     const spanY = Math.max(260, maxY - minY + 200);
     const pad = size.w < 640 ? 0.86 : 0.9;
@@ -142,20 +191,18 @@ export function ConstellationGraph({
       y: (minY + maxY) / 2,
       scale,
     };
-  }, [graph.nodes, visibleNodeIds, layoutMode, size.w, size.h]);
+    scheduleDrawRef.current();
+  }, [graph.nodes, graph.stackRings, visibleNodeIds, layoutMode, size.w, size.h]);
 
   useEffect(() => {
     fitToView();
   }, [fitToView]);
 
   const screenToWorld = useCallback(
-    (sx: number, sy: number) => {
-      const cam = cameraRef.current;
-      return {
-        x: (sx - size.w / 2) / cam.scale + cam.x,
-        y: (sy - size.h / 2) / cam.scale + cam.y,
-      };
-    },
+    (sx: number, sy: number, cam: Camera = cameraRef.current) => ({
+      x: (sx - size.w / 2) / cam.scale + cam.x,
+      y: (sy - size.h / 2) / cam.scale + cam.y,
+    }),
     [size.w, size.h],
   );
 
@@ -163,7 +210,7 @@ export function ConstellationGraph({
     (sx: number, sy: number): GraphNode | null => {
       const { x, y } = screenToWorld(sx, sy);
       const cam = cameraRef.current;
-      const hitPad = Math.max(6, 10 / cam.scale);
+      const hitPad = Math.max(6, 12 / cam.scale);
       let best: GraphNode | null = null;
       let bestDist = Infinity;
 
@@ -206,17 +253,45 @@ export function ConstellationGraph({
     canvas.height = Math.round(size.h * dpr);
 
     let rafId = 0;
+    let disposed = false;
 
-    const draw = () => {
+    const drawFrame = () => {
+      rafId = 0;
+      if (disposed) return;
+
       const cam = cameraRef.current;
       const tCam = targetCameraRef.current;
-      cam.x += (tCam.x - cam.x) * 0.16;
-      cam.y += (tCam.y - cam.y) * 0.16;
-      cam.scale += (tCam.scale - cam.scale) * 0.16;
+      let needsMore = false;
+
+      const camDx = tCam.x - cam.x;
+      const camDy = tCam.y - cam.y;
+      const camDs = tCam.scale - cam.scale;
+      if (
+        Math.abs(camDx) < 0.05 &&
+        Math.abs(camDy) < 0.05 &&
+        Math.abs(camDs) < 0.0005
+      ) {
+        cam.x = tCam.x;
+        cam.y = tCam.y;
+        cam.scale = tCam.scale;
+      } else {
+        cam.x += camDx * 0.18;
+        cam.y += camDy * 0.18;
+        cam.scale += camDs * 0.18;
+        needsMore = true;
+      }
 
       for (const pos of positionsRef.current.values()) {
-        pos.x += (pos.tx - pos.x) * 0.16;
-        pos.y += (pos.ty - pos.y) * 0.16;
+        const dx = pos.tx - pos.x;
+        const dy = pos.ty - pos.y;
+        if (Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05) {
+          pos.x = pos.tx;
+          pos.y = pos.ty;
+        } else {
+          pos.x += dx * 0.18;
+          pos.y += dy * 0.18;
+          needsMore = true;
+        }
       }
 
       ctx.save();
@@ -254,25 +329,37 @@ export function ConstellationGraph({
         ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
         ctx.lineWidth = 1 / cam.scale;
         ctx.setLineDash([4 / cam.scale, 6 / cam.scale]);
-        for (const r of [240, 505]) {
+        for (const r of [240, 505, 570]) {
           ctx.beginPath();
           ctx.arc(0, 0, r, 0, Math.PI * 2);
           ctx.stroke();
         }
         ctx.setLineDash([]);
 
-        ctx.font = `500 ${10.5 / Math.max(0.55, Math.min(1.1, cam.scale))}px "IBM Plex Mono", monospace`;
+        const labelFontSize =
+          10.5 / Math.max(0.52, Math.min(1.1, cam.scale));
+        ctx.font = `500 ${labelFontSize}px "IBM Plex Mono", monospace`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
+        const padX = 7 / Math.max(0.52, Math.min(1.1, cam.scale));
+        const padY = 4 / Math.max(0.52, Math.min(1.1, cam.scale));
+
         for (const ring of graph.stackRings) {
-          const lx = Math.cos(ring.midAngle) * 625;
-          const ly = Math.sin(ring.midAngle) * 625;
-          ctx.fillStyle = "rgba(255, 255, 255, 0.38)";
-          ctx.fillText(
-            `${ring.index} · ${ring.name.split("&")[0].trim().toUpperCase()}`,
-            lx,
-            ly,
-          );
+          const lx = Math.cos(ring.midAngle) * ORBIT_LABEL_RADIUS;
+          const ly = Math.sin(ring.midAngle) * ORBIT_LABEL_RADIUS;
+          const label = `${ring.index} · ${ring.name.split(/[&,]/)[0].trim().toUpperCase()}`;
+          const m = ctx.measureText(label);
+          const bw = m.width + padX * 2;
+          const bh = labelFontSize + padY * 2;
+
+          ctx.fillStyle = "rgba(0, 0, 0, 0.86)";
+          ctx.fillRect(lx - bw / 2, ly - bh / 2, bw, bh);
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+          ctx.lineWidth = 0.8 / cam.scale;
+          ctx.strokeRect(lx - bw / 2, ly - bh / 2, bw, bh);
+
+          ctx.fillStyle = "rgba(255, 255, 255, 0.62)";
+          ctx.fillText(label, lx, ly);
         }
         ctx.restore();
       } else {
@@ -427,6 +514,7 @@ export function ConstellationGraph({
           const isAnomalyHub = node.id === "b:anomalyco";
           const r = node.radius * (isFocused ? 1.12 : 1);
           const img = avatarImagesRef.current.get(node.id);
+          const isBroken = brokenAvatarsRef.current.has(node.id);
 
           if (isFocused || isSelected || isAnomalyHub) {
             ctx.beginPath();
@@ -447,12 +535,20 @@ export function ConstellationGraph({
           ctx.fillStyle = isAnomalyHub ? "#18080c" : "#141418";
           ctx.fillRect(pos.x - r, pos.y - r, r * 2, r * 2);
 
-          if (img && img.complete && img.naturalWidth > 0) {
+          if (!isBroken && img && img.complete && img.naturalWidth > 0) {
             if (!isFocused && !isSelected && !isAnomalyHub) {
               ctx.filter = "grayscale(100%) contrast(1.06)";
             }
             ctx.drawImage(img, pos.x - r, pos.y - r, r * 2, r * 2);
             ctx.filter = "none";
+          } else {
+            ctx.font = `600 ${Math.max(8, r * 0.78)}px "IBM Plex Mono", monospace`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillStyle = isAnomalyHub
+              ? "#ff7083"
+              : "rgba(255, 255, 255, 0.82)";
+            ctx.fillText(getBuilderInitials(node), pos.x, pos.y + 0.5);
           }
           ctx.restore();
 
@@ -524,11 +620,30 @@ export function ConstellationGraph({
       }
 
       ctx.restore();
-      rafId = requestAnimationFrame(draw);
+
+      if (needsMore && !disposed) {
+        rafId = requestAnimationFrame(drawFrame);
+      }
     };
 
-    rafId = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(rafId);
+    const scheduleDraw = () => {
+      if (disposed || rafId !== 0) return;
+      rafId = requestAnimationFrame(drawFrame);
+    };
+
+    scheduleDrawRef.current = scheduleDraw;
+    scheduleDraw();
+
+    if (typeof document !== "undefined" && document.fonts?.ready) {
+      void document.fonts.ready.then(() => {
+        if (!disposed) scheduleDraw();
+      });
+    }
+
+    return () => {
+      disposed = true;
+      if (rafId !== 0) cancelAnimationFrame(rafId);
+    };
   }, [
     graph,
     layoutMode,
@@ -561,19 +676,51 @@ export function ConstellationGraph({
         x: before.x - (sx - size.w / 2) / nextScale,
         y: before.y - (sy - size.h / 2) / nextScale,
       };
+      scheduleDrawRef.current();
     },
     [screenToWorld, size.w, size.h],
   );
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLCanvasElement>) => {
-      if (e.button !== 0) return;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
       const rect = e.currentTarget.getBoundingClientRect();
       const sx = e.clientX - rect.left;
       const sy = e.clientY - rect.top;
-      const hit = hitTest(sx, sy);
 
-      e.currentTarget.setPointerCapture(e.pointerId);
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore if capture is unsupported on synthetic pointer events
+      }
+
+      activePointersRef.current.set(e.pointerId, { x: sx, y: sy });
+
+      if (activePointersRef.current.size >= 2) {
+        // Cancel single-finger drag/pan and begin midpoint-anchored pinch zoom
+        dragRef.current.mode = null;
+        dragRef.current.nodeId = undefined;
+        dragRef.current.moved = true;
+
+        const pts = Array.from(activePointersRef.current.values());
+        const a = pts[0]!;
+        const b = pts[1]!;
+        const startDist = Math.max(10, Math.hypot(b.x - a.x, b.y - a.y));
+        const mx = (a.x + b.x) / 2;
+        const my = (a.y + b.y) / 2;
+        const anchor = screenToWorld(mx, my, targetCameraRef.current);
+
+        pinchRef.current = {
+          startDist,
+          startScale: targetCameraRef.current.scale,
+          anchorWorldX: anchor.x,
+          anchorWorldY: anchor.y,
+        };
+        scheduleDrawRef.current();
+        return;
+      }
+
+      const hit = hitTest(sx, sy);
       if (hit) {
         dragRef.current = {
           mode: "node",
@@ -594,8 +741,9 @@ export function ConstellationGraph({
           moved: false,
         };
       }
+      scheduleDrawRef.current();
     },
-    [hitTest],
+    [hitTest, screenToWorld],
   );
 
   const handlePointerMove = useCallback(
@@ -603,6 +751,32 @@ export function ConstellationGraph({
       const rect = e.currentTarget.getBoundingClientRect();
       const sx = e.clientX - rect.left;
       const sy = e.clientY - rect.top;
+
+      if (activePointersRef.current.has(e.pointerId)) {
+        activePointersRef.current.set(e.pointerId, { x: sx, y: sy });
+      }
+
+      if (activePointersRef.current.size >= 2 && pinchRef.current) {
+        const pts = Array.from(activePointersRef.current.values());
+        const a = pts[0]!;
+        const b = pts[1]!;
+        const dist = Math.hypot(b.x - a.x, b.y - a.y);
+        const mx = (a.x + b.x) / 2;
+        const my = (a.y + b.y) / 2;
+        const ratio = dist / Math.max(10, pinchRef.current.startDist);
+        const nextScale = Math.min(
+          3.2,
+          Math.max(0.22, pinchRef.current.startScale * ratio),
+        );
+        targetCameraRef.current = {
+          scale: nextScale,
+          x: pinchRef.current.anchorWorldX - (mx - size.w / 2) / nextScale,
+          y: pinchRef.current.anchorWorldY - (my - size.h / 2) / nextScale,
+        };
+        scheduleDrawRef.current();
+        return;
+      }
+
       const drag = dragRef.current;
 
       if (drag.mode === "pan") {
@@ -615,6 +789,7 @@ export function ConstellationGraph({
           x: drag.camStartX - dx / cam.scale,
           y: drag.camStartY - dy / cam.scale,
         };
+        scheduleDrawRef.current();
         return;
       }
 
@@ -629,24 +804,53 @@ export function ConstellationGraph({
             pos.tx = world.x;
             pos.ty = world.y;
           }
+          scheduleDrawRef.current();
         }
         return;
       }
 
-      const hit = hitTest(sx, sy);
-      setHoveredId(hit ? hit.id : null);
+      if (e.pointerType !== "touch") {
+        const hit = hitTest(sx, sy);
+        const nextId = hit ? hit.id : null;
+        setHoveredId((prev) => (prev === nextId ? prev : nextId));
+      }
     },
-    [hitTest, screenToWorld],
+    [hitTest, screenToWorld, size.w, size.h],
   );
 
-  const handlePointerUp = useCallback(
+  const handlePointerEnd = useCallback(
     (e: React.PointerEvent<HTMLCanvasElement>) => {
       const drag = dragRef.current;
       const rect = e.currentTarget.getBoundingClientRect();
       const sx = e.clientX - rect.left;
       const sy = e.clientY - rect.top;
 
-      if (!drag.moved) {
+      activePointersRef.current.delete(e.pointerId);
+      try {
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }
+      } catch {
+        // Ignore if not captured
+      }
+
+      if (pinchRef.current) {
+        if (activePointersRef.current.size < 2) {
+          pinchRef.current = null;
+        }
+        // Prevent 2->1 finger lift from causing a stray click or jump
+        dragRef.current.mode = null;
+        dragRef.current.nodeId = undefined;
+        dragRef.current.moved = true;
+        scheduleDrawRef.current();
+        return;
+      }
+
+      if (
+        e.type === "pointerup" &&
+        !drag.moved &&
+        activePointersRef.current.size === 0
+      ) {
         const hit = hitTest(sx, sy);
         if (hit) {
           const now = Date.now();
@@ -669,41 +873,10 @@ export function ConstellationGraph({
 
       dragRef.current.mode = null;
       dragRef.current.nodeId = undefined;
+      scheduleDrawRef.current();
     },
     [hitTest, onOpenProject, onSelectNode, selectedNodeId],
   );
-
-  const handleTouchStart = useCallback(
-    (e: React.TouchEvent<HTMLCanvasElement>) => {
-      if (e.touches.length === 2) {
-        const [a, b] = [e.touches[0], e.touches[1]];
-        pinchRef.current = {
-          dist: Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY),
-          scale: targetCameraRef.current.scale,
-        };
-      }
-    },
-    [],
-  );
-
-  const handleTouchMove = useCallback(
-    (e: React.TouchEvent<HTMLCanvasElement>) => {
-      if (e.touches.length === 2 && pinchRef.current) {
-        const [a, b] = [e.touches[0], e.touches[1]];
-        const dist = Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY);
-        const ratio = dist / Math.max(10, pinchRef.current.dist);
-        targetCameraRef.current = {
-          ...targetCameraRef.current,
-          scale: Math.min(3.2, Math.max(0.22, pinchRef.current.scale * ratio)),
-        };
-      }
-    },
-    [],
-  );
-
-  const handleTouchEnd = useCallback(() => {
-    pinchRef.current = null;
-  }, []);
 
   const zoomBy = (mult: number) => {
     targetCameraRef.current = {
@@ -713,23 +886,22 @@ export function ConstellationGraph({
         Math.max(0.22, targetCameraRef.current.scale * mult),
       ),
     };
+    scheduleDrawRef.current();
   };
 
   return (
     <div
       ref={containerRef}
-      className="relative h-[64vh] min-h-[480px] max-h-[820px] w-full overflow-hidden border border-white/[0.12] bg-black select-none"
+      className="relative h-[56vh] min-h-[360px] sm:h-[64vh] sm:min-h-[480px] max-h-[820px] w-full overflow-hidden border border-white/[0.12] bg-black select-none"
     >
       <canvas
         ref={canvasRef}
         onWheel={handleWheel}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
+        onPointerUp={handlePointerEnd}
+        onPointerCancel={handlePointerEnd}
         onPointerLeave={() => setHoveredId(null)}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
         className={`h-full w-full touch-none ${
           hoveredId ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"
         }`}
@@ -742,7 +914,7 @@ export function ConstellationGraph({
           onClick={() => zoomBy(1.25)}
           aria-label="Zoom in"
           title="Zoom in"
-          className="flex h-8 w-8 cursor-pointer items-center justify-center border-b border-white/[0.08] text-white/60 transition-colors hover:bg-white/[0.06] hover:text-white"
+          className="flex h-10 w-10 sm:h-8 sm:w-8 cursor-pointer items-center justify-center border-b border-white/[0.08] text-white/66 transition-colors hover:bg-white/[0.06] hover:text-white"
         >
           <Plus className="h-3.5 w-3.5" />
         </button>
@@ -751,7 +923,7 @@ export function ConstellationGraph({
           onClick={() => zoomBy(0.8)}
           aria-label="Zoom out"
           title="Zoom out"
-          className="flex h-8 w-8 cursor-pointer items-center justify-center border-b border-white/[0.08] text-white/60 transition-colors hover:bg-white/[0.06] hover:text-white"
+          className="flex h-10 w-10 sm:h-8 sm:w-8 cursor-pointer items-center justify-center border-b border-white/[0.08] text-white/66 transition-colors hover:bg-white/[0.06] hover:text-white"
         >
           <Minus className="h-3.5 w-3.5" />
         </button>
@@ -760,7 +932,7 @@ export function ConstellationGraph({
           onClick={fitToView}
           aria-label="Fit graph to view"
           title="Reset & fit view"
-          className="flex h-8 w-8 cursor-pointer items-center justify-center text-white/60 transition-colors hover:bg-white/[0.06] hover:text-white"
+          className="flex h-10 w-10 sm:h-8 sm:w-8 cursor-pointer items-center justify-center text-white/66 transition-colors hover:bg-white/[0.06] hover:text-white"
         >
           {selectedNodeId ? (
             <RotateCcw className="h-3.5 w-3.5" />
@@ -770,7 +942,7 @@ export function ConstellationGraph({
         </button>
       </div>
 
-      {/* Subtle legend top-left */}
+      {/* Desktop legend top-left */}
       <div className="pointer-events-none absolute top-3 left-3 hidden sm:flex items-center gap-4 border border-white/[0.1] bg-black/80 px-3 py-1.5 font-mono-tech text-[10px] text-white/66 backdrop-blur-md">
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full border border-white/60 bg-white/15" />
@@ -789,6 +961,47 @@ export function ConstellationGraph({
           Community
         </span>
         <span className="text-white/58">· Drag to pan · Scroll to zoom</span>
+      </div>
+
+      {/* Compact mobile legend toggle pill (bottom-left) */}
+      <div className="absolute bottom-3 left-3 sm:hidden">
+        {mobileLegendOpen && (
+          <div className="mb-2 flex flex-col gap-1.5 border border-white/[0.14] bg-black/92 px-3 py-2.5 font-mono-tech text-[10px] text-white/74 backdrop-blur-md">
+            <span className="inline-flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full border border-white/60 bg-white/15" />
+              Builder
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <span className="h-2 w-2 rotate-45 bg-[#dc1f3a]" />
+              Official Core
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <span className="h-2 w-2 rotate-45 bg-white" />
+              Breakout
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-white/55" />
+              Community
+            </span>
+            <span className="pt-1 text-[9.5px] text-white/54">
+              Pinch to zoom · Drag to pan · Tap node
+            </span>
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={() => setMobileLegendOpen((v) => !v)}
+          aria-expanded={mobileLegendOpen}
+          aria-label={mobileLegendOpen ? "Hide graph legend" : "Show graph legend"}
+          className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 border border-white/[0.16] bg-black/88 px-2.5 py-1 font-mono-tech text-[10px] text-white/75 backdrop-blur-md transition-colors hover:border-white/35 hover:text-white"
+        >
+          {mobileLegendOpen ? (
+            <X className="h-3 w-3" />
+          ) : (
+            <Info className="h-3 w-3" />
+          )}
+          <span>Legend</span>
+        </button>
       </div>
     </div>
   );

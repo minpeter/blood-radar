@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryStates } from "nuqs";
 import { ExternalLink, Search, X } from "lucide-react";
+import { BuilderAvatar } from "../components/BuilderAvatar";
 import { MinimalSelect } from "../components/MinimalSelect";
 import type { BloodDataset } from "../data/types";
 import { useProductNav } from "../lib/productNavContext";
@@ -85,6 +86,10 @@ export function FeedPage({ dataset }: FeedPageProps) {
         searchRef.current?.focus();
         return;
       }
+      if (e.key === "Escape" && typing && filters.q) {
+        setFilters({ q: "" });
+        return;
+      }
       if (typing || flatDispatches.length === 0) return;
 
       if (e.key === "j" || e.key === "ArrowDown") {
@@ -124,7 +129,7 @@ export function FeedPage({ dataset }: FeedPageProps) {
 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [flatDispatches, activeId, isOverlayOpen, openProduct]);
+  }, [flatDispatches, activeId, isOverlayOpen, openProduct, filters.q, setFilters]);
 
   return (
     <div className="animate-view-enter mx-auto max-w-[1380px] px-5 sm:px-8">
@@ -194,13 +199,13 @@ export function FeedPage({ dataset }: FeedPageProps) {
               ]}
             />
 
-            <div className="flex items-center gap-4">
+            <div className="no-scrollbar flex max-w-full items-center gap-4 overflow-x-auto whitespace-nowrap">
               {DISPATCH_KIND_OPTIONS.map((k) => (
                 <button
                   key={k}
                   type="button"
                   onClick={() => setFilters({ kind: k })}
-                  className={`cursor-pointer transition-colors ${
+                  className={`min-h-[36px] sm:min-h-0 shrink-0 cursor-pointer py-1.5 sm:py-0.5 transition-colors ${
                     filters.kind === k
                       ? "font-medium text-white"
                       : "text-white/62 hover:text-white/80"
@@ -233,8 +238,20 @@ export function FeedPage({ dataset }: FeedPageProps) {
       </section>
 
       {groupedByDate.length === 0 ? (
-        <div className="py-24 text-center text-sm text-white/66">
-          No dispatches match that filter.
+        <div className="py-24 text-center">
+          <p className="text-base text-white/75">
+            No dispatches match that filter.
+          </p>
+          <p className="mt-1 text-xs text-white/62">
+            Try clearing the search query, builder, or kind filter.
+          </p>
+          <button
+            type="button"
+            onClick={() => setFilters({ q: "", builder: "all", kind: "all" })}
+            className="mt-4 cursor-pointer border-b border-[#dc1f3a] pb-0.5 text-sm text-white/85 hover:text-white"
+          >
+            Reset filters
+          </button>
         </div>
       ) : (
         <div className="divide-y divide-white/[0.1] pb-16">
@@ -272,12 +289,13 @@ export function FeedPage({ dataset }: FeedPageProps) {
                     >
                       <div className="space-y-2">
                         <div className="flex flex-wrap items-center gap-2.5 text-xs">
-                          <img
+                          <BuilderAvatar
                             src={d.builderAvatar}
-                            alt={d.builderName}
+                            name={d.builderName}
+                            handle={d.builderHandle}
                             loading={entryIdx < 8 ? "eager" : "lazy"}
                             decoding={entryIdx < 8 ? "sync" : "async"}
-                            className="portrait-mono h-5 w-5 rounded-full bg-white/15 ring-1 ring-white/20 object-cover"
+                            className="portrait-mono h-5 w-5 ring-1 ring-white/20"
                           />
                           <span className="font-medium text-white/90">
                             {d.builderName}

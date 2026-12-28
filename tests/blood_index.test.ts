@@ -8,6 +8,7 @@ import {
 import rawClientBuildersExtra from "../src/data/client/builders-extra.json";
 import rawClientCore from "../src/data/client/core.json";
 import rawClientDispatches from "../src/data/client/dispatches.json";
+import rawClientDossiers from "../src/data/client/dossiers.json";
 import rawClientPulse from "../src/data/client/pulse.json";
 import rawClientStack from "../src/data/client/stack.json";
 import {
@@ -19,7 +20,11 @@ import {
   type CompactCoreCatalog,
   type CompactDispatch,
 } from "../src/data/compactTypes";
-import { EXCLUDED_REPOS, isExcludedRepo } from "../src/data/curation";
+import {
+  EXCLUDED_REPOS,
+  QUARANTINED_REPOS,
+  isExcludedRepo,
+} from "../src/data/curation";
 import rawDataset from "../src/data/generated.json";
 import rawWorkerCatalog from "../src/data/workerCatalog.json";
 import type {
@@ -27,10 +32,14 @@ import type {
   BuilderProfile,
   EcosystemPulse,
   LiveSnapshot,
+  ProjectDossierMap,
   StackLayer,
   WorkerCatalog,
 } from "../src/data/types";
-import { buildConstellationGraph } from "../src/lib/graphModel";
+import {
+  buildConstellationGraph,
+  buildDependencyGraph,
+} from "../src/lib/graphModel";
 import { mergeLiveSnapshot } from "../src/lib/liveMerge";
 import {
   canPopTrackedDrawerEntry,
@@ -1028,10 +1037,316 @@ describe("Compact split client catalog & zero-dependency live store", () => {
       expect(html).not.toContain("blood-data-builders");
       expect(html).not.toContain("blood-data-pulse");
       expect(html).not.toContain("blood-data-stack");
+      expect(html).not.toContain("blood-data-dossiers");
       expect(html).not.toContain("GraphPage");
       expect(html).not.toContain("PulsePage");
       expect(html).not.toContain("CommandPalette");
       expect(html).not.toContain("ProjectDrawer");
+    }
+  });
+});
+
+describe("50-Scout Synthesis Prototypes (P0–P3)", () => {
+  test("P0: quarantine blocks homonyms and 4M-LOC compiler clones, while Tier-1 gems & dossiers are present", () => {
+    expect(QUARANTINED_REPOS.size).toBeGreaterThanOrEqual(10);
+    for (const bad of [
+      "jkindrix/blood",
+      "jekyllgrim/beautiful-doom",
+      "anomalyco/tear",
+      "helms-ai/ferro",
+      "xray55/blood",
+    ]) {
+      expect(isExcludedRepo(bad)).toBe(true);
+      expect(
+        dataset.projects.some((p) => p.fullName.toLowerCase() === bad),
+      ).toBe(false);
+    }
+
+    const slugs = new Set(dataset.projects.map((p) => p.slug));
+    for (const gem of [
+      "blood-browser",
+      "bloodql",
+      "bloodui",
+      "flowscope",
+      "dora",
+      "kicad-blood",
+      "basalt",
+      "systole",
+      "raylib-blood-bindings",
+      "setup-blood",
+    ]) {
+      expect(slugs.has(gem)).toBe(true);
+    }
+
+    const dossiers = rawClientDossiers as ProjectDossierMap;
+    expect(Object.keys(dossiers).length).toBeGreaterThan(120);
+    expect(dossiers["blood-browser"]?.bwSharedLines).toBeGreaterThan(200_000);
+    expect(dossiers["raylib-blood-bindings"]?.ffiSymbols).toBeGreaterThan(500);
+    expect(dossiers["batuin"]?.caps).toContain("Fs");
+  });
+
+  test("P0/P1: Worker fixes slug collisions, llama.blood shadowing, /mcp 404, /?project= 301, feeds, badges, OpenAPI, ETag & CORS", async () => {
+    const liveSnapshot: LiveSnapshot = {
+      version: 1,
+      syncedAt: new Date().toISOString(),
+      baselineGeneratedAt: workerCatalog.generatedAt,
+      topicBloodLangTotal: 1700,
+      repos: {},
+      newRepos: [
+        // Bare name collides with existing slug "clot" -> must fall back to owner-name slug instead of dropping!
+        {
+          fullName: "otherbuilder/clot",
+          name: "clot",
+          owner: "otherbuilder",
+          stars: 19,
+          forks: 1,
+          pushedAt: new Date().toISOString(),
+          description: "Second clot repository testing collision fallback.",
+          htmlUrl: "https://github.com/otherbuilder/clot",
+        },
+      ],
+      sources: { github: { state: "ok", checkedAt: new Date().toISOString() } },
+    };
+
+    const { kv } = createFakeKv({
+      "blood-index:live:v1": JSON.stringify({
+        version: 2,
+        snapshot: liveSnapshot,
+        etags: {},
+      }),
+    });
+    const fakeEnv: WorkerEnv = {
+      LIVE_KV: kv,
+      ASSETS: {
+        fetch: async () =>
+          new Response(
+            '<html><head><title>BLOOD INDEX</title><meta name="description" content="" /><meta property="og:title" content="" /><meta property="og:description" content="" /><meta property="og:image" content="" /><meta property="og:image:alt" content="" /><meta property="og:url" content="" /><meta property="og:type" content="" /><meta name="twitter:card" content="" /><meta name="twitter:title" content="" /><meta name="twitter:description" content="" /><meta name="twitter:image" content="" /><meta name="twitter:image:alt" content="" /><link rel="canonical" href="" /></head><body><div id="root"></div></body></html>',
+            { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } },
+          ),
+      } as unknown as Fetcher,
+    };
+    const fakeCtx = {
+      waitUntil() {},
+      passThroughOnException() {},
+    } as unknown as ExecutionContext;
+
+    // Collision fallback preserved otherbuilder/clot under slug "otherbuilder-clot"
+    const colRes = await workerHandler.fetch(
+      new Request("https://blood.minpeter.com/api/projects/otherbuilder-clot"),
+      fakeEnv,
+      fakeCtx,
+    );
+    expect(colRes.status).toBe(200);
+    const colDoc = (await colRes.json()) as { fullName: string; slug: string };
+    expect(colDoc.fullName).toBe("otherbuilder/clot");
+
+    // llama.blood slug lookup resolves Traves-Theberge/llama.blood without being shadowed by Heman10x-NGU/llama.blood (slug: llama-blood)
+    const travesRes = await workerHandler.fetch(
+      new Request("https://blood.minpeter.com/api/projects/llama.blood"),
+      fakeEnv,
+      fakeCtx,
+    );
+    expect(travesRes.status).toBe(200);
+    const travesDoc = (await travesRes.json()) as { fullName: string; slug: string };
+    expect(travesDoc.slug).toBe("llama.blood");
+    expect(travesDoc.fullName).toBe("Traves-Theberge/llama.blood");
+
+    // /mcp returns clean JSON 404 (never SPA HTML)
+    const mcpRes = await workerHandler.fetch(
+      new Request("https://blood.minpeter.com/mcp"),
+      fakeEnv,
+      fakeCtx,
+    );
+    expect(mcpRes.status).toBe(404);
+    expect(mcpRes.headers.get("content-type")).toContain("application/json");
+
+    // /?project=anomalyco/blood 301 canonical redirect to /p/blood
+    const redirRes = await workerHandler.fetch(
+      new Request("https://blood.minpeter.com/?project=anomalyco/blood"),
+      fakeEnv,
+      fakeCtx,
+    );
+    expect(redirRes.status).toBe(301);
+    expect(redirRes.headers.get("location")).toBe(
+      "https://blood.minpeter.com/p/blood",
+    );
+
+    // RSS 2.0, JSON Feed 1.1, Sitemap XML, OpenAPI 3.1, llms-full.txt
+    const rssRes = await workerHandler.fetch(
+      new Request("https://blood.minpeter.com/feed.xml"),
+      fakeEnv,
+      fakeCtx,
+    );
+    expect(rssRes.status).toBe(200);
+    expect(rssRes.headers.get("content-type")).toContain("application/rss+xml");
+    const rssBody = await rssRes.text();
+    expect(rssBody).toContain("<rss version=\"2.0\"");
+    expect(rssBody).toContain("<item>");
+
+    const jsonFeedRes = await workerHandler.fetch(
+      new Request("https://blood.minpeter.com/feed.json"),
+      fakeEnv,
+      fakeCtx,
+    );
+    expect(jsonFeedRes.status).toBe(200);
+    const jsonFeed = (await jsonFeedRes.json()) as { version: string; items: unknown[] };
+    expect(jsonFeed.version).toBe("https://jsonfeed.org/version/1.1");
+    expect(jsonFeed.items.length).toBeGreaterThan(10);
+
+    const sitemapRes = await workerHandler.fetch(
+      new Request("https://blood.minpeter.com/sitemap.xml"),
+      fakeEnv,
+      fakeCtx,
+    );
+    expect(sitemapRes.status).toBe(200);
+    const sitemapXml = await sitemapRes.text();
+    expect(sitemapXml).toContain("<urlset");
+    expect(sitemapXml).toContain("https://blood.minpeter.com/p/blood-browser");
+
+    const openApiRes = await workerHandler.fetch(
+      new Request("https://blood.minpeter.com/openapi.json"),
+      fakeEnv,
+      fakeCtx,
+    );
+    expect(openApiRes.status).toBe(200);
+    const openApi = (await openApiRes.json()) as { openapi: string; paths: Record<string, unknown> };
+    expect(openApi.openapi).toBe("3.1.0");
+    expect(openApi.paths["/api/search"]).toBeDefined();
+
+    const llmsFullRes = await workerHandler.fetch(
+      new Request("https://blood.minpeter.com/llms-full.txt"),
+      fakeEnv,
+      fakeCtx,
+    );
+    expect(llmsFullRes.status).toBe(200);
+    const llmsFull = await llmsFullRes.text();
+    expect(llmsFull).toContain("anomalyco/blood");
+    expect(llmsFull).toContain("blood-browser");
+
+    // SVG badges (ecosystem & repo)
+    const ecoBadge = await workerHandler.fetch(
+      new Request("https://blood.minpeter.com/badge/ecosystem.svg"),
+      fakeEnv,
+      fakeCtx,
+    );
+    expect(ecoBadge.status).toBe(200);
+    expect(ecoBadge.headers.get("content-type")).toContain("image/svg+xml");
+    expect(await ecoBadge.text()).toContain("BLOOD INDEX");
+
+    const repoBadge = await workerHandler.fetch(
+      new Request("https://blood.minpeter.com/badge/anomalyco/blood.svg"),
+      fakeEnv,
+      fakeCtx,
+    );
+    expect(repoBadge.status).toBe(200);
+    expect(await repoBadge.text()).toContain("CORE");
+
+    // /api/search compact mode + ETag 304 + CORS OPTIONS
+    const searchRes = await workerHandler.fetch(
+      new Request("https://blood.minpeter.com/api/search?q=blood&sort=loc&fields=compact&limit=5"),
+      fakeEnv,
+      fakeCtx,
+    );
+    expect(searchRes.status).toBe(200);
+    expect(searchRes.headers.get("access-control-allow-origin")).toBe("*");
+    const etag = searchRes.headers.get("etag");
+    expect(etag).toBeTruthy();
+
+    const notModRes = await workerHandler.fetch(
+      new Request("https://blood.minpeter.com/api/search?q=blood&sort=loc&fields=compact&limit=5", {
+        headers: { "If-None-Match": etag! },
+      }),
+      fakeEnv,
+      fakeCtx,
+    );
+    expect(notModRes.status).toBe(304);
+
+    const optRes = await workerHandler.fetch(
+      new Request("https://blood.minpeter.com/api/projects", { method: "OPTIONS" }),
+      fakeEnv,
+      fakeCtx,
+    );
+    expect(optRes.status).toBe(204);
+    expect(optRes.headers.get("access-control-allow-origin")).toBe("*");
+    expect(optRes.headers.get("access-control-max-age")).toBe("86400");
+
+    // /api/projects/:slug dossier + purity telemetry and /api/health securityAudit
+    const browserRes = await workerHandler.fetch(
+      new Request("https://blood.minpeter.com/api/projects/blood-browser"),
+      fakeEnv,
+      fakeCtx,
+    );
+    expect(browserRes.status).toBe(200);
+    const browserBody = (await browserRes.json()) as {
+      slug: string;
+      dossier: { bwUniqueLines: number | null; bwUniqueRatio: number | null } | null;
+    };
+    expect(browserBody.slug).toBe("blood-browser");
+    expect(browserBody.dossier).not.toBeNull();
+    expect(browserBody.dossier!.bwUniqueLines).toBeGreaterThan(0);
+    expect(browserBody.dossier!.bwUniqueRatio).toBeLessThan(0.1);
+
+    const healthRes = await workerHandler.fetch(
+      new Request("https://blood.minpeter.com/api/health"),
+      fakeEnv,
+      fakeCtx,
+    );
+    expect(healthRes.status).toBe(200);
+    const healthBody = (await healthRes.json()) as {
+      securityAudit: {
+        totalDossiers: number;
+        totalPinned: number;
+        preV0023Count: number;
+        preV0023Pct: number;
+      };
+    };
+    expect(healthBody.securityAudit.totalDossiers).toBeGreaterThan(100);
+    expect(healthBody.securityAudit.totalPinned).toBeGreaterThan(50);
+    expect(healthBody.securityAudit.preV0023Count).toBeGreaterThan(0);
+
+    // /mcp and /mcp/* return clean JSON 404 rather than SPA HTML
+    for (const mcpPath of ["/mcp", "/mcp/", "/mcp/sse"]) {
+      const mcpRes = await workerHandler.fetch(
+        new Request(`https://blood.minpeter.com${mcpPath}`),
+        fakeEnv,
+        fakeCtx,
+      );
+      expect(mcpRes.status).toBe(404);
+      expect(mcpRes.headers.get("content-type")).toContain("application/json");
+    }
+
+    // cloudflare.config.ts runWorkerFirst covers every Worker-handled path
+    const cfConfigSrc = readFileSync(
+      path.join(process.cwd(), "cloudflare.config.ts"),
+      "utf8",
+    );
+    for (const route of [
+      "/table",
+      "/feed.xml",
+      "/feed.json",
+      "/sitemap.xml",
+      "/openapi.json",
+      "/llms-full.txt",
+      "/badge/*",
+      "/mcp",
+      "/mcp/*",
+    ]) {
+      expect(cfConfigSrc).toContain(`"${route}"`);
+    }
+  });
+
+  test("P3: Dependency graph lens builds finite package.blood pkg/* and .Git hubs", () => {
+    const dossiers = rawClientDossiers as ProjectDossierMap;
+    const depGraph = buildDependencyGraph(dataset, dossiers);
+    expect(depGraph.nodes.length).toBeGreaterThan(80);
+    expect(depGraph.edges.length).toBeGreaterThan(100);
+    expect(depGraph.nodeById.has("pkg:ui")).toBe(true);
+    expect(depGraph.nodeById.has("pkg:http")).toBe(true);
+    for (const n of depGraph.nodes) {
+      expect(Number.isFinite(n.x)).toBe(true);
+      expect(Number.isFinite(n.y)).toBe(true);
+      expect(Number.isFinite(n.orbitX)).toBe(true);
+      expect(Number.isFinite(n.orbitY)).toBe(true);
     }
   });
 });

@@ -11,9 +11,10 @@ import { useBloodDatasetContext } from "../data/bloodDatasetContext";
 import {
   hydrateBuildersWithExtra,
   useBuildersExtra,
+  useDossiers,
   useStackLayers,
 } from "../data/catalogClient";
-import type { BloodDataset } from "../data/types";
+import type { BloodDataset, ProjectDossierMap } from "../data/types";
 import {
   CATEGORIES,
   formatLoc,
@@ -22,7 +23,9 @@ import {
 } from "../lib/format";
 import {
   buildConstellationGraph,
+  buildDependencyGraph,
   type GraphLayoutMode,
+  type GraphLensMode,
   type GraphNode,
 } from "../lib/graphModel";
 import { useProductNav } from "../lib/productNavContext";
@@ -30,9 +33,10 @@ import { graphParsers } from "../lib/urlState";
 
 interface GraphPageProps {
   dataset: BloodDataset;
+  dossiers?: ProjectDossierMap;
 }
 
-export function GraphPage({ dataset }: GraphPageProps) {
+export function GraphPage({ dataset, dossiers = {} }: GraphPageProps) {
   const navigate = useNavigate();
   const { openProduct, isOverlayOpen } = useProductNav();
   const searchRef = useRef<HTMLInputElement | null>(null);
@@ -41,6 +45,7 @@ export function GraphPage({ dataset }: GraphPageProps) {
     clearOnDefault: true,
   });
 
+  const lensMode: GraphLensMode = graphState.lens;
   const layoutMode: GraphLayoutMode = graphState.mode;
   const categoryFilter = graphState.cat;
   const layerFilter = graphState.layer;
@@ -49,6 +54,10 @@ export function GraphPage({ dataset }: GraphPageProps) {
   const searchQuery = graphState.q;
   const selectedNodeId = graphState.node;
 
+  const setLensMode = useCallback(
+    (lens: GraphLensMode) => void setGraphState({ lens, node: null }),
+    [setGraphState],
+  );
   const setLayoutMode = useCallback(
     (mode: GraphLayoutMode) => void setGraphState({ mode }),
     [setGraphState],
@@ -87,7 +96,13 @@ export function GraphPage({ dataset }: GraphPageProps) {
     [setGraphState],
   );
 
-  const graph = useMemo(() => buildConstellationGraph(dataset), [dataset]);
+  const graph = useMemo(
+    () =>
+      lensMode === "deps"
+        ? buildDependencyGraph(dataset, dossiers)
+        : buildConstellationGraph(dataset),
+    [dataset, dossiers, lensMode],
+  );
 
   const visibleNodeIds = useMemo(() => {
     const visibleProjects = new Set<string>();
@@ -104,7 +119,7 @@ export function GraphPage({ dataset }: GraphPageProps) {
       categoryFilter !== "all" || layerFilter !== "all" || officialOnly;
 
     for (const node of graph.nodes) {
-      if (node.kind !== "builder") continue;
+      if (node.kind !== "builder" && node.kind !== "package") continue;
       if (!hasFilter) {
         visible.add(node.id);
       } else {
@@ -131,7 +146,9 @@ export function GraphPage({ dataset }: GraphPageProps) {
       const hay =
         n.kind === "builder"
           ? `${n.builder?.name} ${n.builder?.handle} ${n.builder?.role}`
-          : `${n.project?.name} ${n.project?.fullName} ${n.project?.slug} ${n.project?.tagline} ${n.project?.category}`;
+          : n.kind === "package"
+            ? `${n.packageInfo?.name} ${n.packageInfo?.source} ${n.sublabel}`
+            : `${n.project?.name} ${n.project?.fullName} ${n.project?.slug} ${n.project?.tagline} ${n.project?.category}`;
       if (hay.toLowerCase().includes(q)) {
         matched.add(n.id);
       }
@@ -221,27 +238,31 @@ export function GraphPage({ dataset }: GraphPageProps) {
   }, [selectedNode, graph.neighbors, graph.nodeById, visibleNodeIds]);
 
   const visibleCounts = useMemo(() => {
-    let builders = 0;
+    let hubs = 0;
     let projects = 0;
     let edges = 0;
     for (const id of visibleNodeIds) {
       const n = graph.nodeById.get(id);
-      if (n?.kind === "builder") builders++;
+      if (n?.kind === "builder" || n?.kind === "package") hubs++;
       else if (n?.kind === "project") projects++;
     }
     for (const e of graph.edges) {
       if (visibleNodeIds.has(e.source) && visibleNodeIds.has(e.target)) edges++;
     }
-    return { builders, projects, edges };
+    return { hubs, projects, edges };
   }, [graph, visibleNodeIds]);
 
   const mostConnected = useMemo(
     () =>
       graph.nodes
-        .filter((n) => n.kind === "builder" && visibleNodeIds.has(n.id))
+        .filter(
+          (n) =>
+            (lensMode === "deps" ? n.kind === "package" : n.kind === "builder") &&
+            visibleNodeIds.has(n.id),
+        )
         .sort((a, b) => b.degree - a.degree)
         .slice(0, 12),
-    [graph.nodes, visibleNodeIds],
+    [graph.nodes, visibleNodeIds, lensMode],
   );
 
   const hasFilters =
@@ -254,28 +275,61 @@ export function GraphPage({ dataset }: GraphPageProps) {
     selectedNode?.kind === "project" ? selectedNode.project : undefined;
   const builder =
     selectedNode?.kind === "builder" ? selectedNode.builder : undefined;
+  const pkgInfo =
+    selectedNode?.kind === "package" ? selectedNode.packageInfo : undefined;
 
   return (
     <div className="animate-view-enter mx-auto max-w-[1380px] px-5 pb-16 sm:px-8">
       <Masthead
         title="Constellation."
-        lead="Builder × project constellation"
-        meta={`${visibleCounts.builders} builders, ${visibleCounts.projects} projects, ${visibleCounts.edges} links`}
+        lead={
+          lensMode === "deps"
+            ? "Real package.blood dependency graph"
+            : "Builder × project constellation"
+        }
+        meta={
+          lensMode === "deps"
+            ? `${visibleCounts.hubs} packages, ${visibleCounts.projects} projects, ${visibleCounts.edges} declared deps`
+            : `${visibleCounts.hubs} builders, ${visibleCounts.projects} projects, ${visibleCounts.edges} links`
+        }
       >
-        Tap or hover any builder or repository to isolate connections. Open any
-        project dossier from the inspector or double-click.
+        {lensMode === "deps"
+          ? "First-party pkg/* modules (.Blood) and cross-repo .Git dependencies harvested directly from workspace.blood and package.blood manifests."
+          : "Tap or hover any builder or repository to isolate connections. Open any project dossier from the inspector or double-click."}
       </Masthead>
 
       <section className="grid items-center gap-x-12 border-t border-rule py-2 lg:py-0 lg:grid-cols-[minmax(0,1fr)_auto]">
         <SearchField
           value={searchQuery}
           onChange={setSearchQuery}
-          placeholder="Highlight builder or repo..."
+          placeholder={
+            lensMode === "deps"
+              ? "Highlight pkg/http, repo, or dep..."
+              : "Highlight builder or repo..."
+          }
           clearLabel="Clear highlight search"
           inputRef={searchRef}
         />
 
         <div className="flex flex-wrap items-center gap-x-5 pt-1 lg:pt-0">
+          <div className="segmented my-1">
+            <button
+              type="button"
+              aria-pressed={lensMode === "builders"}
+              onClick={() => setLensMode("builders")}
+              className="ctl"
+            >
+              Builders
+            </button>
+            <button
+              type="button"
+              aria-pressed={lensMode === "deps"}
+              onClick={() => setLensMode("deps")}
+              className="ctl"
+            >
+              Dependencies
+            </button>
+          </div>
           <MinimalSelect
             ariaLabel="Filter by stack layer"
             value={layerFilter}
@@ -467,11 +521,50 @@ export function GraphPage({ dataset }: GraphPageProps) {
                 </button>
               </div>
             </>
+          ) : pkgInfo ? (
+            <>
+              <InspectorHead
+                eyebrow={
+                  pkgInfo.source === "Blood"
+                    ? "Official .Blood pkg/"
+                    : "External .Git dependency"
+                }
+                official={pkgInfo.source === "Blood"}
+                onClose={() => setSelectedNodeId(null)}
+              />
+              <h2 className="blood-heading font-mono-tech mt-2 text-[24px] [overflow-wrap:anywhere] text-ink">
+                {pkgInfo.name}
+              </h2>
+              <p className="mt-2 text-[14px] leading-[1.5] text-ink-2">
+                Declared in{" "}
+                <strong className="font-semibold text-ink tabular-nums">
+                  {pkgInfo.dependents}
+                </strong>{" "}
+                curated{" "}
+                {pkgInfo.dependents === 1 ? "repository" : "repositories"} via{" "}
+                <code className="font-mono-tech text-xs">package.blood</code>.
+              </p>
+              {pkgInfo.url && (
+                <a
+                  href={pkgInfo.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-blood mt-5"
+                >
+                  Inspect source
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </a>
+              )}
+            </>
           ) : (
             <>
-              <h2 className="blood-heading text-[18px] text-ink">Most connected</h2>
+              <h2 className="blood-heading text-[18px] text-ink">
+                {lensMode === "deps" ? "Top packages" : "Most connected"}
+              </h2>
               <p className="mt-1 text-[13px] leading-[1.45] text-ink-3">
-                Pick a builder here, or any node on the stage.
+                {lensMode === "deps"
+                  ? "Pick a package hub here, or any node on the stage."
+                  : "Pick a builder here, or any node on the stage."}
               </p>
               <NodeList
                 nodes={mostConnected}
@@ -484,7 +577,11 @@ export function GraphPage({ dataset }: GraphPageProps) {
           {selectedNode && selectedConnections.length > 0 && (
             <div className="mt-6">
               <h3 className="label text-ink-3">
-                {builder ? "Connected repos" : "Builders"}
+                {builder || pkgInfo
+                  ? "Connected repos"
+                  : lensMode === "deps"
+                    ? "Declared packages"
+                    : "Builders"}
                 <span className="ml-2 tabular-nums">
                   {selectedConnections.length}
                 </span>
@@ -509,10 +606,23 @@ export function GraphPage({ dataset }: GraphPageProps) {
 
       {/* Key */}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-3.5 text-[13px] text-ink-2">
-        <span className="inline-flex items-center gap-2">
-          <span className="h-3 w-3 rounded-full border border-ink-2 bg-[#3d3b3f]" />
-          Builder
-        </span>
+        {lensMode === "deps" ? (
+          <>
+            <span className="inline-flex items-center gap-2">
+              <span className="h-3 w-3 border border-blood bg-[#18080c]" />
+              First-party pkg/* (.Blood)
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <span className="h-3 w-3 border border-ink-2 bg-[#141418]" />
+              External .Git dep
+            </span>
+          </>
+        ) : (
+          <span className="inline-flex items-center gap-2">
+            <span className="h-3 w-3 rounded-full border border-ink-2 bg-[#3d3b3f]" />
+            Builder
+          </span>
+        )}
         <span className="inline-flex items-center gap-2">
           <span className="h-2.5 w-2.5 rotate-45 bg-blood" />
           Official Core
@@ -613,6 +723,7 @@ export function GraphRoute() {
   const { dataset } = useBloodDatasetContext();
   const { stackLayers, loaded: stackLoaded } = useStackLayers();
   const { extra, loaded: buildersLoaded } = useBuildersExtra();
+  const { dossiers } = useDossiers(true);
   const fullDataset = useMemo(
     () => ({
       ...dataset,
@@ -624,5 +735,5 @@ export function GraphRoute() {
   if (!stackLoaded || !buildersLoaded) {
     return <div className="min-h-[60vh] bg-black" aria-busy="true" />;
   }
-  return <GraphPage dataset={fullDataset} />;
+  return <GraphPage dataset={fullDataset} dossiers={dossiers} />;
 }

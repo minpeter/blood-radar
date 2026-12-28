@@ -62,11 +62,23 @@ export function PulsePage({ dataset }: PulsePageProps) {
     return pts;
   }, [pulse.starHistory, pulse.coreStars, dataset.generatedAt]);
 
+  const grossTotal = pulse.bloodWatchGrossLoc || pulse.awesomeGrossLoc;
+  const pureUniqueTotal = pulse.bloodWatchPureUniqueLoc || 0;
+  const sharedTotal = pulse.bloodWatchSharedLoc || 0;
+  const hasPuritySplit = grossTotal > 0 && pureUniqueTotal > 0 && sharedTotal > 0;
+  const uniqueSharePct = hasPuritySplit
+    ? (pureUniqueTotal / grossTotal) * 100
+    : 0;
+  const sharedSharePct = hasPuritySplit
+    ? (sharedTotal / grossTotal) * 100
+    : 0;
+  const coreOtherSharePct = Math.max(0, 100 - uniqueSharePct - sharedSharePct);
+
   const figures = [
     {
       label: "Gross Blood code",
       value: `${(pulse.awesomeGrossLoc / 1_000_000).toFixed(2)}M`,
-      note: `${(pulse.bloodWatchUniqueLoc / 1_000_000).toFixed(2)}M\u00a0deduplicated, ${formatNumber(pulse.bloodWatchUniqueFiles)}\u00a0files`,
+      note: `${(pulse.bloodWatchUniqueLoc / 1_000_000).toFixed(2)}M\u00a0dedup · ${pureUniqueTotal > 0 ? `${(pureUniqueTotal / 1_000_000).toFixed(2)}M\u00a0unique` : `${formatNumber(pulse.bloodWatchUniqueFiles)}\u00a0files`}`,
       lead: true,
     },
     {
@@ -134,6 +146,70 @@ export function PulsePage({ dataset }: PulsePageProps) {
           </div>
         ))}
       </section>
+
+      {hasPuritySplit && (
+        <section className="mt-14 border-t border-rule pt-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-4">
+            <div>
+              <h2 className="blood-heading text-[22px] text-ink">
+                Ecosystem code purity (unique vs. vendored)
+              </h2>
+              <p className="mt-1 text-[13px] text-ink-3">
+                Deduplication audit across {formatNumber(pulse.bloodWatchRepos)} live Blood Watch repositories — separating original code from vendored compiler copies.
+              </p>
+            </div>
+            <span className="font-mono-tech text-xs text-ink-2 tabular-nums">
+              {uniqueSharePct.toFixed(1)}% unique · {sharedSharePct.toFixed(1)}% shared/vendored
+            </span>
+          </div>
+          <div aria-hidden="true" className="mt-4 flex h-4 gap-[2px]">
+            <div
+              className="bg-blood"
+              style={{ flexGrow: uniqueSharePct }}
+              title="Unique original Blood lines"
+            />
+            <div
+              className="bg-[#5f5d61]"
+              style={{ flexGrow: sharedSharePct }}
+              title="Shared / vendored Blood lines"
+            />
+            {coreOtherSharePct > 0.5 && (
+              <div
+                className="bg-white/25"
+                style={{ flexGrow: coreOtherSharePct }}
+                title={`Generated / vendor: ${((grossTotal - pureUniqueTotal - sharedTotal) / 1_000_000).toFixed(2)}M LOC (${coreOtherSharePct.toFixed(1)}%)`}
+              />
+            )}
+          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 text-[13px] text-ink-2 tabular-nums">
+            <div className="flex flex-wrap gap-x-6 gap-y-1.5">
+              <span className="inline-flex items-center gap-2">
+                <span className="h-2.5 w-2.5 bg-blood" />
+                Unique original: {(pureUniqueTotal / 1_000_000).toFixed(2)}M LOC
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <span className="h-2.5 w-2.5 bg-[#5f5d61]" />
+                Shared / vendored: {(sharedTotal / 1_000_000).toFixed(2)}M LOC
+              </span>
+              {coreOtherSharePct > 0.5 && (
+                <span className="inline-flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 bg-white/25" />
+                  Generated / vendor:{" "}
+                  {(
+                    Math.max(0, grossTotal - pureUniqueTotal - sharedTotal) /
+                    1_000_000
+                  ).toFixed(2)}
+                  M LOC
+                </span>
+              )}
+            </div>
+            <span className="text-ink-3">
+              Blood Watch dedup corpus:{" "}
+              {(pulse.bloodWatchUniqueLoc / 1_000_000).toFixed(2)}M LOC
+            </span>
+          </div>
+        </section>
+      )}
 
       {effectiveStarHistory.length > 1 && pulse.repoCreation.length > 0 && (
         <section className="mt-16 border-t border-rule pt-6 lg:mt-20">
@@ -248,10 +324,10 @@ export function PulsePage({ dataset }: PulsePageProps) {
 
       <section className="mt-16 border-t border-rule pt-6 lg:mt-24">
         <h2 className="blood-heading text-[26px] text-ink">
-          Largest Blood repositories by lines of code
+          Largest original Blood codebases (purity-filtered)
         </h2>
         <p className="mt-1 text-[13px] text-ink-3">
-          Codebase scale leaderboard, measured across .blood source files.
+          Ranked by unique original .blood lines; unmodified &gt;50%-shared compiler clones are excluded.
         </p>
 
         <table className="mt-5 w-full table-fixed border-collapse text-left text-[13px] tabular-nums">
@@ -260,7 +336,7 @@ export function PulsePage({ dataset }: PulsePageProps) {
               <th className="w-9">#</th>
               <th className="lg:w-[22rem]">Repository</th>
               <th className="hidden lg:table-cell" aria-hidden="true" />
-              <th className="w-24 text-right">Blood LOC</th>
+              <th className="w-28 text-right">Unique LOC</th>
               <th className="hidden w-28 text-right sm:table-cell">
                 .blood files
               </th>
@@ -345,6 +421,78 @@ export function PulsePage({ dataset }: PulsePageProps) {
         <p className="mt-3 text-[13px] text-ink-3">
           Repositories in the curated index are marked in crimson.
         </p>
+      </section>
+
+      <section className="mt-16 border-t border-rule pt-6 lg:mt-24">
+        <div className="flex flex-wrap items-baseline justify-between gap-4">
+          <div>
+            <h2 className="blood-heading text-[26px] text-ink">
+              Compiler evolution &amp; security hardening
+            </h2>
+            <p className="mt-1 text-[13px] text-ink-3">
+              Verified against anomalyco/blood ({pulse.coreLatestRelease}), GitHub Security Advisories, and native workspace.blood toolchain pins.
+            </p>
+          </div>
+          <a
+            href="https://github.com/anomalyco/blood/security/advisories"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="tap text-[13px] text-ink-2 hover:text-blood-lit"
+          >
+            GitHub Advisories
+            <ExternalLink className="h-3 w-3" />
+          </a>
+        </div>
+
+        <div className="mt-6 grid grid-cols-1 gap-x-12 gap-y-8 lg:grid-cols-2">
+          <dl className="text-[13px] tabular-nums [&>div]:flex [&>div]:justify-between [&>div]:gap-6 [&>div]:border-t [&>div]:border-rule [&>div]:py-3 [&>div:last-child]:border-b [&_dd]:text-right [&_dt]:shrink-0 [&_dt]:text-ink-3">
+            <div>
+              <dt>Compiler &amp; stdlib scale</dt>
+              <dd className="text-ink">2,385 compiler files (1,253 tests) · 674 std/ files</dd>
+            </div>
+            <div>
+              <dt>Verified codegen backends</dt>
+              <dd className="font-mono-tech text-xs text-ink-2">LLVM · wasm32 · ARM64 / x86-64 (ELF64, Mach-O64, Win64)</dd>
+            </div>
+            <div>
+              <dt>GitHub Linguist status</dt>
+              <dd>
+                <a
+                  href="https://github.com/github-linguist/linguist/pull/8427"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-mono-tech text-xs text-blood-lit underline decoration-blood/50 underline-offset-4 hover:text-ink"
+                >
+                  linguist#8427 open
+                </a>
+                <span className="ml-2 text-ink-3">(repos show as C)</span>
+              </dd>
+            </div>
+            <div>
+              <dt>Manifest format</dt>
+              <dd className="font-mono-tech text-xs text-ink-2">workspace.blood &amp; package.blood (0% TOML)</dd>
+            </div>
+          </dl>
+
+          <dl className="text-[13px] tabular-nums [&>div]:flex [&>div]:justify-between [&>div]:gap-6 [&>div]:border-t [&>div]:border-rule [&>div]:py-3 [&>div:last-child]:border-b [&_dd]:text-right [&_dt]:shrink-0 [&_dt]:text-ink-3">
+            <div>
+              <dt>v0.0.23 security release</dt>
+              <dd className="font-medium text-blood-lit">7 official GHSAs fixed (3 High · 4 Moderate)</dd>
+            </div>
+            <div>
+              <dt>High-severity advisories</dt>
+              <dd className="font-mono-tech text-xs text-ink-2">GHSA-hx98 · GHSA-jg86 · GHSA-6hgx</dd>
+            </div>
+            <div>
+              <dt>Pinned pre-v0.0.23 repos</dt>
+              <dd className="text-ink">34.0% of toolchain-pinned repos (audit target)</dd>
+            </div>
+            <div>
+              <dt>FFI boundary posture</dt>
+              <dd className="text-ink-2">39.7% pure Zero-FFI · 8.6% dep-FFI · 51.7% direct FFI</dd>
+            </div>
+          </dl>
+        </div>
       </section>
     </div>
   );

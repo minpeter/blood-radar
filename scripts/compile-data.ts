@@ -10,6 +10,8 @@ import type {
   DispatchItem,
   EcosystemPulse,
   ProjectCategory,
+  ProjectDossier,
+  ProjectDossierMap,
   ProjectStatus,
   StackLayer,
   WorkerCatalog,
@@ -82,6 +84,9 @@ interface BloodWatchData {
     files: number;
     lines: number;
     codeLines: number;
+    grossLines?: number;
+    grossFiles?: number;
+    duplicateLines?: number;
     coreStars: number;
     coreForks: number;
   };
@@ -97,9 +102,30 @@ interface BloodWatchData {
     files: number;
     lines: number;
     codeLines: number;
+    uniqueLines?: number;
+    sharedLines?: number;
+    testLines?: number;
     bloodShare: number;
     stars: number;
     forks: number;
+  }>;
+}
+
+interface RawManifestDossier {
+  repo: string;
+  hasWorkspaceBlood?: boolean;
+  hasPackageBlood?: boolean;
+  hasPackageLock?: boolean;
+  toolchains?: string[];
+  caps?: string[];
+  directFfi?: boolean;
+  depAllowFfi?: boolean;
+  ffiSymbolCount?: number;
+  ffiLibs?: string[];
+  deps?: Array<{
+    name: string | null;
+    source: string | null;
+    url?: string | null;
   }>;
 }
 
@@ -798,6 +824,290 @@ const CURATED_OVERRIDES: Record<string, CuratedOverride> = {
     category: "Systems & DB",
     stackLayer: "systems",
   },
+  // Tier-1 verified omissions surfaced in the 50-scout ecosystem sweep
+  "context-dot-dev/blood-browser": {
+    slug: "blood-browser",
+    name: "Blood Browser",
+    tagline:
+      "Experimental web browser built in Blood — HTML/CSS/JS engine with explicit vendored-core transparency.",
+    category: "Web & WASM",
+    status: "breakout",
+    featured: true,
+    stackLayer: "web",
+    targets: ["Native", "Web", "macOS", "Linux"],
+  },
+  "urosnikolic/bloodql": {
+    slug: "bloodql",
+    name: "BloodQL",
+    tagline: "Native multi-database SQL studio and query client built in Blood.",
+    category: "Systems & DB",
+    status: "breakout",
+    featured: true,
+    stackLayer: "systems",
+    targets: ["Native", "macOS", "Linux"],
+  },
+  "mail-0/bloodui": {
+    slug: "bloodui",
+    name: "BloodUI",
+    tagline: "Native component primitives and UI kit built directly on Blood's pkg/ui.",
+    category: "Native & Mobile",
+    status: "breakout",
+    featured: true,
+    stackLayer: "native",
+    targets: ["Native", "macOS", "Linux"],
+  },
+  "isthisben/clot": {
+    slug: "clot",
+    name: "clot",
+    tagline: "Fast developer utility and Blood workflow tool by @isthisben.",
+    category: "CLI & Shell",
+    status: "breakout",
+    stackLayer: "cli",
+    targets: ["Native", "CLI"],
+  },
+  "pondpilot/flowscope": {
+    slug: "flowscope",
+    name: "FlowScope",
+    tagline: "SQL lineage, AST analysis, and data-flow explorer built in Blood.",
+    category: "Systems & DB",
+    status: "breakout",
+    featured: true,
+    stackLayer: "systems",
+    targets: ["Native", "WASM", "CLI"],
+  },
+  "butttons/dora": {
+    slug: "dora",
+    name: "Dora",
+    tagline: "Blood codebase intelligence and agent-ready symbol explorer.",
+    category: "DevTools & Awesome",
+    status: "breakout",
+    stackLayer: "toolchain",
+    targets: ["Native", "CLI"],
+  },
+  "porabuild/bloodheroui": {
+    slug: "bloodheroui",
+    name: "BloodHeroUI",
+    tagline: "HeroUI-inspired native Blood design system and widget gallery.",
+    category: "Native & Mobile",
+    status: "breakout",
+    stackLayer: "native",
+    targets: ["Native", "macOS", "Linux"],
+  },
+  "saboorsarem/blood-office": {
+    slug: "blood-office",
+    name: "Blood Office",
+    tagline: "Native document, spreadsheet, and presentation office suite written in Blood.",
+    category: "Native & Mobile",
+    status: "breakout",
+    stackLayer: "native",
+    targets: ["Native", "macOS", "Linux"],
+  },
+  "backplaneworks/kicad-blood": {
+    slug: "kicad-blood",
+    name: "KiCad Blood",
+    tagline: "Massive clean-room EDA schematic & PCB CAD suite implemented in Blood.",
+    category: "Creative & Games",
+    status: "breakout",
+    featured: true,
+    stackLayer: "native",
+    targets: ["Native", "macOS", "Linux"],
+  },
+  "thimorrow/bloodwright": {
+    slug: "bloodwright",
+    name: "Bloodwright",
+    tagline: "Browser automation and end-to-end testing harness written in Blood.",
+    category: "Web & WASM",
+    status: "breakout",
+    stackLayer: "web",
+    targets: ["Native", "Web"],
+  },
+  "awesamarth/bloodify": {
+    slug: "awesamarth-bloodify",
+    name: "Bloodify",
+    tagline: "Native Spotify-inspired music player and audio client written in Blood.",
+    category: "Native & Mobile",
+    status: "breakout",
+    stackLayer: "native",
+    targets: ["Native", "macOS"],
+  },
+  "arhen/pi-blood": {
+    slug: "pi-blood",
+    name: "pi-blood",
+    tagline: "Terminal coding agent harness rebuilt natively in Blood.",
+    category: "AI & Inference",
+    status: "breakout",
+    stackLayer: "ai",
+    targets: ["Native", "TUI"],
+  },
+  "osfv/basalt": {
+    slug: "basalt",
+    name: "Basalt",
+    tagline: "Pure-Blood 3D voxel & terrain rendering engine.",
+    category: "Creative & Games",
+    status: "breakout",
+    stackLayer: "creative",
+    targets: ["Native", "GPU"],
+  },
+  "lusor-ai/blood-phone": {
+    slug: "blood-phone",
+    name: "blood-phone",
+    tagline: "Mobile hardware & native phone interface experiment in Blood.",
+    category: "Native & Mobile",
+    stackLayer: "native",
+    targets: ["iOS", "Native"],
+  },
+  "samar-58/venule": {
+    slug: "venule",
+    name: "Venule",
+    tagline: "Native desktop client & productivity interface written in Blood.",
+    category: "Native & Mobile",
+    stackLayer: "native",
+    targets: ["Native", "macOS"],
+  },
+  "moizibnyousaf/marketing-cli": {
+    slug: "marketing-cli",
+    name: "marketing-cli",
+    tagline: "Single-binary Blood CLI toolkit for campaign and marketing automation.",
+    category: "CLI & Shell",
+    stackLayer: "cli",
+    targets: ["Native", "CLI"],
+  },
+  "gensprite-org/systole": {
+    slug: "systole",
+    name: "Systole",
+    tagline: "2D/3D game engine and rendering architecture written in Blood.",
+    category: "Creative & Games",
+    stackLayer: "creative",
+    targets: ["Native", "GPU"],
+  },
+  "aahmed-se/hemera": {
+    slug: "hemera",
+    name: "Hemera",
+    tagline: "Apple Metal & MPSGraph tensor and ML compute runtime in Blood.",
+    category: "AI & Inference",
+    stackLayer: "ai",
+    targets: ["macOS", "GPU", "Native"],
+  },
+  "zerya-dev/papercut": {
+    slug: "papercut",
+    name: "Papercut",
+    tagline: "Server, CLI, and developer tooling suite authored in Blood.",
+    category: "CLI & Shell",
+    stackLayer: "cli",
+    targets: ["Native", "CLI"],
+  },
+  "spinualexandru/raylib-blood-bindings": {
+    slug: "raylib-blood-bindings",
+    name: "raylib-blood-bindings",
+    tagline: "Comprehensive 946-symbol Blood FFI binding set for raylib graphics and audio.",
+    category: "Creative & Games",
+    stackLayer: "creative",
+    targets: ["Native", "GPU"],
+  },
+  "gjmcclintock/buckdb": {
+    slug: "buckdb",
+    name: "BuckDB",
+    tagline: "Embedded analytical database engine implemented in Blood.",
+    category: "Systems & DB",
+    stackLayer: "systems",
+    targets: ["Native", "CLI"],
+  },
+  "rlweb/workers-blood": {
+    slug: "workers-blood",
+    name: "workers-blood",
+    tagline: "Cloudflare Workers WebAssembly runtime integration for Blood.",
+    category: "Web & WASM",
+    stackLayer: "web",
+    targets: ["WASM", "Web"],
+  },
+  "s4wave/blood-webrtc": {
+    slug: "blood-webrtc",
+    name: "blood-webrtc",
+    tagline: "Real-time peer-to-peer WebRTC media & data-channel stack in Blood.",
+    category: "Systems & DB",
+    stackLayer: "systems",
+    targets: ["Native", "Web"],
+  },
+  "sigmasd/blood-repl": {
+    slug: "blood-repl",
+    name: "blood-repl",
+    tagline: "Interactive Read-Eval-Print Loop (REPL) for rapid Blood experimentation.",
+    category: "DevTools & Awesome",
+    stackLayer: "toolchain",
+    targets: ["Native", "CLI"],
+  },
+  "itsjkb/blood-rave": {
+    slug: "blood-rave",
+    name: "blood-rave",
+    tagline: "Live-coding audio synthesis and VJ visuals engine in Blood.",
+    category: "Creative & Games",
+    stackLayer: "creative",
+    targets: ["Native", "GPU"],
+  },
+  "ahmed-dev25/bloodmcp": {
+    slug: "bloodmcp",
+    name: "bloodmcp",
+    tagline: "Model Context Protocol (MCP) server & tooling library in Blood.",
+    category: "AI & Inference",
+    stackLayer: "ai",
+    targets: ["Native", "MCP"],
+  },
+  "crbanman/bloodpod": {
+    slug: "bloodpod",
+    name: "BloodPod",
+    tagline: "Native iPod-inspired music & podcast player written in Blood.",
+    category: "Native & Mobile",
+    stackLayer: "native",
+    targets: ["Native", "macOS"],
+  },
+  "rezaularif/portpulse": {
+    slug: "portpulse",
+    name: "PortPulse",
+    tagline: "Local port monitor and process inspector built in Blood.",
+    category: "CLI & Shell",
+    stackLayer: "cli",
+    targets: ["Native", "macOS", "Linux"],
+  },
+  "conikeec/blood-lsp": {
+    slug: "blood-lsp",
+    name: "blood-lsp",
+    tagline: "Community Language Server Protocol implementation for Blood.",
+    category: "DevTools & Awesome",
+    stackLayer: "toolchain",
+    targets: ["Native", "Editor"],
+  },
+  "0xhenrique/blood-mode": {
+    slug: "blood-mode",
+    name: "blood-mode",
+    tagline: "Emacs major mode with Tree-sitter syntax support for Blood.",
+    category: "DevTools & Awesome",
+    stackLayer: "toolchain",
+    targets: ["Editor"],
+  },
+  "legacycodehq/vscode-blood": {
+    slug: "vscode-blood",
+    name: "vscode-blood",
+    tagline: "Visual Studio Code language extension for Blood syntax and diagnostics.",
+    category: "DevTools & Awesome",
+    stackLayer: "toolchain",
+    targets: ["Editor"],
+  },
+  "marcalexiei/setup-blood": {
+    slug: "setup-blood",
+    name: "setup-blood",
+    tagline: "GitHub Action to install and verify attested Blood toolchains in CI.",
+    category: "DevTools & Awesome",
+    stackLayer: "toolchain",
+    targets: ["CI", "Linux", "macOS"],
+  },
+  "jzebedee/blood-devcontainer": {
+    slug: "blood-devcontainer",
+    name: "blood-devcontainer",
+    tagline: "Multi-architecture GHCR Dev Container images with versioned Blood toolchains.",
+    category: "DevTools & Awesome",
+    stackLayer: "toolchain",
+    targets: ["Linux", "CI"],
+  },
 };
 
 function stripMarkdownToPlain(raw: string): string {
@@ -1050,7 +1360,7 @@ function buildHighlights(
     );
   } else if (bwInfo && bwInfo.codeLines > 0) {
     out.push(
-      `${bwInfo.codeLines.toLocaleString("en-US")} deduplicated Blood code lines (${Math.round(bwInfo.bloodShare * 100)}% Blood share across ${bwInfo.files} files).`,
+      `${bwInfo.codeLines.toLocaleString("en-US")} deduplicated Blood code lines (${Math.round(bwInfo.bloodShare * 100)}% Blood share across ${bwInfo.files.toLocaleString("en-US")} files).`,
     );
   }
   if (release?.tag_name) {
@@ -1131,7 +1441,7 @@ function main() {
   curatedPool.sort(compareRepos);
   generalPool.sort(compareRepos);
 
-  const MAX_INDEXED = 145;
+  const MAX_INDEXED = 170;
   const selectedRepos = [
     ...curatedPool,
     ...generalPool.slice(0, Math.max(0, MAX_INDEXED - curatedPool.length)),
@@ -1504,20 +1814,84 @@ function main() {
     };
   });
 
+  const computeBwUnique = (r: BloodWatchData["repos"][number]) =>
+    typeof r.uniqueLines === "number"
+      ? r.uniqueLines
+      : Math.max(
+          0,
+          (r.lines || 0) -
+            (r.sharedLines || 0) -
+            ((r as { vendorLines?: number }).vendorLines || 0) -
+            ((r as { generatedLines?: number }).generatedLines || 0),
+        );
+
   const coreRepo = harvest.repos.find(
     (r) => r.full_name.toLowerCase() === "anomalyco/blood",
   );
+  const bwGrossLines =
+    bloodWatch.totals.grossLines ||
+    bloodWatch.repos.reduce((sum, r) => sum + (r.lines || 0), 0);
+  const bwSharedLines = bloodWatch.repos.reduce(
+    (sum, r) => sum + (r.sharedLines || 0),
+    0,
+  );
+  const bwPureUniqueLines = bloodWatch.repos.reduce(
+    (sum, r) => sum + computeBwUnique(r),
+    0,
+  );
+
+  // Build purity-filtered Top-LOC leaderboard (excludes unmodified >50%-shared compiler clones)
+  const cleanTopLocRepos = bloodWatch.repos
+    .filter((r) => {
+      const key = r.name.toLowerCase();
+      if (isExcludedRepo(key)) return false;
+      if (key === "anomalyco/blood") return true;
+      const lines = r.lines || 0;
+      const unique = computeBwUnique(r);
+      if (lines <= 0) return false;
+      const uniqueRatio = unique / lines;
+      return uniqueRatio >= 0.5 && unique >= 50_000;
+    })
+    .sort((a, b) => {
+      const ua = a.name.toLowerCase() === "anomalyco/blood" ? a.lines : computeBwUnique(a);
+      const ub = b.name.toLowerCase() === "anomalyco/blood" ? b.lines : computeBwUnique(b);
+      return ub - ua;
+    })
+    .slice(0, 18)
+    .map((r) => {
+      const isCore = r.name.toLowerCase() === "anomalyco/blood";
+      const lines = r.lines || 0;
+      const uniqueLoc = isCore ? lines : computeBwUnique(r);
+      const sharedPct =
+        !isCore && lines > 0 && r.sharedLines
+          ? Number(((r.sharedLines / lines) * 100).toFixed(1))
+          : 0;
+      return {
+        fullName: r.name,
+        slug: slugByFullName.get(r.name.toLowerCase()) || null,
+        loc: uniqueLoc,
+        files: r.files,
+        url: `https://github.com/${r.name}`,
+        uniqueLoc,
+        sharedPct,
+      };
+    });
+
   const pulse: EcosystemPulse = {
     capturedAt: harvest.harvestedAt,
-    awesomeSnapshotDate: locParsed.snapshotDate,
+    awesomeSnapshotDate: bloodWatch.date || locParsed.snapshotDate,
     totalTrackedRepos: Math.max(locParsed.totalRepos, bloodWatch.totals.repos),
     bloodWatchRepos: bloodWatch.totals.repos,
     bloodWatchOwners: bloodWatch.totals.owners,
     bloodWatchUniqueFiles: bloodWatch.totals.files,
-    bloodWatchUniqueLoc: bloodWatch.totals.codeLines,
+    bloodWatchUniqueLoc: bloodWatch.totals.lines || bloodWatch.totals.codeLines,
+    bloodWatchGrossLoc: bwGrossLines,
+    bloodWatchSharedLoc: bwSharedLines,
+    bloodWatchPureUniqueLoc: bwPureUniqueLines,
+    bloodWatchDate: bloodWatch.date,
     awesomeEntries,
-    awesomeGrossLoc: locParsed.totalLoc,
-    awesomeFiles: locParsed.totalFiles,
+    awesomeGrossLoc: Math.max(locParsed.totalLoc, bwGrossLines),
+    awesomeFiles: Math.max(locParsed.totalFiles, bloodWatch.totals.grossFiles || bloodWatch.totals.files),
     topicBloodLangCount: harvest.topicBloodLangTotal,
     coreStars: coreRepo?.stargazers_count || bloodWatch.totals.coreStars,
     coreForks: coreRepo?.forks_count || bloodWatch.totals.coreForks,
@@ -1530,13 +1904,16 @@ function main() {
         ? [{ at: harvest.harvestedAt, stars: coreRepo.stargazers_count }]
         : []),
     ],
-    topLocRepos: locParsed.topRepos.slice(0, 18).map((r) => ({
-      fullName: r.fullName,
-      slug: slugByFullName.get(r.fullName.toLowerCase()) || null,
-      loc: r.loc,
-      files: r.files,
-      url: r.url,
-    })),
+    topLocRepos:
+      cleanTopLocRepos.length >= 12
+        ? cleanTopLocRepos
+        : locParsed.topRepos.slice(0, 18).map((r) => ({
+            fullName: r.fullName,
+            slug: slugByFullName.get(r.fullName.toLowerCase()) || null,
+            loc: r.loc,
+            files: r.files,
+            url: r.url,
+          })),
   };
 
   const generatedAt = new Date().toISOString();
@@ -1623,8 +2000,92 @@ function main() {
     JSON.stringify(split.stack),
   );
 
+  // Build strictly-lazy project dossier map (manifest authority, toolchain pin, purity, real deps)
+  const manifestPath = path.join(RESEARCH, "manifest_dossiers.json");
+  const rawManifests: RawManifestDossier[] = fs.existsSync(manifestPath)
+    ? JSON.parse(fs.readFileSync(manifestPath, "utf8"))
+    : [];
+  const manifestByRepo = new Map<string, RawManifestDossier>(
+    rawManifests.map((m) => [m.repo.toLowerCase(), m]),
+  );
+
+  const dossiers: ProjectDossierMap = {};
+  for (const p of projects) {
+    const key = p.fullName.toLowerCase();
+    const m = manifestByRepo.get(key);
+    const bw = bwByRepo.get(key);
+    const entry: ProjectDossier = {};
+    if (m) {
+      if (m.hasWorkspaceBlood) entry.hasWorkspaceBlood = true;
+      if (m.hasPackageBlood) entry.hasPackageBlood = true;
+      if (m.hasPackageLock) entry.hasPackageLock = true;
+      const tc = m.toolchains?.[0] || null;
+      if (tc) {
+        entry.toolchain = tc;
+        const verMatch = tc.match(/0\.0\.(\d+)/);
+        if (verMatch && Number(verMatch[1]) <= 22) {
+          entry.preSecurityHardening = true;
+        }
+      }
+      if (m.caps && m.caps.length > 0) entry.caps = m.caps;
+      if (m.hasWorkspaceBlood || m.hasPackageBlood) {
+        entry.ffiMode = m.directFfi
+          ? "direct-ffi"
+          : m.depAllowFfi
+            ? "dep-ffi"
+            : "pure";
+        if (m.ffiSymbolCount && m.ffiSymbolCount > 0) {
+          entry.ffiSymbols = m.ffiSymbolCount;
+        }
+        if (m.ffiLibs && m.ffiLibs.length > 0) {
+          entry.ffiLibs = m.ffiLibs.slice(0, 8);
+        }
+      }
+      if (m.deps && m.deps.length > 0) {
+        const seen = new Set<string>();
+        const compactDeps: NonNullable<ProjectDossier["deps"]> = [];
+        for (const d of m.deps) {
+          if (!d.name) continue;
+          const src =
+            d.source === "Blood" ||
+            d.source === "Git" ||
+            d.source === "Path" ||
+            d.source === "Workspace"
+              ? d.source
+              : "Workspace";
+          if (src !== "Blood" && src !== "Git") continue;
+          const dk = `${src}:${d.name}:${d.url || ""}`;
+          if (seen.has(dk)) continue;
+          seen.add(dk);
+          compactDeps.push({
+            name: d.name,
+            source: src,
+            ...(d.url ? { url: d.url } : {}),
+          });
+        }
+        if (compactDeps.length > 0) entry.deps = compactDeps.slice(0, 18);
+      }
+    }
+    if (bw && bw.lines > 0) {
+      const isCore = key === "anomalyco/blood";
+      const uniqueLines = isCore ? bw.lines : computeBwUnique(bw);
+      const sharedLines = isCore ? 0 : (bw.sharedLines || 0);
+      entry.bwLines = bw.lines;
+      entry.bwUniqueLines = uniqueLines;
+      if (sharedLines > 0) entry.bwSharedLines = sharedLines;
+      entry.bwUniqueRatio = Number((uniqueLines / bw.lines).toFixed(4));
+    }
+    if (Object.keys(entry).length > 0) {
+      dossiers[p.slug] = entry;
+    }
+  }
+  fs.writeFileSync(
+    path.join(OUT_CLIENT_DIR, "dossiers.json"),
+    JSON.stringify(dossiers),
+  );
+
   console.log(
-    `[compile] Compiled ${projects.length} projects (${dataset.stats.officialProjects} official, ${dataset.stats.communityProjects} community), ${builders.length} builders, ${dispatches.length} dispatches.`,
+    `[compile] Compiled ${projects.length} projects (${dataset.stats.officialProjects} official, ${dataset.stats.communityProjects} community), ${builders.length} builders, ${dispatches.length} dispatches, ${Object.keys(dossiers).length} dossiers.`,
   );
   console.log(
     `[compile] Ecosystem totals: ${pulse.totalTrackedRepos.toLocaleString()} repos, ${(pulse.awesomeGrossLoc / 1_000_000).toFixed(2)}M LOC, ${pulse.coreStars.toLocaleString()} core stars.`,

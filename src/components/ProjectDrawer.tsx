@@ -8,7 +8,7 @@ import {
   ExternalLink,
   X,
 } from "lucide-react";
-import { useDispatches } from "../data/catalogClient";
+import { useDispatches, useDossiers } from "../data/catalogClient";
 import type {
   BloodProjectItem,
   BuilderProfile,
@@ -77,10 +77,13 @@ export function ProjectDrawer({
     useState<BloodProjectItem | null>(project);
   const [visible, setVisible] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [badgeCopied, setBadgeCopied] = useState(false);
+  const badgeTimerRef = useRef<number | null>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const { dispatches: lazyDispatches } = useDispatches(
     Boolean(project) && !dispatches?.length,
   );
+  const { dossiers } = useDossiers(Boolean(project));
   const effectiveDispatches =
     dispatches && dispatches.length > 0 ? dispatches : lazyDispatches;
 
@@ -90,6 +93,7 @@ export function ProjectDrawer({
     if (project) {
       setRenderedProject(project);
       setCopied(false);
+      setBadgeCopied(false);
       const raf = requestAnimationFrame(() => setVisible(true));
       return () => cancelAnimationFrame(raf);
     }
@@ -101,6 +105,7 @@ export function ProjectDrawer({
   useEffect(() => {
     return () => {
       if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+      if (badgeTimerRef.current) window.clearTimeout(badgeTimerRef.current);
     };
   }, []);
 
@@ -175,6 +180,48 @@ export function ProjectDrawer({
       copyTimerRef.current = null;
     }, 1800);
   };
+
+  const handleCopyBadge = async () => {
+    const origin = window.location.origin;
+    const badgeUrl = `${origin}/badge/${renderedProject.fullName}.svg`;
+    const linkUrl = `${origin}/p/${encodedSlug}`;
+    const md = `[![Blood Index](${badgeUrl})](${linkUrl})`;
+    const ok = await copyTextSafe(md);
+    if (!ok) return;
+    setBadgeCopied(true);
+    if (badgeTimerRef.current) window.clearTimeout(badgeTimerRef.current);
+    badgeTimerRef.current = window.setTimeout(() => {
+      setBadgeCopied(false);
+      badgeTimerRef.current = null;
+    }, 1800);
+  };
+
+  const dossier = dossiers[renderedProject.slug];
+  const isCoreBlood = renderedProject.fullName.toLowerCase() === "anomalyco/blood";
+  const purityOriginalPct =
+    dossier?.bwUniqueRatio !== undefined && dossier.bwUniqueRatio !== null
+      ? Math.round(dossier.bwUniqueRatio * 100)
+      : null;
+  const puritySharedPct =
+    dossier?.bwLines && dossier.bwSharedLines
+      ? Math.round((dossier.bwSharedLines / dossier.bwLines) * 100)
+      : null;
+  const manifestFilesLabel = [
+    dossier?.hasWorkspaceBlood ? "workspace.blood" : null,
+    dossier?.hasPackageBlood ? "package.blood" : null,
+    dossier?.hasPackageLock ? "package.lock" : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const hasDossierSpec = Boolean(
+    dossier &&
+      (dossier.bwLines ||
+        dossier.toolchain ||
+        dossier.caps?.length ||
+        dossier.ffiMode ||
+        dossier.deps?.length ||
+        manifestFilesLabel),
+  );
 
   const release = formatReleaseTag(renderedProject.latestRelease);
   const iconButton =
@@ -325,7 +372,37 @@ export function ProjectDrawer({
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
             )}
+            <button
+              type="button"
+              onClick={() => void handleCopyBadge()}
+              className="btn"
+              title="Copy Markdown README badge"
+            >
+              {badgeCopied ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-blood-lit" />
+                  Badge copied
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5" />
+                  README badge
+                </>
+              )}
+            </button>
           </div>
+
+          {isCoreBlood && (
+            <p className="mt-5 border-l-2 border-blood pl-3 text-[13px] leading-[1.45] text-ink-3">
+              Disambiguation: tracks Anomaly&apos;s Blood language (
+              <span className="font-mono-tech text-xs text-ink-2">
+                anomalyco/blood
+              </span>
+              , Dec 2026) — distinct from{" "}
+              <span className="font-mono-tech text-xs">jkindrix/blood</span>{" "}
+              (Rust/Vale).
+            </p>
+          )}
 
           <div className="mt-10 grid gap-x-10 gap-y-7 sm:grid-cols-2">
             <ScaleStrip
@@ -379,6 +456,119 @@ export function ProjectDrawer({
               </div>
             )}
           </dl>
+
+          {hasDossierSpec && dossier && (
+            <section className="mt-10">
+              <div className="flex items-baseline justify-between gap-4">
+                <h3 className="blood-heading text-[20px] text-ink">
+                  Manifest &amp; purity
+                </h3>
+                {manifestFilesLabel && (
+                  <span className="font-mono-tech truncate text-[11px] text-ink-3">
+                    {manifestFilesLabel}
+                  </span>
+                )}
+              </div>
+
+              {dossier.bwLines &&
+                dossier.bwUniqueLines !== undefined &&
+                dossier.bwUniqueLines !== null &&
+                purityOriginalPct !== null && (
+                  <div className="mt-4">
+                    <div className="flex items-baseline justify-between gap-4 text-[13px] tabular-nums">
+                      <span className="text-ink-2">
+                        {formatNumber(dossier.bwUniqueLines)} unique LOC
+                      </span>
+                      <span
+                        className={
+                          puritySharedPct && puritySharedPct >= 50
+                            ? "font-medium text-blood-lit"
+                            : "text-ink-3"
+                        }
+                      >
+                        {purityOriginalPct}% original
+                        {puritySharedPct && puritySharedPct > 0
+                          ? ` · ${puritySharedPct}% shared/vendored`
+                          : ""}
+                      </span>
+                    </div>
+                    <div
+                      aria-hidden="true"
+                      className="mt-2 flex h-1.5 w-full overflow-hidden bg-white/[0.08]"
+                    >
+                      <span
+                        className="h-full bg-blood"
+                        style={{
+                          width: `${Math.max(2, Math.min(100, purityOriginalPct))}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+              <dl className="mt-4 text-[13px] tabular-nums [&>div]:flex [&>div]:justify-between [&>div]:gap-6 [&>div]:border-t [&>div]:border-rule [&>div]:py-2.5 [&>div:last-child]:border-b [&_dd]:text-right [&_dt]:shrink-0 [&_dt]:text-ink-3">
+                {dossier.toolchain && (
+                  <div>
+                    <dt>Toolchain pin</dt>
+                    <dd className="font-mono-tech text-xs leading-5">
+                      <span>v{dossier.toolchain}</span>
+                      {dossier.preSecurityHardening && (
+                        <span className="ml-2 font-sans text-[12px] font-medium text-blood-lit">
+                          pre-v0.0.23 (7 GHSAs fixed)
+                        </span>
+                      )}
+                    </dd>
+                  </div>
+                )}
+                {dossier.ffiMode && (
+                  <div>
+                    <dt>FFI boundary</dt>
+                    <dd className="text-ink-2">
+                      {dossier.ffiMode === "pure" ? (
+                        <span className="text-ink">Pure Blood · 0 FFI</span>
+                      ) : dossier.ffiMode === "dep-ffi" ? (
+                        <span>First-party dep FFI</span>
+                      ) : (
+                        <span>
+                          Direct FFI
+                          {dossier.ffiSymbols
+                            ? ` · ${dossier.ffiSymbols.toLocaleString()} symbols`
+                            : ""}
+                          {dossier.ffiLibs && dossier.ffiLibs.length > 0
+                            ? ` (${dossier.ffiLibs.slice(0, 3).join(", ")}${dossier.ffiLibs.length > 3 ? ` +${dossier.ffiLibs.length - 3}` : ""})`
+                            : ""}
+                        </span>
+                      )}
+                    </dd>
+                  </div>
+                )}
+                {dossier.caps && dossier.caps.length > 0 && (
+                  <div>
+                    <dt>Authority caps</dt>
+                    <dd className="font-mono-tech text-xs leading-5 text-ink-2">
+                      {dossier.caps.map((c) => `.${c}`).join("  ")}
+                    </dd>
+                  </div>
+                )}
+                {dossier.deps && dossier.deps.length > 0 && (
+                  <div>
+                    <dt>Manifest deps</dt>
+                    <dd className="font-mono-tech text-xs leading-5 text-ink-2">
+                      {dossier.deps
+                        .slice(0, 8)
+                        .map((d) =>
+                          d.source === "Blood" ? `pkg/${d.name}` : d.name,
+                        )
+                        .join(" · ")}
+                      {dossier.deps.length > 8
+                        ? ` +${dossier.deps.length - 8}`
+                        : ""}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </section>
+          )}
 
           {renderedProject.highlights.length > 0 && (
             <section className="mt-10">

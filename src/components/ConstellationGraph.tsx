@@ -418,7 +418,8 @@ export function ConstellationGraph({
           focusId !== null &&
           (edge.source === focusId || edge.target === focusId);
 
-        const isOfficialEdge = edge.source === "b:anomalyco";
+        const isOfficialEdge =
+          edge.source === "b:anomalyco" || edge.source.startsWith("pkg:");
 
         if (isHighlighted) {
           highlightedEdges.push({
@@ -545,6 +546,45 @@ export function ConstellationGraph({
             ctx.lineWidth = 1 / cam.scale;
             ctx.stroke();
           }
+        } else if (node.kind === "package") {
+          const isBloodPkg = node.packageInfo?.source === "Blood";
+          const r = node.radius * boost * (isFocused ? 1.15 : 1);
+
+          if (isFocused || isSelected) {
+            ctx.beginPath();
+            ctx.rect(
+              pos.x - r - 4 / cam.scale,
+              pos.y - r - 4 / cam.scale,
+              (r + 4 / cam.scale) * 2,
+              (r + 4 / cam.scale) * 2,
+            );
+            ctx.strokeStyle = isBloodPkg
+              ? "rgba(220, 31, 58, 0.82)"
+              : "rgba(255, 255, 255, 0.72)";
+            ctx.lineWidth = 1.4 / cam.scale;
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = isBloodPkg ? "#18080c" : "#141418";
+          ctx.fillRect(pos.x - r, pos.y - r, r * 2, r * 2);
+          ctx.strokeStyle = isBloodPkg
+            ? "#dc1f3a"
+            : isFocused || isSelected
+              ? "#ffffff"
+              : "rgba(255, 255, 255, 0.55)";
+          ctx.lineWidth = (isBloodPkg || isFocused ? 1.7 : 1.15) / cam.scale;
+          ctx.strokeRect(pos.x - r, pos.y - r, r * 2, r * 2);
+
+          const shortCode = (node.packageInfo?.name || node.label)
+            .replace(/^pkg\//, "")
+            .split("/")[0]
+            .slice(0, 3)
+            .toUpperCase();
+          ctx.font = `600 ${Math.max(7.5, r * 0.62)}px "IBM Plex Mono", monospace`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = isBloodPkg ? "#f5455e" : "#f8f6f5";
+          ctx.fillText(shortCode, pos.x, pos.y + 0.5);
         } else {
           const isAnomalyHub = node.id === "b:anomalyco";
           const r = node.radius * boost * (isFocused ? 1.12 : 1);
@@ -611,13 +651,19 @@ export function ConstellationGraph({
                 ? 2
                 : node.id === "b:anomalyco"
                   ? 3
-                  : official
-                    ? 4
-                    : node.kind === "builder"
-                      ? node.degree >= 2
+                  : node.kind === "package"
+                    ? node.degree >= 8
+                      ? 3
+                      : node.degree >= 4
                         ? 5
-                        : 7
-                      : 6;
+                        : 6
+                    : official
+                      ? 4
+                      : node.kind === "builder"
+                        ? node.degree >= 2
+                          ? 5
+                          : 7
+                        : 6;
         const wanted =
           rank <= 5 || showAllLabels || stars >= 80 || cam.scale >= 0.95;
         if (wanted && !dimmed) {
@@ -628,14 +674,20 @@ export function ConstellationGraph({
             y: pos.y,
             r: reach,
             rank,
-            stars,
-            strong: rank === 0 || node.id === "b:anomalyco",
+            stars: node.kind === "package" ? node.degree * 100 : stars,
+            strong:
+              rank === 0 ||
+              node.id === "b:anomalyco" ||
+              (node.kind === "package" && node.degree >= 8),
             color:
               rank === 0
                 ? "#ffffff"
-                : node.id === "b:anomalyco" || official
+                : node.id === "b:anomalyco" ||
+                    official ||
+                    (node.kind === "package" &&
+                      node.packageInfo?.source === "Blood")
                   ? "#f5455e"
-                  : node.kind === "builder"
+                  : node.kind === "builder" || node.kind === "package"
                     ? "#f8f6f5"
                     : "#c6c4c5",
           });
@@ -648,7 +700,7 @@ export function ConstellationGraph({
         if (n.kind === "project") drawNode(n);
       }
       for (const n of graph.nodes) {
-        if (n.kind === "builder") drawNode(n);
+        if (n.kind === "builder" || n.kind === "package") drawNode(n);
       }
 
       // Labels hold a constant 12px on screen and are placed by rank. Each tries

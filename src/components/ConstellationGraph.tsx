@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Info, Maximize2, Minus, Plus, RotateCcw, X } from "lucide-react";
+import { Maximize2, Minus, Plus } from "lucide-react";
 import type {
   ConstellationGraphData,
   GraphLayoutMode,
@@ -30,7 +30,16 @@ interface RenderNodePos {
   ty: number;
 }
 
-const ORBIT_LABEL_RADIUS = 695;
+const ORBIT_ARC_RADIUS = 612;
+const ORBIT_LABEL_RADIUS = 636;
+/** Below this width layer names do not fit beside the ring; show their number. */
+const SMALL_STAGE = 560;
+const SANS = '"Inter", "Helvetica Neue", Arial, sans-serif';
+
+/** Nodes grow slightly in world units when zoomed out, so avatars stay readable. */
+function nodeBoost(scale: number): number {
+  return Math.max(1, Math.min(1.55, 0.82 / scale));
+}
 
 function getBuilderInitials(node: GraphNode): string {
   const source = (node.builder?.name || node.builder?.handle || node.label)
@@ -57,7 +66,6 @@ export function ConstellationGraph({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [mobileLegendOpen, setMobileLegendOpen] = useState(false);
   const [size, setSize] = useState<{ w: number; h: number }>({ w: 960, h: 620 });
 
   const cameraRef = useRef<Camera>({ x: 0, y: 0, scale: 0.65 });
@@ -94,11 +102,19 @@ export function ConstellationGraph({
   } | null>(null);
   const lastClickRef = useRef<{ id: string; at: number } | null>(null);
 
+  // The force layout settles into a disc; stretch it to the stage's own aspect so
+  // the constellation fills the frame and horizontal labels get horizontal room.
+  const aspect = size.w / Math.max(1, size.h);
+  const stretchX =
+    layoutMode === "orbit" ? 1 : Math.max(1, Math.min(1.8, aspect * 0.96));
+  const stretchY =
+    layoutMode === "orbit" ? 1 : Math.max(1, Math.min(1.5, 0.92 / aspect));
+
   useEffect(() => {
     const posMap = positionsRef.current;
     for (const node of graph.nodes) {
-      const tx = layoutMode === "orbit" ? node.orbitX : node.x;
-      const ty = layoutMode === "orbit" ? node.orbitY : node.y;
+      const tx = layoutMode === "orbit" ? node.orbitX : node.x * stretchX;
+      const ty = layoutMode === "orbit" ? node.orbitY : node.y * stretchY;
       const existing = posMap.get(node.id);
       if (existing) {
         existing.tx = tx;
@@ -108,7 +124,7 @@ export function ConstellationGraph({
       }
     }
     scheduleDrawRef.current();
-  }, [graph, layoutMode]);
+  }, [graph, layoutMode, stretchX, stretchY]);
 
   useEffect(() => {
     for (const node of graph.nodes) {
@@ -169,8 +185,8 @@ export function ConstellationGraph({
       }
       for (const ring of graph.stackRings) {
         if (visibleLayerIds.size > 0 && !visibleLayerIds.has(ring.id)) continue;
-        const lx = Math.cos(ring.midAngle) * (ORBIT_LABEL_RADIUS + 40);
-        const ly = Math.sin(ring.midAngle) * (ORBIT_LABEL_RADIUS + 20);
+        const lx = Math.cos(ring.midAngle) * ORBIT_LABEL_RADIUS;
+        const ly = Math.sin(ring.midAngle) * ORBIT_LABEL_RADIUS;
         if (lx < minX) minX = lx;
         if (lx > maxX) maxX = lx;
         if (ly < minY) minY = ly;
@@ -178,12 +194,20 @@ export function ConstellationGraph({
       }
     }
 
-    const spanX = Math.max(260, maxX - minX + 200);
-    const spanY = Math.max(260, maxY - minY + 200);
-    const pad = size.w < 640 ? 0.86 : 0.9;
+    const orbit = layoutMode === "orbit";
+    const margin = orbit ? 20 : 90;
+    const spanX = Math.max(260, maxX - minX + margin);
+    const spanY = Math.max(260, maxY - minY + margin);
+    const pad = 0.96;
+    // Layer names keep a constant screen size outside the ring, so reserve pixels
+    const labelW = orbit ? (size.w < SMALL_STAGE ? 26 : 125) : 0;
+    const labelH = orbit ? 14 : 0;
     const scale = Math.min(
       1.35,
-      Math.max(0.24, Math.min((size.w * pad) / spanX, (size.h * pad) / spanY)),
+      Math.max(0.24, Math.min(
+          (size.w * pad - labelW * 2) / spanX,
+          (size.h * pad - labelH * 2) / spanY,
+        )),
     );
 
     targetCameraRef.current = {
@@ -197,6 +221,39 @@ export function ConstellationGraph({
   useEffect(() => {
     fitToView();
   }, [fitToView]);
+
+  // Selecting a node frames it with its connections; below `lg` the inspector
+  // covers the lower part of the stage, so centre on what stays visible.
+  useEffect(() => {
+    if (!selectedNodeId) return;
+    const ids = [selectedNodeId, ...(graph.neighbors.get(selectedNodeId) ?? [])];
+    const pts = ids
+      .filter((id) => visibleNodeIds.has(id))
+      .map((id) => positionsRef.current.get(id))
+      .filter((p): p is RenderNodePos => Boolean(p));
+    if (pts.length === 0) return;
+    const xs = pts.map((p) => p.tx);
+    const ys = pts.map((p) => p.ty);
+    const minX = Math.min(...xs);
+    const maxX = Math.max(...xs);
+    const minY = Math.min(...ys);
+    const maxY = Math.max(...ys);
+    const covered = window.innerWidth < 1024 ? size.h * 0.52 : 0;
+    const scale = Math.max(
+      0.5,
+      Math.min(
+        1.15,
+        (size.w * 0.86) / (maxX - minX + 220),
+        ((size.h - covered) * 0.86) / (maxY - minY + 160),
+      ),
+    );
+    targetCameraRef.current = {
+      x: (minX + maxX) / 2,
+      y: (minY + maxY) / 2 + covered / 2 / scale,
+      scale,
+    };
+    scheduleDrawRef.current();
+  }, [selectedNodeId, graph, visibleNodeIds, stretchX, stretchY, size.w, size.h]);
 
   const screenToWorld = useCallback(
     (sx: number, sy: number, cam: Camera = cameraRef.current) => ({
@@ -220,7 +277,7 @@ export function ConstellationGraph({
         const nx = pos ? pos.x : node.x;
         const ny = pos ? pos.y : node.y;
         const d = Math.hypot(x - nx, y - ny);
-        const threshold = node.radius + hitPad;
+        const threshold = node.radius * nodeBoost(cam.scale) + hitPad;
         if (d <= threshold && d < bestDist) {
           best = node;
           bestDist = d;
@@ -300,76 +357,41 @@ export function ConstellationGraph({
       ctx.fillStyle = "#000000";
       ctx.fillRect(0, 0, size.w, size.h);
 
-      // Architectural coordinate grid
-      const gridStep = Math.max(36, Math.round(72 * cam.scale));
-      const offX =
-        (((size.w / 2 - cam.x * cam.scale) % gridStep) + gridStep) % gridStep;
-      const offY =
-        (((size.h / 2 - cam.y * cam.scale) % gridStep) + gridStep) % gridStep;
-
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.032)";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (let gx = offX; gx < size.w; gx += gridStep) {
-        ctx.moveTo(gx, 0);
-        ctx.lineTo(gx, size.h);
-      }
-      for (let gy = offY; gy < size.h; gy += gridStep) {
-        ctx.moveTo(0, gy);
-        ctx.lineTo(size.w, gy);
-      }
-      ctx.stroke();
-
       ctx.translate(size.w / 2, size.h / 2);
       ctx.scale(cam.scale, cam.scale);
       ctx.translate(-cam.x, -cam.y);
 
+      const px = 1 / cam.scale;
+      const boost = nodeBoost(cam.scale);
+      const placed: Array<[number, number, number, number]> = [];
+
+      // Orbit: one labelled arc per stack layer
       if (layoutMode === "orbit") {
-        ctx.save();
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
-        ctx.lineWidth = 1 / cam.scale;
-        ctx.setLineDash([4 / cam.scale, 6 / cam.scale]);
-        for (const r of [240, 505, 570]) {
-          ctx.beginPath();
-          ctx.arc(0, 0, r, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-        ctx.setLineDash([]);
-
-        const labelFontSize =
-          10.5 / Math.max(0.52, Math.min(1.1, cam.scale));
-        ctx.font = `500 ${labelFontSize}px "IBM Plex Mono", monospace`;
-        ctx.textAlign = "center";
+        ctx.font = `500 ${12 * px}px ${SANS}`;
         ctx.textBaseline = "middle";
-        const padX = 7 / Math.max(0.52, Math.min(1.1, cam.scale));
-        const padY = 4 / Math.max(0.52, Math.min(1.1, cam.scale));
-
         for (const ring of graph.stackRings) {
-          const lx = Math.cos(ring.midAngle) * ORBIT_LABEL_RADIUS;
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.5)";
+          ctx.lineWidth = 1.5 * px;
+          ctx.beginPath();
+          ctx.arc(0, 0, ORBIT_ARC_RADIUS, ring.startAngle, ring.endAngle);
+          ctx.stroke();
+
+          const cos = Math.cos(ring.midAngle);
+          ctx.textAlign = cos > 0.25 ? "left" : cos < -0.25 ? "right" : "center";
+          ctx.fillStyle = "#c6c4c5";
+          const text =
+            size.w < SMALL_STAGE
+              ? ring.index
+              : `${ring.index} ${ring.name.split(/[&,]/)[0].trim()}`;
+          const lx = cos * ORBIT_LABEL_RADIUS;
           const ly = Math.sin(ring.midAngle) * ORBIT_LABEL_RADIUS;
-          const label = `${ring.index} · ${ring.name.split(/[&,]/)[0].trim().toUpperCase()}`;
-          const m = ctx.measureText(label);
-          const bw = m.width + padX * 2;
-          const bh = labelFontSize + padY * 2;
+          ctx.fillText(text, lx, ly);
 
-          ctx.fillStyle = "rgba(0, 0, 0, 0.86)";
-          ctx.fillRect(lx - bw / 2, ly - bh / 2, bw, bh);
-          ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
-          ctx.lineWidth = 0.8 / cam.scale;
-          ctx.strokeRect(lx - bw / 2, ly - bh / 2, bw, bh);
-
-          ctx.fillStyle = "rgba(255, 255, 255, 0.62)";
-          ctx.fillText(label, lx, ly);
+          // Reserve the space, so node labels never print over a layer name
+          const w = ctx.measureText(text).width + 8 * px;
+          const x0 = cos > 0.25 ? lx - 4 * px : cos < -0.25 ? lx - w : lx - w / 2;
+          placed.push([x0, ly - 9 * px, x0 + w, ly + 9 * px]);
         }
-        ctx.restore();
-      } else {
-        ctx.save();
-        ctx.strokeStyle = "rgba(220, 31, 58, 0.14)";
-        ctx.lineWidth = 1 / cam.scale;
-        ctx.beginPath();
-        ctx.arc(0, 0, 210, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
       }
 
       const highlightedEdges: Array<{
@@ -415,10 +437,10 @@ export function ConstellationGraph({
           !searchHighlightIds.has(edge.source) &&
           !searchHighlightIds.has(edge.target);
 
-        const alpha = focusId ? 0.025 : isSearchDimmed ? 0.02 : 0.11;
+        const alpha = focusId ? 0.07 : isSearchDimmed ? 0.05 : 0.3;
 
         ctx.strokeStyle = isOfficialEdge
-          ? `rgba(220, 31, 58, ${focusId ? 0.05 : 0.24})`
+          ? `rgba(220, 31, 58, ${focusId ? 0.14 : 0.62})`
           : `rgba(255, 255, 255, ${alpha})`;
         ctx.lineWidth = (0.75 + edge.weight * 0.2) / cam.scale;
         ctx.beginPath();
@@ -438,6 +460,19 @@ export function ConstellationGraph({
         ctx.stroke();
       }
 
+      const bodies: Array<{ id: string; x: number; y: number; r: number }> = [];
+      const labels: Array<{
+        id: string;
+        text: string;
+        x: number;
+        y: number;
+        r: number;
+        rank: number;
+        stars: number;
+        strong: boolean;
+        color: string;
+      }> = [];
+
       const drawNode = (node: GraphNode) => {
         if (!visibleNodeIds.has(node.id)) return;
         const pos = positionsRef.current.get(node.id);
@@ -455,13 +490,16 @@ export function ConstellationGraph({
           (focusId !== null && !isNeighbor) ||
           (focusId === null && !isSearchMatch);
 
-        const alpha = dimmed ? 0.1 : 1;
+        const alpha = dimmed ? 0.24 : 1;
+
+        const reach = node.radius * boost * (node.kind === "project" ? 1.18 : 1);
+        if (!dimmed) bodies.push({ id: node.id, x: pos.x, y: pos.y, r: reach });
 
         ctx.save();
         ctx.globalAlpha = alpha;
 
         if (node.kind === "project") {
-          const r = node.radius * (isFocused ? 1.24 : 1);
+          const r = node.radius * boost * (isFocused ? 1.24 : 1);
           const isOfficial = Boolean(node.project?.official);
           const isBreakout = node.project?.status === "breakout";
 
@@ -492,11 +530,8 @@ export function ConstellationGraph({
             ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
             ctx.fillStyle = isFocused
               ? "#ffffff"
-              : "rgba(255, 255, 255, 0.56)";
+              : "#99979a";
             ctx.fill();
-            ctx.strokeStyle = "rgba(255, 255, 255, 0.82)";
-            ctx.lineWidth = 0.8 / cam.scale;
-            ctx.stroke();
           }
 
           if (
@@ -512,7 +547,7 @@ export function ConstellationGraph({
           }
         } else {
           const isAnomalyHub = node.id === "b:anomalyco";
-          const r = node.radius * (isFocused ? 1.12 : 1);
+          const r = node.radius * boost * (isFocused ? 1.12 : 1);
           const img = avatarImagesRef.current.get(node.id);
           const isBroken = brokenAvatarsRef.current.has(node.id);
 
@@ -542,12 +577,12 @@ export function ConstellationGraph({
             ctx.drawImage(img, pos.x - r, pos.y - r, r * 2, r * 2);
             ctx.filter = "none";
           } else {
-            ctx.font = `600 ${Math.max(8, r * 0.78)}px "IBM Plex Mono", monospace`;
+            ctx.font = `600 ${Math.max(8, r * 0.78)}px ${SANS}`;
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
             ctx.fillStyle = isAnomalyHub
-              ? "#ff7083"
-              : "rgba(255, 255, 255, 0.82)";
+              ? "#f5455e"
+              : "#f8f6f5";
             ctx.fillText(getBuilderInitials(node), pos.x, pos.y + 0.5);
           }
           ctx.restore();
@@ -564,49 +599,46 @@ export function ConstellationGraph({
           ctx.stroke();
         }
 
-        const shouldLabel =
-          isFocused ||
-          isSelected ||
-          (focusId !== null && isNeighbor) ||
-          (searchHighlightIds !== null && isSearchMatch) ||
-          showAllLabels ||
-          node.id === "b:anomalyco" ||
-          (node.kind === "builder" && (node.degree >= 2 || cam.scale >= 0.95)) ||
-          (node.kind === "project" &&
-            (node.project?.official ||
-              (node.project?.stars ?? 0) >= 80 ||
-              cam.scale >= 1.1));
-
-        if (shouldLabel && !dimmed) {
-          const fontSize =
-            (node.kind === "builder" ? 10.5 : 10) /
-            Math.max(0.65, Math.min(1.25, cam.scale));
-          ctx.font = `${isFocused || isSelected || node.id === "b:anomalyco" ? "600" : "400"} ${fontSize}px "IBM Plex Mono", monospace`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "top";
-          const labelY = pos.y + node.radius + 5 / cam.scale;
-          const text = node.label;
-
-          const metrics = ctx.measureText(text);
-          const padX = 3.5 / cam.scale;
-          const padY = 1.5 / cam.scale;
-          ctx.fillStyle = "rgba(0, 0, 0, 0.82)";
-          ctx.fillRect(
-            pos.x - metrics.width / 2 - padX,
-            labelY - padY,
-            metrics.width + padX * 2,
-            fontSize + padY * 2,
-          );
-
-          ctx.fillStyle =
-            isFocused || isSelected
-              ? "#ffffff"
-              : node.id === "b:anomalyco" || node.project?.official
-                ? "#ff7083"
-                : node.kind === "builder"
-                  ? "rgba(255, 255, 255, 0.86)"
-                  : "rgba(255, 255, 255, 0.68)";
-          ctx.fillText(text, pos.x, labelY);
+        // Lower rank wins when labels compete for the same space.
+        const official = Boolean(node.project?.official);
+        const stars = node.project?.stars ?? node.builder?.totalStars ?? 0;
+        const rank =
+          isFocused || isSelected
+            ? 0
+            : focusId !== null
+              ? 1
+              : searchHighlightIds !== null
+                ? 2
+                : node.id === "b:anomalyco"
+                  ? 3
+                  : official
+                    ? 4
+                    : node.kind === "builder"
+                      ? node.degree >= 2
+                        ? 5
+                        : 7
+                      : 6;
+        const wanted =
+          rank <= 5 || showAllLabels || stars >= 80 || cam.scale >= 0.95;
+        if (wanted && !dimmed) {
+          labels.push({
+            id: node.id,
+            text: node.label,
+            x: pos.x,
+            y: pos.y,
+            r: reach,
+            rank,
+            stars,
+            strong: rank === 0 || node.id === "b:anomalyco",
+            color:
+              rank === 0
+                ? "#ffffff"
+                : node.id === "b:anomalyco" || official
+                  ? "#f5455e"
+                  : node.kind === "builder"
+                    ? "#f8f6f5"
+                    : "#c6c4c5",
+          });
         }
 
         ctx.restore();
@@ -617,6 +649,71 @@ export function ConstellationGraph({
       }
       for (const n of graph.nodes) {
         if (n.kind === "builder") drawNode(n);
+      }
+
+      // Labels hold a constant 12px on screen and are placed by rank. Each tries
+      // below, above, right, then left of its node; one that would collide with a
+      // label, leave the stage or cover another node waits for a closer zoom.
+      labels.sort((a, b) => a.rank - b.rank || b.stars - a.stars);
+      const stageL = cam.x - (size.w / 2) * px;
+      const stageR = cam.x + (size.w / 2) * px;
+      const lineH = 14 * px;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.lineJoin = "round";
+      for (const l of labels) {
+        ctx.font = `${l.strong ? 600 : 500} ${12 * px}px ${SANS}`;
+        const half = ctx.measureText(l.text).width / 2 + 3 * px;
+        const cx = Math.min(stageR - half, Math.max(stageL + half, l.x));
+        const gap = 5 * px;
+        const spots: Array<[number, number]> = [
+          [cx, l.y + l.r + gap],
+          [cx, l.y - l.r - gap - lineH],
+          [l.x + l.r + gap + half, l.y - lineH / 2],
+          [l.x - l.r - gap - half, l.y - lineH / 2],
+        ];
+        let best: { x: number; y: number; hits: number; near: number } | null =
+          null;
+        for (const [x, y] of spots) {
+          const x0 = x - half;
+          const x1 = x + half;
+          const y1 = y + lineH;
+          if (x0 < stageL - px || x1 > stageR + px) continue;
+          if (
+            placed.some((o) => x0 < o[2] && x1 > o[0] && y < o[3] && y1 > o[1])
+          ) {
+            continue;
+          }
+          let hits = 0;
+          let near = 0;
+          for (const b of bodies) {
+            if (b.id === l.id) continue;
+            const dx = b.x - Math.max(x0, Math.min(x1, b.x));
+            const dy = b.y - Math.max(y, Math.min(y1, b.y));
+            const d = Math.hypot(dx, dy) - b.r;
+            if (d < 0) hits++;
+            else if (d < 4 * px) near++;
+          }
+          if (!best || hits * 10 + near < best.hits * 10 + best.near) {
+            best = { x, y, hits, near };
+          }
+          if (hits + near === 0) break;
+        }
+        // The hub and anything in focus are always named, even in a crowd. Official
+        // repos may sit close to a neighbour; for the rest that reads as ambiguous.
+        if (!best || (best.hits > 0 && l.rank > 3)) continue;
+        if (best.near > 0 && l.rank > 4) continue;
+        placed.push([best.x - half, best.y, best.x + half, best.y + lineH]);
+        if (best.hits > 0) {
+          // A halo is not enough over a solid node, so back the text fully
+          ctx.fillStyle = "#000000";
+          ctx.fillRect(best.x - half, best.y - px, half * 2, lineH + px);
+        }
+        ctx.strokeStyle = "rgba(0, 0, 0, 0.88)";
+        ctx.lineWidth = 4 * px;
+        ctx.strokeText(l.text, best.x, best.y);
+        ctx.fillStyle = l.color;
+        ctx.fillText(l.text, best.x, best.y);
       }
 
       ctx.restore();
@@ -659,9 +756,9 @@ export function ConstellationGraph({
   ]);
 
   const handleWheel = useCallback(
-    (e: React.WheelEvent<HTMLCanvasElement>) => {
+    (e: WheelEvent) => {
       e.preventDefault();
-      const rect = e.currentTarget.getBoundingClientRect();
+      const rect = canvasRef.current!.getBoundingClientRect();
       const sx = e.clientX - rect.left;
       const sy = e.clientY - rect.top;
       const before = screenToWorld(sx, sy);
@@ -680,6 +777,15 @@ export function ConstellationGraph({
     },
     [screenToWorld, size.w, size.h],
   );
+
+  // React registers wheel listeners as passive, so preventDefault only works
+  // from a native listener; without it the page scrolls while the graph zooms.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    canvas.addEventListener("wheel", handleWheel, { passive: false });
+    return () => canvas.removeEventListener("wheel", handleWheel);
+  }, [handleWheel]);
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -889,14 +995,18 @@ export function ConstellationGraph({
     scheduleDrawRef.current();
   };
 
+  const zoomButton =
+    "flex h-11 w-11 cursor-pointer items-center justify-center text-ink-2 transition-colors hover:bg-white/[0.08] hover:text-ink sm:pointer-fine:h-9 sm:pointer-fine:w-9";
+
   return (
     <div
       ref={containerRef}
-      className="relative h-[56vh] min-h-[360px] sm:h-[64vh] sm:min-h-[480px] max-h-[820px] w-full overflow-hidden border border-white/[0.12] bg-black select-none"
+      className="relative h-full w-full overflow-hidden bg-black select-none"
     >
       <canvas
         ref={canvasRef}
-        onWheel={handleWheel}
+        role="img"
+        aria-label="Constellation of Blood builders and the repositories they work on"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerEnd}
@@ -907,100 +1017,33 @@ export function ConstellationGraph({
         }`}
       />
 
-      {/* Minimal zoom & reset control rail */}
-      <div className="absolute top-3 right-3 flex flex-col border border-white/[0.14] bg-black/85 backdrop-blur-md">
+      <div className="absolute top-0 right-0 flex border-b border-l border-rule bg-black">
         <button
           type="button"
           onClick={() => zoomBy(1.25)}
           aria-label="Zoom in"
           title="Zoom in"
-          className="flex h-10 w-10 sm:h-8 sm:w-8 cursor-pointer items-center justify-center border-b border-white/[0.08] text-white/66 transition-colors hover:bg-white/[0.06] hover:text-white"
+          className={zoomButton}
         >
-          <Plus className="h-3.5 w-3.5" />
+          <Plus className="h-4 w-4" />
         </button>
         <button
           type="button"
           onClick={() => zoomBy(0.8)}
           aria-label="Zoom out"
           title="Zoom out"
-          className="flex h-10 w-10 sm:h-8 sm:w-8 cursor-pointer items-center justify-center border-b border-white/[0.08] text-white/66 transition-colors hover:bg-white/[0.06] hover:text-white"
+          className={zoomButton}
         >
-          <Minus className="h-3.5 w-3.5" />
+          <Minus className="h-4 w-4" />
         </button>
         <button
           type="button"
           onClick={fitToView}
           aria-label="Fit graph to view"
-          title="Reset & fit view"
-          className="flex h-10 w-10 sm:h-8 sm:w-8 cursor-pointer items-center justify-center text-white/66 transition-colors hover:bg-white/[0.06] hover:text-white"
+          title="Fit graph to view"
+          className={zoomButton}
         >
-          {selectedNodeId ? (
-            <RotateCcw className="h-3.5 w-3.5" />
-          ) : (
-            <Maximize2 className="h-3.5 w-3.5" />
-          )}
-        </button>
-      </div>
-
-      {/* Desktop legend top-left */}
-      <div className="pointer-events-none absolute top-3 left-3 hidden sm:flex items-center gap-4 border border-white/[0.1] bg-black/80 px-3 py-1.5 font-mono-tech text-[10px] text-white/66 backdrop-blur-md">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full border border-white/60 bg-white/15" />
-          Builder
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rotate-45 bg-[#dc1f3a]" />
-          Official Core
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rotate-45 bg-white" />
-          Breakout
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-white/55" />
-          Community
-        </span>
-        <span className="text-white/58">· Drag to pan · Scroll to zoom</span>
-      </div>
-
-      {/* Compact mobile legend toggle pill (bottom-left) */}
-      <div className="absolute bottom-3 left-3 sm:hidden">
-        {mobileLegendOpen && (
-          <div className="mb-2 flex flex-col gap-1.5 border border-white/[0.14] bg-black/92 px-3 py-2.5 font-mono-tech text-[10px] text-white/74 backdrop-blur-md">
-            <span className="inline-flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full border border-white/60 bg-white/15" />
-              Builder
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <span className="h-2 w-2 rotate-45 bg-[#dc1f3a]" />
-              Official Core
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <span className="h-2 w-2 rotate-45 bg-white" />
-              Breakout
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-white/55" />
-              Community
-            </span>
-            <span className="pt-1 text-[9.5px] text-white/54">
-              Pinch to zoom · Drag to pan · Tap node
-            </span>
-          </div>
-        )}
-        <button
-          type="button"
-          onClick={() => setMobileLegendOpen((v) => !v)}
-          aria-expanded={mobileLegendOpen}
-          aria-label={mobileLegendOpen ? "Hide graph legend" : "Show graph legend"}
-          className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 border border-white/[0.16] bg-black/88 px-2.5 py-1 font-mono-tech text-[10px] text-white/75 backdrop-blur-md transition-colors hover:border-white/35 hover:text-white"
-        >
-          {mobileLegendOpen ? (
-            <X className="h-3 w-3" />
-          ) : (
-            <Info className="h-3 w-3" />
-          )}
-          <span>Legend</span>
+          <Maximize2 className="h-3.5 w-3.5" />
         </button>
       </div>
     </div>

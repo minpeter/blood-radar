@@ -45,7 +45,7 @@ export function BuilderAvatar({
       <span
         role="img"
         aria-label={alt ?? name}
-        className={`inline-flex shrink-0 items-center justify-center border border-white/[0.18] bg-[#141418] font-mono-tech text-[10px] font-medium uppercase text-white/78 select-none ${shapeClass} ${className}`}
+        className={`inline-flex shrink-0 items-center justify-center bg-rule text-[10px] font-semibold uppercase text-ink select-none ${shapeClass} ${className}`}
       >
         {getInitials(name, handle)}
       </span>
@@ -59,7 +59,7 @@ export function BuilderAvatar({
       loading={loading}
       decoding={decoding}
       onError={() => setFailed(true)}
-      className={`shrink-0 bg-[#141418] object-cover ${shapeClass} ${className}`}
+      className={`shrink-0 bg-rule-2 object-cover ${shapeClass} ${className}`}
     />
   );
 }

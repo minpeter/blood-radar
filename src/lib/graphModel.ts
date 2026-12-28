@@ -77,6 +77,52 @@ function resolveProjectStackLayer(
   return stackLayers[stackLayers.length - 1]?.id || "ai";
 }
 
+/**
+ * Orbit layout for builders: ordered by the direction of their own projects and
+ * spread evenly, so links run outward instead of crossing the whole disc. The
+ * most prolific sit on an inner ring; the rest alternate over three outer ones,
+ * which is what keeps ~100 avatars from overlapping.
+ */
+function placeOrbitBuilders(builders: GraphNode[], projects: GraphNode[]) {
+  const pull = new Map<string, { x: number; y: number }>();
+  for (const p of projects) {
+    const len = Math.hypot(p.orbitX, p.orbitY) || 1;
+    for (const credit of p.project?.builders ?? []) {
+      const id = `b:${credit.handle.toLowerCase()}`;
+      const v = pull.get(id) ?? { x: 0, y: 0 };
+      v.x += p.orbitX / len;
+      v.y += p.orbitY / len;
+      pull.set(id, v);
+    }
+  }
+  const heading = (n: GraphNode) => {
+    const v = pull.get(n.id);
+    return v ? Math.atan2(v.y, v.x) : 0;
+  };
+
+  const place = (ring: GraphNode[], radii: number[]) => {
+    const sorted = [...ring].sort(
+      (a, b) => heading(a) - heading(b) || a.id.localeCompare(b.id),
+    );
+    const step = (Math.PI * 2) / Math.max(1, sorted.length);
+    let sx = 0;
+    let sy = 0;
+    sorted.forEach((n, i) => {
+      sx += Math.cos(heading(n) - i * step);
+      sy += Math.sin(heading(n) - i * step);
+    });
+    const turn = Math.atan2(sy, sx);
+    sorted.forEach((n, i) => {
+      const r = radii[i % radii.length];
+      n.orbitX = Math.cos(turn + i * step) * r;
+      n.orbitY = Math.sin(turn + i * step) * r;
+    });
+  };
+
+  place(builders.slice(0, 13), [135]);
+  place(builders.slice(13), [240, 300, 360]);
+}
+
 export function buildConstellationGraph(
   dataset: BloodDataset,
 ): ConstellationGraphData {
@@ -123,7 +169,6 @@ export function buildConstellationGraph(
         : idx < 42
           ? 340
           : 470;
-    const orbitRadius = isAnomaly ? 0 : idx < 14 ? 190 : 285;
     const id = `b:${b.handle.toLowerCase()}`;
 
     const radius = isAnomaly
@@ -137,8 +182,8 @@ export function buildConstellationGraph(
       sublabel: b.name,
       x: Math.cos(angle) * ringRadius,
       y: Math.sin(angle) * ringRadius,
-      orbitX: Math.cos(angle) * orbitRadius,
-      orbitY: Math.sin(angle) * orbitRadius,
+      orbitX: 0, // placed by placeOrbitBuilders once project angles are known
+      orbitY: 0,
       radius,
       degree: 0,
       builder: b,
@@ -251,6 +296,11 @@ export function buildConstellationGraph(
 
     cursorAngle = endAngle + sectorGap;
   }
+
+  placeOrbitBuilders(
+    nodes.filter((n) => n.kind === "builder" && n.id !== "b:anomalyco"),
+    nodes.filter((n) => n.kind === "project"),
+  );
 
   // Create builder <-> project edges
   const seenEdge = new Set<string>();

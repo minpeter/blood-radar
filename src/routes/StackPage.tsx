@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { LedgerHead, LedgerRow } from "../components/LedgerRow";
+import { Masthead } from "../components/Masthead";
 import { useBloodDatasetContext } from "../data/bloodDatasetContext";
 import { useStackLayers } from "../data/catalogClient";
 import type { BloodDataset, BloodProjectItem } from "../data/types";
-import { formatLoc, formatNumber } from "../lib/format";
 import { useProductNav } from "../lib/productNavContext";
 
 interface StackPageProps {
@@ -19,6 +20,19 @@ export function StackPage({ dataset }: StackPageProps) {
     for (const p of dataset.projects) m.set(p.slug, p);
     return m;
   }, [dataset.projects]);
+
+  const layers = useMemo(
+    () =>
+      dataset.stackLayers.map((layer) => ({
+        ...layer,
+        items: layer.projectSlugs
+          .map((s) => projectMap.get(s))
+          .filter((p): p is BloodProjectItem => Boolean(p)),
+      })),
+    [dataset.stackLayers, projectMap],
+  );
+  const largest = Math.max(1, ...layers.map((l) => l.items.length));
+  const sectionRefs = useRef<Map<string, HTMLElement>>(new Map());
 
   const flatSlugs = useMemo(() => {
     const list: string[] = [];
@@ -71,111 +85,94 @@ export function StackPage({ dataset }: StackPageProps) {
 
   return (
     <div className="animate-view-enter mx-auto max-w-[1380px] px-5 sm:px-8">
-      <section className="border-b border-white/[0.12] pt-12 pb-10">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <div className="blood-eyebrow mb-2 text-[#ff5a70]">
-              Vertical Architecture
+      <Masthead
+        title="The Blood stack."
+        lead={"Zero-unsafe compiler\u00a0→ package tooling\u00a0→ databases\u00a0→ native\u00a0& AI\u00a0runtimes"}
+      >
+        {dataset.stackLayers.length} vertical layers mapping how the Blood
+        ecosystem builds from the self-hosted compiler core up to native mobile
+        bundlers, databases, and local LLM inference.
+      </Masthead>
+
+      {/* Section of the stack: one stratum per layer, depth drawn by repo count */}
+      <nav aria-label="Stack layers" className="border-t border-rule">
+        {layers.map((layer) => (
+          <button
+            key={layer.id}
+            type="button"
+            onClick={() =>
+              sectionRefs.current
+                .get(layer.id)
+                ?.scrollIntoView({ block: "start", behavior: "smooth" })
+            }
+            className="group grid w-full cursor-pointer grid-cols-[2rem_minmax(0,1fr)_2rem] items-center gap-x-4 border-b border-rule-2 py-2.5 text-left max-sm:min-h-11 md:grid-cols-[2rem_minmax(0,18rem)_minmax(0,1fr)_2rem]"
+          >
+            <span className="text-[13px] font-medium text-blood-lit tabular-nums">
+              {layer.index}
+            </span>
+            <span className="truncate text-[15px] font-medium text-ink">
+              {layer.name}
+            </span>
+            <span aria-hidden="true" className="hidden h-3 md:block">
+              <span
+                className={`block h-full transition-colors group-hover:bg-blood-lit ${
+                  layer.index === "01" ? "bg-blood" : "bg-ink-2"
+                }`}
+                style={{ width: `${(layer.items.length / largest) * 100}%` }}
+              />
+            </span>
+            <span className="text-right text-[13px] text-ink-2 tabular-nums">
+              {layer.items.length}
+            </span>
+          </button>
+        ))}
+      </nav>
+
+      <div className="pb-10">
+        {layers.map((layer) => (
+          <section
+            key={layer.id}
+            ref={(el) => {
+              if (el) sectionRefs.current.set(layer.id, el);
+              else sectionRefs.current.delete(layer.id);
+            }}
+            className="grid scroll-mt-14 grid-cols-1 gap-x-16 gap-y-6 pt-20 lg:grid-cols-[320px_minmax(0,1fr)]"
+          >
+            <header className="lg:sticky lg:top-20 lg:self-start">
+              <div className="blood-display -ml-[0.03em] text-[60px] text-blood tabular-nums lg:text-[96px]">
+                {layer.index}
+              </div>
+              <h2 className="blood-heading mt-4 text-[26px] text-ink">
+                {layer.name}
+              </h2>
+              <p className="mt-2 text-[15px] leading-[1.45] text-ink-2">
+                {layer.description}
+              </p>
+              <p className="mt-3 text-[13px] leading-[1.45] text-ink-3">
+                {layer.subtitle}. {layer.items.length} repos.
+              </p>
+            </header>
+
+            <div>
+              <LedgerHead />
+              <div className="border-t border-rule lg:border-t-0">
+                {layer.items.map((p) => (
+                  <LedgerRow
+                    key={p.slug}
+                    project={p}
+                    active={activeSlug === p.slug}
+                    ref={(el) => {
+                      if (el) rowRefs.current.set(p.slug, el);
+                      else rowRefs.current.delete(p.slug);
+                    }}
+                    onMouseEnter={() => setActiveSlug(p.slug)}
+                    onClick={() => openProduct(p.slug)}
+                  />
+                ))}
+              </div>
             </div>
-            <h1 className="blood-display text-4xl sm:text-6xl text-white">
-              The Blood stack.
-            </h1>
-          </div>
-          <div className="max-w-md space-y-2 lg:text-right">
-            <p className="font-mono-tech text-xs text-white/75">
-              Zero-unsafe compiler → package tooling → databases → native &amp;
-              AI runtimes
-            </p>
-            <p className="text-[13px] leading-relaxed text-white/66">
-              {dataset.stackLayers.length} vertical layers mapping how the Blood
-              ecosystem builds from the self-hosted compiler core up to native
-              mobile bundlers, databases, and local LLM inference.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <div className="divide-y divide-white/[0.12] pb-16">
-        {dataset.stackLayers.map((layer) => {
-          const items = layer.projectSlugs
-            .map((s) => projectMap.get(s))
-            .filter((p): p is BloodProjectItem => Boolean(p));
-
-          return (
-            <section
-              key={layer.id}
-              className="grid grid-cols-1 gap-8 py-12 lg:grid-cols-[340px_1fr] lg:gap-14"
-            >
-              <div className="space-y-3 lg:sticky lg:top-[84px] lg:self-start">
-                <div className="blood-eyebrow text-[#ff5a70]">
-                  Layer {layer.index} · {items.length} repos
-                </div>
-                <h2 className="blood-heading text-2xl sm:text-3xl text-white">
-                  {layer.name}
-                </h2>
-                <p className="font-mono-tech text-xs text-white/55">
-                  {layer.subtitle}
-                </p>
-                <p className="text-sm leading-relaxed text-white/66">
-                  {layer.description}
-                </p>
-              </div>
-
-              <div className="divide-y divide-white/[0.08]">
-                {items.map((p) => {
-                  const isActive = activeSlug === p.slug;
-                  return (
-                    <button
-                      key={p.slug}
-                      ref={(el) => {
-                        if (el) rowRefs.current.set(p.slug, el);
-                        else rowRefs.current.delete(p.slug);
-                      }}
-                      type="button"
-                      data-active={isActive ? "true" : "false"}
-                      onMouseEnter={() => setActiveSlug(p.slug)}
-                      onClick={() => openProduct(p.slug)}
-                      className="ledger-row group flex w-full cursor-pointer items-start justify-between gap-4 py-4 pr-3 pl-3.5 text-left"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2.5">
-                          <span
-                            className={`blood-heading text-lg ${
-                              isActive
-                                ? "text-white"
-                                : "text-white/88 group-hover:text-white"
-                            }`}
-                          >
-                            {p.name}
-                          </span>
-                          {p.official && (
-                            <span className="font-mono-tech border border-[#dc1f3a]/55 bg-[#dc1f3a]/12 px-1.5 py-0.5 text-[9px] uppercase tracking-[0.08em] text-[#ff5a70]">
-                              Core
-                            </span>
-                          )}
-                          <span className="font-mono-tech text-[10px] text-white/54">
-                            @{p.builders[0]?.handle || "anomalyco"}
-                          </span>
-                          {p.bloodLoc && p.bloodLoc > 0 && (
-                            <span className="font-mono-tech text-[10px] text-white/54">
-                              {formatLoc(p.bloodLoc)}
-                            </span>
-                          )}
-                        </div>
-                        <p className="mt-1.5 line-clamp-1 text-xs text-white/64">
-                          {p.tagline}
-                        </p>
-                      </div>
-                      <div className="shrink-0 pt-1 font-mono-tech text-xs text-white/62">
-                        {p.stars > 0 ? `${formatNumber(p.stars)}★` : "—"}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-          );
-        })}
+          </section>
+        ))}
       </div>
     </div>
   );

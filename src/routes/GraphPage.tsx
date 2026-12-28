@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryStates } from "nuqs";
-import { ArrowUpRight, Search, X } from "lucide-react";
+import { ArrowUpRight, X } from "lucide-react";
 import { BuilderAvatar } from "../components/BuilderAvatar";
 import { ConstellationGraph } from "../components/ConstellationGraph";
+import { Masthead } from "../components/Masthead";
 import { MinimalSelect } from "../components/MinimalSelect";
+import { SearchField } from "../components/SearchField";
 import { useBloodDatasetContext } from "../data/bloodDatasetContext";
 import {
   hydrateBuildersWithExtra,
@@ -21,6 +23,7 @@ import {
 import {
   buildConstellationGraph,
   type GraphLayoutMode,
+  type GraphNode,
 } from "../lib/graphModel";
 import { useProductNav } from "../lib/productNavContext";
 import { graphParsers } from "../lib/urlState";
@@ -232,164 +235,131 @@ export function GraphPage({ dataset }: GraphPageProps) {
     return { builders, projects, edges };
   }, [graph, visibleNodeIds]);
 
+  const mostConnected = useMemo(
+    () =>
+      graph.nodes
+        .filter((n) => n.kind === "builder" && visibleNodeIds.has(n.id))
+        .sort((a, b) => b.degree - a.degree)
+        .slice(0, 12),
+    [graph.nodes, visibleNodeIds],
+  );
+
   const hasFilters =
     categoryFilter !== "all" ||
     layerFilter !== "all" ||
     officialOnly ||
     searchQuery.trim() !== "";
 
+  const project =
+    selectedNode?.kind === "project" ? selectedNode.project : undefined;
+  const builder =
+    selectedNode?.kind === "builder" ? selectedNode.builder : undefined;
+
   return (
     <div className="animate-view-enter mx-auto max-w-[1380px] px-5 pb-16 sm:px-8">
-      {/* Header */}
-      <section className="border-b border-white/[0.12] pt-10 pb-6 sm:pt-12 sm:pb-7">
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <div className="blood-eyebrow mb-2 text-[#ff5a70]">
-              Builder × Project Constellation
-            </div>
-            <h1 className="blood-display text-4xl text-white sm:text-6xl">
-              Constellation.
-            </h1>
-          </div>
-          <div className="max-w-sm space-y-1.5 text-[13px] leading-relaxed text-white/66 md:text-right">
-            <p>
-              Tap or hover any builder or repository to isolate connections.
-              Open any project dossier from the inspector or double-click.
-            </p>
-            <p className="font-mono-tech text-[11px] text-white/62">
-              {visibleCounts.builders} builders · {visibleCounts.projects}{" "}
-              projects · {visibleCounts.edges} links
-            </p>
-          </div>
-        </div>
+      <Masthead
+        title="Constellation."
+        lead="Builder × project constellation"
+        meta={`${visibleCounts.builders} builders, ${visibleCounts.projects} projects, ${visibleCounts.edges} links`}
+      >
+        Tap or hover any builder or repository to isolate connections. Open any
+        project dossier from the inspector or double-click.
+      </Masthead>
 
-        {/* Hairline filter bar */}
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-          <div className="relative min-w-[200px] max-w-xs flex-1 border-b border-white/[0.18] transition-colors focus-within:border-[#dc1f3a]">
-            <Search className="pointer-events-none absolute top-1/2 left-0 h-3.5 w-3.5 -translate-y-1/2 text-white/58" />
-            <input
-              ref={searchRef}
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Highlight builder or repo..."
-              className="w-full bg-transparent py-1.5 pr-7 pl-6 text-[13px] text-white placeholder:text-white/58 focus-visible:outline-none"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                aria-label="Clear highlight search"
-                className="absolute top-1/2 right-0 -translate-y-1/2 cursor-pointer p-1 text-white/62 hover:text-white"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            )}
-          </div>
+      <section className="grid items-center gap-x-12 border-t border-rule py-2 lg:py-0 lg:grid-cols-[minmax(0,1fr)_auto]">
+        <SearchField
+          value={searchQuery}
+          onChange={setSearchQuery}
+          placeholder="Highlight builder or repo..."
+          clearLabel="Clear highlight search"
+          inputRef={searchRef}
+        />
 
-          <div className="flex flex-wrap items-center gap-4 text-[12px] text-white/66 sm:gap-5">
-            <MinimalSelect
-              ariaLabel="Filter by stack layer"
-              value={layerFilter}
-              onChange={setLayerFilter}
-              menuWidthClass="w-64"
-              options={[
-                {
-                  value: "all",
-                  label: "All stack layers",
-                  meta: String(dataset.stackLayers.length),
-                },
-                ...dataset.stackLayers.map((l) => ({
-                  value: l.id,
-                  label: `${l.index} · ${l.name}`,
-                  meta: String(l.projectSlugs.length),
-                })),
-              ]}
-            />
-
-            <MinimalSelect
-              ariaLabel="Filter by category"
-              value={categoryFilter}
-              onChange={setCategoryFilter}
-              menuWidthClass="w-52"
-              options={[
-                { value: "all", label: "All categories" },
-                ...CATEGORIES.map((c) => ({ value: c, label: c })),
-              ]}
-            />
-
+        <div className="flex flex-wrap items-center gap-x-5 pt-1 lg:pt-0">
+          <MinimalSelect
+            ariaLabel="Filter by stack layer"
+            value={layerFilter}
+            onChange={setLayerFilter}
+            menuWidthClass="w-72"
+            options={[
+              {
+                value: "all",
+                label: "All stack layers",
+                meta: String(dataset.stackLayers.length),
+              },
+              ...dataset.stackLayers.map((l) => ({
+                value: l.id,
+                label: `${l.index} ${l.name}`,
+                meta: String(l.projectSlugs.length),
+              })),
+            ]}
+          />
+          <MinimalSelect
+            ariaLabel="Filter by category"
+            value={categoryFilter}
+            onChange={setCategoryFilter}
+            menuWidthClass="w-52"
+            options={[
+              { value: "all", label: "All categories" },
+              ...CATEGORIES.map((c) => ({ value: c, label: c })),
+            ]}
+          />
+          <button
+            type="button"
+            aria-pressed={officialOnly}
+            onClick={() => setOfficialOnly((v) => !v)}
+            className="ctl"
+          >
+            Official core
+          </button>
+          <button
+            type="button"
+            aria-pressed={showAllLabels}
+            onClick={() => setShowAllLabels((v) => !v)}
+            title="Show every label that fits at this zoom"
+            className="ctl"
+          >
+            All labels
+          </button>
+          {hasFilters && (
             <button
               type="button"
-              onClick={() => setOfficialOnly((v) => !v)}
-              className={`min-h-[36px] sm:min-h-0 cursor-pointer transition-colors ${
-                officialOnly
-                  ? "font-medium text-[#ff5a70]"
-                  : "text-white/66 hover:text-white"
-              }`}
+              onClick={() => {
+                void setGraphState({
+                  cat: "all",
+                  layer: "all",
+                  officialOnly: false,
+                  q: "",
+                  node: null,
+                });
+              }}
+              className="ctl underline decoration-ink-3 underline-offset-4"
             >
-              Official core
+              Reset
             </button>
-
+          )}
+          <div className="segmented my-1">
             <button
               type="button"
-              onClick={() => setShowAllLabels((v) => !v)}
-              className={`min-h-[36px] sm:min-h-0 cursor-pointer transition-colors ${
-                showAllLabels
-                  ? "font-medium text-white"
-                  : "text-white/66 hover:text-white"
-              }`}
+              aria-pressed={layoutMode === "constellation"}
+              onClick={() => setLayoutMode("constellation")}
+              className="ctl"
             >
-              All labels
+              Constellation
             </button>
-
-            <div className="flex items-center gap-3 sm:border-l sm:border-white/[0.12] sm:pl-4">
-              <button
-                type="button"
-                onClick={() => setLayoutMode("constellation")}
-                className={`min-h-[36px] sm:min-h-0 cursor-pointer transition-colors ${
-                  layoutMode === "constellation"
-                    ? "font-medium text-white"
-                    : "text-white/62 hover:text-white"
-                }`}
-              >
-                Constellation
-              </button>
-              <button
-                type="button"
-                onClick={() => setLayoutMode("orbit")}
-                className={`min-h-[36px] sm:min-h-0 cursor-pointer transition-colors ${
-                  layoutMode === "orbit"
-                    ? "font-medium text-white"
-                    : "text-white/62 hover:text-white"
-                }`}
-              >
-                Stack orbit
-              </button>
-            </div>
-
-            {hasFilters && (
-              <button
-                type="button"
-                onClick={() => {
-                  void setGraphState({
-                    cat: "all",
-                    layer: "all",
-                    officialOnly: false,
-                    q: "",
-                    node: null,
-                  });
-                }}
-                className="min-h-[36px] sm:min-h-0 cursor-pointer text-white/62 underline decoration-white/30 underline-offset-4 hover:text-white"
-              >
-                Reset
-              </button>
-            )}
+            <button
+              type="button"
+              aria-pressed={layoutMode === "orbit"}
+              onClick={() => setLayoutMode("orbit")}
+              className="ctl"
+            >
+              Stack orbit
+            </button>
           </div>
         </div>
       </section>
 
-      {/* Canvas Stage */}
-      <section className="relative mt-6">
+      <section className="relative grid h-[68svh] max-h-[860px] min-h-[440px] border border-rule lg:h-[74svh] lg:min-h-[560px] lg:grid-cols-[minmax(0,1fr)_336px]">
         <ConstellationGraph
           graph={graph}
           layoutMode={layoutMode}
@@ -401,185 +371,241 @@ export function GraphPage({ dataset }: GraphPageProps) {
           onOpenProject={(slug) => openProduct(slug)}
         />
 
-        {/* Selected Node Inspector HUD */}
-        {selectedNode && (
-          <div className="mt-4 border border-white/[0.14] bg-[#070709] p-5 sm:p-6">
-            {selectedNode.kind === "project" && selectedNode.project ? (
-              <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-                <div className="space-y-2.5 max-w-2xl">
-                  <div className="flex flex-wrap items-center gap-2.5 font-mono-tech text-[11px] text-white/66">
-                    <span
-                      className={`uppercase tracking-[0.1em] ${
-                        selectedNode.project.official
-                          ? "text-[#ff5a70]"
-                          : "text-white/75"
-                      }`}
-                    >
-                      {selectedNode.project.category}
-                    </span>
-                    {selectedNode.project.stars > 0 && (
-                      <>
-                        <span>·</span>
-                        <span className="text-white/80">
-                          {formatNumber(selectedNode.project.stars)}★
-                        </span>
-                      </>
-                    )}
-                    {selectedNode.project.bloodLoc &&
-                      selectedNode.project.bloodLoc > 0 && (
-                        <>
-                          <span>·</span>
-                          <span>{formatLoc(selectedNode.project.bloodLoc)}</span>
-                        </>
-                      )}
-                    {formatReleaseTag(selectedNode.project.latestRelease) && (
-                      <>
-                        <span>·</span>
-                        <span>
-                          {formatReleaseTag(selectedNode.project.latestRelease)}
-                        </span>
-                      </>
-                    )}
-                  </div>
-                  <h2 className="blood-heading text-2xl text-white">
-                    {selectedNode.project.name}
-                  </h2>
-                  <p className="text-sm leading-relaxed text-white/68">
-                    {selectedNode.project.tagline}
-                  </p>
-                  {selectedConnections.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-2 pt-1">
-                      <span className="blood-eyebrow text-[10px] text-white/58 mr-1">
-                        Builders:
-                      </span>
-                      {selectedConnections.map((b) => (
-                        <button
-                          key={b.id}
-                          type="button"
-                          onClick={() => setSelectedNodeId(b.id)}
-                          className="inline-flex min-h-[36px] sm:min-h-0 cursor-pointer items-center gap-1.5 border border-white/[0.14] bg-white/[0.03] px-2.5 py-1 text-xs text-white/80 transition-colors hover:border-[#dc1f3a]/60 hover:text-white"
-                        >
-                          {b.builder && (
-                            <BuilderAvatar
-                              src={b.builder.avatar}
-                              name={b.builder.name}
-                              handle={b.builder.handle}
-                              className="h-4 w-4"
-                              alt=""
-                            />
-                          )}
-                          <span>{b.sublabel}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex shrink-0 flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => openProduct(selectedNode.project!.slug)}
-                    className="inline-flex cursor-pointer items-center gap-1.5 border border-[#dc1f3a] bg-[#dc1f3a] px-4 py-2.5 sm:py-2 text-xs font-medium text-white transition-colors hover:bg-[#c51a33]"
-                  >
-                    Open dossier
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedNodeId(null)}
-                    className="cursor-pointer border border-white/[0.14] px-3 py-2.5 sm:py-2 text-xs text-white/66 transition-colors hover:border-white/40 hover:text-white"
-                  >
-                    Close
-                  </button>
-                </div>
+        {/* Inspector: docked beside the stage on desktop, over its foot when a node is picked on smaller screens */}
+        <aside
+          aria-label="Graph inspector"
+          className={`overflow-y-auto border-rule bg-plate p-5 lg:static lg:block lg:max-h-none lg:border-t-0 lg:border-l ${
+            selectedNode
+              ? "absolute inset-x-0 bottom-0 max-h-[52%] border-t"
+              : "hidden"
+          }`}
+        >
+          {project ? (
+            <>
+              <InspectorHead
+                eyebrow={project.category}
+                official={Boolean(project.official)}
+                onClose={() => setSelectedNodeId(null)}
+              />
+              <h2 className="blood-heading mt-1 text-[28px] [overflow-wrap:anywhere] text-ink lg:mt-3">
+                {project.name}
+              </h2>
+              <p className="mt-2 text-[15px] leading-[1.5] text-ink-2">
+                {project.tagline}
+              </p>
+              <p className="mt-3 flex flex-wrap gap-x-4 text-[13px] text-ink-2 tabular-nums">
+                {project.stars > 0 && (
+                  <span>
+                    {formatNumber(project.stars)}
+                    <span className="star ml-0.5">★</span>
+                  </span>
+                )}
+                {project.bloodLoc ? (
+                  <span>{formatLoc(project.bloodLoc)}</span>
+                ) : null}
+                {formatReleaseTag(project.latestRelease) && (
+                  <span className="font-mono-tech text-xs leading-5">
+                    {formatReleaseTag(project.latestRelease)}
+                  </span>
+                )}
+              </p>
+              <button
+                type="button"
+                onClick={() => openProduct(project.slug)}
+                className="btn btn-blood mt-5"
+              >
+                Open dossier
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </button>
+            </>
+          ) : builder ? (
+            <>
+              <InspectorHead
+                eyebrow={`@${builder.handle}`}
+                mono
+                onClose={() => setSelectedNodeId(null)}
+              />
+              <div className="mt-1 flex items-center gap-3.5 lg:mt-3">
+                <BuilderAvatar
+                  src={builder.avatar}
+                  name={builder.name}
+                  handle={builder.handle}
+                  rounded="none"
+                  className="h-14 w-14"
+                  alt=""
+                />
+                <h2 className="blood-heading min-w-0 text-[26px] [overflow-wrap:anywhere] text-ink">
+                  {builder.name}
+                </h2>
               </div>
-            ) : selectedNode.kind === "builder" && selectedNode.builder ? (
-              <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-                <div className="space-y-3 max-w-3xl">
-                  <div className="flex items-center gap-3.5">
-                    <BuilderAvatar
-                      src={selectedNode.builder.avatar}
-                      name={selectedNode.builder.name}
-                      handle={selectedNode.builder.handle}
-                      className="h-12 w-12 border border-white/25"
-                    />
-                    <div>
-                      <h2 className="blood-heading text-2xl text-white">
-                        {selectedNode.builder.name}
-                      </h2>
-                      <div className="font-mono-tech text-xs text-white/66">
-                        @{selectedNode.builder.handle} ·{" "}
-                        {selectedNode.builder.role}
-                      </div>
-                    </div>
-                  </div>
-                  <p className="text-sm leading-relaxed text-white/68">
-                    {selectedNode.builder.bio}
-                  </p>
-                  {selectedConnections.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-2 pt-1">
-                      <span className="blood-eyebrow text-[10px] text-white/58 mr-1">
-                        Connected repos ({selectedConnections.length}):
-                      </span>
-                      {selectedConnections.slice(0, 14).map((p) => (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onClick={() => setSelectedNodeId(p.id)}
-                          className="min-h-[34px] sm:min-h-0 cursor-pointer border border-white/[0.14] bg-white/[0.02] px-2.5 py-1 text-xs text-white/75 transition-colors hover:border-[#dc1f3a]/60 hover:text-white"
-                        >
-                          {p.label}
-                        </button>
-                      ))}
-                      {selectedConnections.length > 14 && (
-                        <span className="font-mono-tech text-[11px] text-white/62">
-                          +{selectedConnections.length - 14} more
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex shrink-0 flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      navigate({
-                        to: "/",
-                        search: { builder: selectedNode.builder!.handle },
-                      })
-                    }
-                    className="inline-flex cursor-pointer items-center gap-1.5 border border-[#dc1f3a] bg-[#dc1f3a] px-4 py-2.5 sm:py-2 text-xs font-medium text-white transition-colors hover:bg-[#c51a33]"
-                  >
-                    Filter index
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      navigate({
-                        to: "/team",
-                        search: { builder: selectedNode.builder!.handle },
-                      })
-                    }
-                    className="cursor-pointer border border-white/[0.18] px-3.5 py-2.5 sm:py-2 text-xs text-white/70 transition-colors hover:border-white/45 hover:text-white"
-                  >
-                    Builder profile
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedNodeId(null)}
-                    className="cursor-pointer border border-white/[0.14] px-3 py-2.5 sm:py-2 text-xs text-white/66 transition-colors hover:border-white/40 hover:text-white"
-                  >
-                    Close
-                  </button>
-                </div>
+              <p className="mt-3 text-[13px] text-ink-3">{builder.role}</p>
+              <p className="mt-1 text-[15px] leading-[1.5] text-ink-2">
+                {builder.bio}
+              </p>
+              <div className="mt-5 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigate({ to: "/", search: { builder: builder.handle } })
+                  }
+                  className="btn btn-blood"
+                >
+                  Filter index
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigate({
+                      to: "/team",
+                      search: { builder: builder.handle },
+                    })
+                  }
+                  className="btn"
+                >
+                  Builder profile
+                </button>
               </div>
-            ) : null}
-          </div>
-        )}
+            </>
+          ) : (
+            <>
+              <h2 className="blood-heading text-[18px] text-ink">Most connected</h2>
+              <p className="mt-1 text-[13px] leading-[1.45] text-ink-3">
+                Pick a builder here, or any node on the stage.
+              </p>
+              <NodeList
+                nodes={mostConnected}
+                onSelect={setSelectedNodeId}
+                meta={(n) => `${n.degree} repos`}
+              />
+            </>
+          )}
+
+          {selectedNode && selectedConnections.length > 0 && (
+            <div className="mt-6">
+              <h3 className="label text-ink-3">
+                {builder ? "Connected repos" : "Builders"}
+                <span className="ml-2 tabular-nums">
+                  {selectedConnections.length}
+                </span>
+              </h3>
+              <NodeList
+                nodes={selectedConnections}
+                onSelect={setSelectedNodeId}
+                meta={(n) =>
+                  n.project
+                    ? n.project.stars > 0
+                      ? `${formatNumber(n.project.stars)}★`
+                      : ""
+                    : n.degree > 1
+                      ? `${n.degree} repos`
+                      : ""
+                }
+              />
+            </div>
+          )}
+        </aside>
       </section>
+
+      {/* Key */}
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-3.5 text-[13px] text-ink-2">
+        <span className="inline-flex items-center gap-2">
+          <span className="h-3 w-3 rounded-full border border-ink-2 bg-[#3d3b3f]" />
+          Builder
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <span className="h-2.5 w-2.5 rotate-45 bg-blood" />
+          Official Core
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <span className="h-2.5 w-2.5 rotate-45 bg-ink" />
+          Breakout
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <span className="h-2.5 w-2.5 rounded-full bg-ink-3" />
+          Community
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <span className="h-3 w-3 rounded-full border border-blood-lit" />
+          New stars or release
+        </span>
+        <span className="text-ink-3 lg:ml-auto">
+          Drag to pan,{" "}
+          <span className="pointer-coarse:hidden">scroll to zoom</span>
+          <span className="hidden pointer-coarse:inline">pinch to zoom</span>
+        </span>
+      </div>
     </div>
+  );
+}
+
+function InspectorHead({
+  eyebrow,
+  official,
+  mono,
+  onClose,
+}: {
+  eyebrow: string;
+  official?: boolean;
+  mono?: boolean;
+  onClose: () => void;
+}) {
+  return (
+    <div className="-mt-2 -mr-3 flex items-center justify-between gap-3">
+      <span
+        className={`truncate ${mono ? "font-mono-tech text-xs" : "label"} ${
+          official ? "text-blood-lit" : "text-ink-2"
+        }`}
+      >
+        {eyebrow}
+      </span>
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Close inspector"
+        className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center text-ink-3 transition-colors hover:text-ink"
+      >
+        <X className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
+
+function NodeList({
+  nodes,
+  onSelect,
+  meta,
+}: {
+  nodes: GraphNode[];
+  onSelect: (id: string) => void;
+  meta: (node: GraphNode) => string;
+}) {
+  return (
+    <ul className="mt-2 border-t border-rule">
+      {nodes.map((n) => (
+        <li key={n.id} className="border-b border-rule-2">
+          <button
+            type="button"
+            onClick={() => onSelect(n.id)}
+            className="group flex min-h-11 w-full cursor-pointer items-center gap-3 text-left text-[13px] text-ink transition-colors hover:text-blood-lit lg:pointer-fine:min-h-9"
+          >
+            {n.builder && (
+              <BuilderAvatar
+                src={n.builder.avatar}
+                name={n.builder.name}
+                handle={n.builder.handle}
+                className="portrait-mono h-5 w-5"
+                alt=""
+              />
+            )}
+            <span className="min-w-0 flex-1 truncate">
+              {n.builder ? n.builder.name : n.label}
+            </span>
+            <span className="text-ink-3 tabular-nums">{meta(n)}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 

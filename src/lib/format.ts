@@ -33,7 +33,7 @@ export function formatShortDate(iso: string | null | undefined): string {
   return d.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
-    year: "2-digit",
+    year: "numeric",
   });
 }
 

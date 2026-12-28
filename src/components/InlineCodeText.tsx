@@ -18,7 +18,7 @@ export function InlineCodeText({ text, className }: InlineCodeTextProps) {
           return (
             <code
               key={idx}
-              className="mx-0.5 border border-white/[0.1] bg-white/[0.06] px-1 py-0.5 font-mono-tech text-[0.9em] text-white/92"
+              className="bg-white/[0.1] px-1 py-px font-mono-tech text-[0.92em] text-ink"
             >
               {part.slice(1, -1)}
             </code>

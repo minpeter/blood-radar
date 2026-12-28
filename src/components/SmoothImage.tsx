@@ -106,8 +106,8 @@ export function SmoothImage({
           } ${className}`}
         />
       ) : (
-        <div className="flex h-full w-full items-center justify-center bg-[#09090b] px-6 text-center">
-          <span className="font-mono-tech text-[11px] uppercase tracking-[0.1em] text-white/58">
+        <div className="flex h-full w-full items-center justify-center bg-plate px-6 text-center">
+          <span className="text-[13px] text-ink-3">
             {alt}
           </span>
         </div>

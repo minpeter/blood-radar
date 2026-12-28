@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
   Check,
@@ -15,7 +15,6 @@ import type {
   DispatchItem,
 } from "../data/types";
 import {
-  formatLoc,
   formatNumber,
   formatReleaseTag,
   formatShortDate,
@@ -24,6 +23,7 @@ import {
 import { useFocusTrap } from "../lib/useFocusTrap";
 import { BuilderAvatar } from "./BuilderAvatar";
 import { InlineCodeText } from "./InlineCodeText";
+import { ScaleStrip } from "./ScaleStrip";
 import { SmoothImage } from "./SmoothImage";
 
 interface ProjectDrawerProps {
@@ -143,6 +143,12 @@ export function ProjectDrawer({
     return () => window.removeEventListener("keydown", onKey);
   }, [project, isTopMost, prevProject, nextProject, onSelectSlug, onClose]);
 
+  const allLoc = useMemo(
+    () => allProjects.map((p) => p.bloodLoc ?? 0),
+    [allProjects],
+  );
+  const allStars = useMemo(() => allProjects.map((p) => p.stars), [allProjects]);
+
   if (!renderedProject) return null;
 
   const relatedDispatches = effectiveDispatches
@@ -170,12 +176,14 @@ export function ProjectDrawer({
     }, 1800);
   };
 
+  const release = formatReleaseTag(renderedProject.latestRelease);
+  const iconButton =
+    "flex h-11 w-11 cursor-pointer items-center justify-center text-ink-2 transition-colors hover:bg-white/[0.08] hover:text-ink";
+
   return (
     <div
       className={`fixed inset-0 z-50 flex justify-end transition-colors duration-240 ease-out ${
-        visible
-          ? "bg-black/75 backdrop-blur-[2px]"
-          : "pointer-events-none bg-black/0"
+        visible ? "bg-black/80" : "pointer-events-none bg-black/0"
       }`}
       onClick={onClose}
     >
@@ -202,43 +210,34 @@ export function ProjectDrawer({
             else if (dx > 0 && prevProject) onSelectSlug(prevProject.slug);
           }
         }}
-        className={`flex h-full w-full max-w-2xl flex-col overflow-y-auto border-l border-white/[0.12] bg-[#060607] text-white transition-transform duration-240 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        className={`flex h-full w-full max-w-[720px] flex-col overflow-y-auto border-rule bg-plate text-ink transition-transform duration-240 ease-[cubic-bezier(0.16,1,0.3,1)] sm:border-l ${
           visible ? "translate-x-0" : "translate-x-full"
         }`}
       >
-        {/* Sticky top bar */}
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-white/[0.08] bg-[#060607]/95 px-4 py-2.5 backdrop-blur-md sm:px-6 sm:py-3.5">
-          <div className="flex min-w-0 items-center gap-2 text-xs text-white/66">
-            <span
-              className={`blood-eyebrow truncate ${
-                renderedProject.official ? "text-[#dc1f3a]" : "text-white/75"
-              }`}
-            >
-              {renderedProject.category}
-            </span>
-            <span className="text-white/45">/</span>
-            <span className="font-mono-tech shrink-0 text-[11px] text-white/62">
-              {formatReleaseTag(renderedProject.latestRelease) ||
-                formatShortDate(renderedProject.pushedAt)}
-            </span>
-          </div>
+        <div className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-rule bg-plate pr-1.5 pl-5 sm:pr-4 sm:pl-10">
+          <span
+            className={`label truncate ${
+              renderedProject.official ? "text-blood-lit" : "text-ink-2"
+            }`}
+          >
+            {renderedProject.category}
+          </span>
 
-          <div className="flex shrink-0 items-center gap-1 sm:gap-2.5">
+          <div className="flex shrink-0 items-center">
             {allProjects.length > 1 && prevProject && nextProject && (
-              <div className="flex items-center gap-0.5 border-r border-white/[0.1] pr-1.5 sm:pr-3">
+              <>
                 <button
                   type="button"
                   onClick={() => onSelectSlug(prevProject.slug)}
                   aria-label={`Previous: ${prevProject.name}`}
                   title={`Previous (${prevProject.name}) · ←`}
-                  className="flex h-10 w-10 sm:h-8 sm:w-8 cursor-pointer items-center justify-center text-white/66 transition-colors hover:bg-white/[0.06] hover:text-white"
+                  className={iconButton}
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
                 {currentIdx >= 0 && (
-                  <span className="hidden font-mono-tech text-[10px] text-white/58 sm:inline px-1">
-                    {String(currentIdx + 1).padStart(2, "0")}/
-                    {String(allProjects.length).padStart(2, "0")}
+                  <span className="hidden px-1 text-[13px] text-ink-3 tabular-nums sm:inline">
+                    {currentIdx + 1} / {allProjects.length}
                   </span>
                 )}
                 <button
@@ -246,127 +245,71 @@ export function ProjectDrawer({
                   onClick={() => onSelectSlug(nextProject.slug)}
                   aria-label={`Next: ${nextProject.name}`}
                   title={`Next (${nextProject.name}) · →`}
-                  className="flex h-10 w-10 sm:h-8 sm:w-8 cursor-pointer items-center justify-center text-white/66 transition-colors hover:bg-white/[0.06] hover:text-white"
+                  className={iconButton}
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
-              </div>
+              </>
             )}
-
             <button
               type="button"
               onClick={() => void handleCopyLink()}
               aria-label={copied ? "Link copied" : "Copy project permalink"}
-              className="inline-flex min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 cursor-pointer items-center justify-center gap-1.5 px-2 py-1 text-xs text-white/66 transition-colors hover:text-white"
+              className={`${iconButton} gap-2 text-[13px] sm:w-auto sm:px-3`}
             >
               {copied ? (
-                <Check className="h-3.5 w-3.5 text-[#dc1f3a]" />
+                <Check className="h-4 w-4 text-blood-lit" />
               ) : (
-                <Copy className="h-3.5 w-3.5" />
+                <Copy className="h-4 w-4" />
               )}
               <span className="hidden sm:inline">
                 {copied ? "Copied" : "Share"}
               </span>
             </button>
-
             <button
               type="button"
               onClick={onClose}
               aria-label="Close project dossier"
-              className="flex h-10 w-10 sm:h-8 sm:w-8 cursor-pointer items-center justify-center text-white/66 transition-colors hover:bg-white/[0.06] hover:text-white"
+              className={iconButton}
             >
-              <X className="h-4 w-4" />
+              <X className="h-5 w-5" />
             </button>
           </div>
         </div>
 
-        <div className="space-y-8 p-5 pb-12 sm:p-8">
-          {/* Title & Tagline */}
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono-tech text-xs text-white/58">
-                {renderedProject.fullName}
-              </span>
-              <span
-                className={`font-mono-tech border px-1.5 py-0.5 text-[10px] tracking-[0.1em] ${
-                  renderedProject.official
-                    ? "border-[#dc1f3a]/55 bg-[#dc1f3a]/12 text-[#ff5a70]"
-                    : "border-white/[0.15] text-white/68"
-                }`}
-              >
-                {formatStatusLabel(renderedProject.status)}
-              </span>
-              {renderedProject.live?.hasNewRelease && (
-                <span className="font-mono-tech border border-[#dc1f3a]/55 bg-[#dc1f3a]/12 px-1.5 py-0.5 text-[10px] uppercase tracking-[0.1em] text-[#ff5a70]">
-                  New release
-                </span>
-              )}
-              {renderedProject.live?.recentlyPushed && (
-                <span className="inline-flex items-center gap-1 font-mono-tech text-[10px] text-white/68">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#dc1f3a]" />
-                  active
-                </span>
-              )}
-            </div>
-            <h2 className="blood-display text-3xl sm:text-4xl text-white">
-              {renderedProject.name}
-            </h2>
-            <p className="text-[15px] leading-relaxed text-white/72">
-              {renderedProject.tagline}
-            </p>
-          </div>
-
-          {/* Inline telemetry bar */}
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-y border-white/[0.08] py-3.5 font-mono-tech text-xs text-white/66">
-            <span>
-              <strong className="font-medium text-white">
-                {formatNumber(renderedProject.stars)}
-              </strong>{" "}
-              stars
-              {renderedProject.live && renderedProject.live.starDelta > 0 && (
-                <span className="ml-1.5 text-[10px] text-[#ff5a70]">
-                  +{formatNumber(renderedProject.live.starDelta)}
-                </span>
-              )}
+        <div className="px-5 pt-8 pb-16 sm:px-10 sm:pt-10">
+          <p className="flex flex-wrap items-baseline gap-x-4 text-[13px] text-ink-3">
+            <span className="font-mono-tech text-xs">
+              {renderedProject.fullName}
             </span>
-            {renderedProject.forks > 0 && (
-              <span>
-                <strong className="font-medium text-white">
-                  {formatNumber(renderedProject.forks)}
-                </strong>{" "}
-                forks
+            {!renderedProject.official && (
+              <span className="font-medium text-ink-2 capitalize">
+                {formatStatusLabel(renderedProject.status).toLowerCase()}
               </span>
             )}
-            {renderedProject.bloodLoc && renderedProject.bloodLoc > 0 && (
-              <span>
-                <strong className="font-medium text-[#ff5a70]">
-                  {formatLoc(renderedProject.bloodLoc)}
-                </strong>
-                {renderedProject.bloodShare !== null && (
-                  <span className="ml-1 text-white/55">
-                    ({Math.round(renderedProject.bloodShare * 100)}% Blood)
-                  </span>
-                )}
+            {renderedProject.live?.hasNewRelease && (
+              <span className="font-medium text-blood-lit">New release</span>
+            )}
+            {renderedProject.live?.recentlyPushed && (
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-blood" />
+                Pushed recently
               </span>
             )}
-            {formatReleaseTag(renderedProject.latestRelease) && (
-              <span>
-                release{" "}
-                <strong className="font-medium text-white">
-                  {formatReleaseTag(renderedProject.latestRelease)}
-                </strong>
-              </span>
-            )}
-            <span>updated {formatShortDate(renderedProject.pushedAt)}</span>
-          </div>
+          </p>
+          <h2 className="blood-display mt-3 -ml-[0.04em] text-[clamp(2.5rem,11vw,4.25rem)] [overflow-wrap:anywhere] text-ink">
+            {renderedProject.name}
+          </h2>
+          <p className="mt-5 max-w-[52ch] text-[17px] leading-[1.5] text-ink-2">
+            {renderedProject.tagline}
+          </p>
 
-          {/* Action links */}
-          <div className="flex flex-wrap items-center gap-6 text-[13px]">
+          <div className="mt-6 flex flex-wrap items-center gap-2.5">
             <a
               href={renderedProject.githubUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 border-b border-[#dc1f3a] pb-0.5 font-medium text-white transition-colors hover:text-[#ff5a70]"
+              className="btn btn-blood"
             >
               GitHub repository
               <ExternalLink className="h-3.5 w-3.5" />
@@ -376,151 +319,179 @@ export function ProjectDrawer({
                 href={renderedProject.homepage}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 border-b border-white/25 pb-0.5 text-white/78 transition-colors hover:border-white hover:text-white"
+                className="btn"
               >
                 Live site / demo
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
             )}
-            <a
-              href={platePrimarySrc}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="border-b border-white/20 pb-0.5 text-white/62 transition-colors hover:border-white hover:text-white"
-            >
-              {isLiveNew ? "OG card SVG" : "OG card PNG"}
-            </a>
           </div>
 
-          {/* Pre-rendered Dark-Deep Shareable Plate */}
-          <div className="overflow-hidden border border-white/[0.1] bg-black aspect-[1200/630]">
-            <SmoothImage
-              src={platePrimarySrc}
-              fallbackSrc={plateFallbackSrc}
-              alt={`${renderedProject.name} telemetry card`}
-              className="object-cover"
-              loading="eager"
-              keepPrevious
+          <div className="mt-10 grid gap-x-10 gap-y-7 sm:grid-cols-2">
+            <ScaleStrip
+              label="Lines of Blood"
+              values={allLoc}
+              value={renderedProject.bloodLoc}
+            />
+            <ScaleStrip
+              label="Stars"
+              values={allStars}
+              value={renderedProject.stars}
+              delta={renderedProject.live?.starDelta}
             />
           </div>
 
-          {/* Targets & Topics */}
-          {(renderedProject.targets.length > 0 ||
-            renderedProject.topics.length > 0) && (
-            <div className="flex flex-wrap items-center gap-2">
-              {renderedProject.targets.map((t) => (
-                <span
-                  key={t}
-                  className="font-mono-tech border border-white/[0.16] bg-white/[0.04] px-2 py-0.5 text-[10px] uppercase tracking-[0.08em] text-white/85"
-                >
-                  {t}
-                </span>
-              ))}
-              {renderedProject.topics.map((topic) => (
-                <span
-                  key={topic}
-                  className="font-mono-tech border border-white/[0.08] px-2 py-0.5 text-[10px] text-white/58"
-                >
-                  #{topic}
-                </span>
-              ))}
+          <dl className="mt-7 text-[13px] tabular-nums [&>div]:flex [&>div]:justify-between [&>div]:gap-6 [&>div]:border-t [&>div]:border-rule [&>div]:py-2.5 [&>div:last-child]:border-b [&_dd]:text-right [&_dt]:shrink-0 [&_dt]:text-ink-3">
+            {release && (
+              <div>
+                <dt>Release</dt>
+                <dd className="font-mono-tech text-xs leading-5">{release}</dd>
+              </div>
+            )}
+            <div>
+              <dt>Updated</dt>
+              <dd>{formatShortDate(renderedProject.pushedAt)}</dd>
             </div>
-          )}
+            {renderedProject.forks > 0 && (
+              <div>
+                <dt>Forks</dt>
+                <dd>{formatNumber(renderedProject.forks)}</dd>
+              </div>
+            )}
+            {renderedProject.bloodShare !== null && (
+              <div>
+                <dt>Written in Blood</dt>
+                <dd>{Math.round(renderedProject.bloodShare * 100)}%</dd>
+              </div>
+            )}
+            {renderedProject.targets.length > 0 && (
+              <div>
+                <dt>Targets</dt>
+                <dd>{renderedProject.targets.join(", ")}</dd>
+              </div>
+            )}
+            {renderedProject.topics.length > 0 && (
+              <div>
+                <dt>Topics</dt>
+                <dd className="text-ink-2 normal-nums">
+                  {renderedProject.topics.map((t) => `#${t}`).join("  ")}
+                </dd>
+              </div>
+            )}
+          </dl>
 
-          {/* Field notes */}
           {renderedProject.highlights.length > 0 && (
-            <div className="space-y-3 border-t border-white/[0.08] pt-6">
-              <h3 className="blood-eyebrow text-white/62">Field notes</h3>
-              <ul className="space-y-2.5 text-sm leading-relaxed text-white/75">
+            <section className="mt-10">
+              <h3 className="blood-heading text-[20px] text-ink">Field notes</h3>
+              <ul className="mt-3 space-y-3 text-[15px] leading-[1.55] text-ink-2">
                 {renderedProject.highlights.map((h) => (
-                  <li key={h} className="flex items-start gap-3">
-                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#dc1f3a]" />
+                  <li key={h}>
                     <InlineCodeText text={h} />
                   </li>
                 ))}
               </ul>
-            </div>
+            </section>
           )}
 
-          {/* Builders */}
           {renderedProject.builders.length > 0 && (
-            <div className="space-y-3 border-t border-white/[0.08] pt-6">
-              <h3 className="blood-eyebrow text-white/62">Builders</h3>
-              <div className="divide-y divide-white/[0.07]">
-                {renderedProject.builders.map((b) => {
-                  const prof = builderMap.get(b.handle.toLowerCase());
-                  return (
-                    <button
-                      key={b.handle}
-                      type="button"
-                      onClick={() => {
-                        navigate({
-                          to: "/",
-                          search: { builder: b.handle },
-                        });
-                      }}
-                      className="group flex w-full cursor-pointer items-center justify-between gap-3 py-3 text-left transition-colors hover:text-white"
-                    >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <BuilderAvatar
-                          src={prof?.avatar}
-                          name={b.name}
-                          handle={b.handle}
-                          className="portrait-mono h-8 w-8"
-                        />
-                        <div className="min-w-0">
-                          <div className="truncate text-sm text-white/90 group-hover:text-white">
-                            {b.name}
-                          </div>
-                          <div className="truncate font-mono-tech text-[11px] text-white/62">
-                            @{b.handle}
-                          </div>
-                        </div>
-                      </div>
-                      {b.commits && (
-                        <span className="font-mono-tech shrink-0 text-[11px] text-white/62">
-                          {b.commits.toLocaleString()} commits
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
+            <section className="mt-10">
+              <h3 className="blood-heading text-[20px] text-ink">Builders</h3>
+              <div className="mt-3 border-t border-rule">
+                {renderedProject.builders.map((b) => (
+                  <button
+                    key={b.handle}
+                    type="button"
+                    onClick={() => {
+                      navigate({ to: "/", search: { builder: b.handle } });
+                    }}
+                    className="group flex w-full cursor-pointer items-center gap-3 border-b border-rule-2 py-2.5 text-left"
+                  >
+                    <BuilderAvatar
+                      src={builderMap.get(b.handle.toLowerCase())?.avatar}
+                      name={b.name}
+                      handle={b.handle}
+                      rounded="none"
+                      className="portrait-mono h-10 w-10"
+                      alt=""
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-medium text-ink transition-colors group-hover:text-blood-lit">
+                        {b.name}
+                      </span>
+                      <span className="font-mono-tech block truncate text-xs text-ink-3">
+                        @{b.handle}
+                      </span>
+                    </span>
+                    {b.commits ? (
+                      <span className="shrink-0 text-[13px] text-ink-3 tabular-nums">
+                        {b.commits.toLocaleString()} commits
+                      </span>
+                    ) : null}
+                  </button>
+                ))}
               </div>
-            </div>
+            </section>
           )}
 
-          {/* Related Releases / Dispatches */}
           {relatedDispatches.length > 0 && (
-            <div className="space-y-3 border-t border-white/[0.08] pt-6">
-              <h3 className="blood-eyebrow text-white/62">
-                Dispatches ({relatedDispatches.length})
+            <section className="mt-10">
+              <h3 className="blood-heading text-[20px] text-ink">
+                Dispatches
+                <span className="ml-2 font-normal text-ink-3 tabular-nums">
+                  {relatedDispatches.length}
+                </span>
               </h3>
-              <div className="divide-y divide-white/[0.07]">
+              <div className="mt-3 border-t border-rule">
                 {relatedDispatches.map((d) => (
                   <a
                     key={d.id}
                     href={d.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="block py-3.5 transition-colors hover:text-white"
+                    className="group block border-b border-rule-2 py-3.5"
                   >
-                    <div className="mb-1 flex items-center justify-between gap-2 font-mono-tech text-[11px] text-white/62">
-                      <span className="truncate">
-                        @{d.builderHandle}
-                        {d.tag ? ` · ${d.tag}` : ""}
+                    <span className="flex items-baseline justify-between gap-4 text-[13px] text-ink-3">
+                      <span className="font-mono-tech truncate text-xs">
+                        {d.tag ? `${d.tag} ` : ""}@{d.builderHandle}
                       </span>
-                      <span className="shrink-0 whitespace-nowrap">
+                      <time dateTime={d.date} className="shrink-0">
                         {d.date}
-                      </span>
-                    </div>
-                    <p className="text-sm leading-relaxed text-white/72">
+                      </time>
+                    </span>
+                    <span className="mt-1 block text-[15px] leading-[1.5] text-ink-2 transition-colors group-hover:text-ink">
                       {d.summary}
-                    </p>
+                    </span>
                   </a>
                 ))}
               </div>
-            </div>
+            </section>
           )}
+
+          {/* The shareable card, last: it restates the dossier for use elsewhere */}
+          <section className="mt-10">
+            <div className="flex items-baseline justify-between gap-4">
+              <h3 className="blood-heading text-[20px] text-ink">Share card</h3>
+              <a
+                href={platePrimarySrc}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="tap text-[13px] text-ink-2 hover:text-ink"
+              >
+                {isLiveNew ? "OG card SVG" : "OG card PNG"}
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
+            <div className="mt-3 aspect-[1200/630] overflow-hidden border border-rule bg-black">
+              <SmoothImage
+                src={platePrimarySrc}
+                fallbackSrc={plateFallbackSrc}
+                alt={`${renderedProject.name} telemetry card`}
+                className="object-cover"
+                loading="lazy"
+                keepPrevious
+              />
+            </div>
+          </section>
         </div>
       </aside>
     </div>

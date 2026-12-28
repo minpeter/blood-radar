@@ -3,9 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import {
   ArrowRight,
   Filter,
-  MessageSquare,
   Search,
-  Sparkles,
   X,
 } from "lucide-react";
 import {
@@ -365,7 +363,7 @@ export function CommandPalette({
     <div
       className={`fixed inset-0 z-[60] flex items-start justify-center px-4 pt-[8vh] sm:pt-[11vh] transition-all duration-180 ease-out ${
         visible
-          ? "bg-black/75 backdrop-blur-sm opacity-100"
+          ? "bg-black/80 opacity-100"
           : "pointer-events-none bg-black/0 opacity-0"
       }`}
       onClick={onClose}
@@ -377,49 +375,52 @@ export function CommandPalette({
         aria-modal="true"
         aria-label="Command search"
         onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-2xl overflow-hidden border border-white/[0.15] bg-[#08080a] shadow-2xl transition-all duration-180 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        className={`flex max-h-[80dvh] w-full max-w-3xl flex-col overflow-hidden border border-rule bg-plate transition-all duration-180 ease-[cubic-bezier(0.16,1,0.3,1)] ${
           visible
-            ? "translate-y-0 scale-100 opacity-100"
-            : "-translate-y-2 scale-[0.98] opacity-0"
+            ? "translate-y-0 opacity-100"
+            : "-translate-y-2 opacity-0"
         }`}
       >
         {/* Search header */}
-        <div className="flex items-center gap-3 border-b border-white/[0.1] px-4 py-3.5">
-          <Search className="h-4 w-4 shrink-0 text-white/62" />
+        <div className="flex shrink-0 items-center gap-3 border-b border-rule px-5">
+          <Search className="h-4 w-4 shrink-0 text-ink-3" />
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={`Search ${dataset.stats.indexedProjects} Blood projects, ${dataset.stats.dispatchesCount} releases, builders — or try by:ananjaemin target:wasm`}
-            className="w-full bg-transparent text-sm text-white placeholder:text-white/58 focus-visible:outline-none"
+            placeholder="Search repos, releases, builders"
+            className="h-14 w-full min-w-0 bg-transparent text-[16px] text-ellipsis sm:text-[17px] text-ink focus-visible:outline-none"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery("")}
               aria-label="Clear"
-              className="cursor-pointer p-1 text-white/62 hover:text-white"
+              className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center text-ink-3 hover:text-ink"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-4 w-4" />
             </button>
           )}
-          <kbd className="hidden sm:inline font-mono-tech border border-white/[0.12] px-1.5 py-0.5 text-[10px] text-white/62">
-            ESC
-          </kbd>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close search"
+            className="font-mono-tech h-11 shrink-0 cursor-pointer text-xs text-ink-3 hover:text-ink"
+          >
+            Esc
+          </button>
         </div>
 
         {/* Facet chips / syntax bar */}
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 border-b border-white/[0.07] bg-white/[0.015] px-4 py-2 font-mono-tech text-[10px]">
+        <div className="no-scrollbar flex min-h-11 shrink-0 items-center gap-x-4 overflow-x-auto border-b border-rule-2 px-5 text-[13px]">
           {parsed.tokens.length > 0 ? (
             <>
-              <span className="shrink-0 uppercase tracking-[0.1em] text-white/58">
-                Active facets:
-              </span>
+              <span className="shrink-0 text-ink-3">Active facets</span>
               {parsed.tokens.map((t, i) => (
                 <span
                   key={`${t.key}-${t.value}-${i}`}
-                  className="shrink-0 border border-[#dc1f3a]/55 bg-[#dc1f3a]/14 px-1.5 py-0.5 text-white/90"
+                  className="font-mono-tech shrink-0 text-xs text-blood-lit"
                 >
                   {t.key}:{t.value}
                 </span>
@@ -427,15 +428,13 @@ export function CommandPalette({
             </>
           ) : (
             <>
-              <span className="shrink-0 uppercase tracking-[0.1em] text-white/58">
-                Facets:
-              </span>
+              <span className="shrink-0 text-ink-3">Narrow by</span>
               {FACET_SUGGESTIONS.map((s) => (
                 <button
                   key={s}
                   type="button"
                   onClick={() => appendFacetToken(s)}
-                  className="shrink-0 cursor-pointer border border-white/[0.1] px-1.5 py-0.5 text-white/66 transition-colors hover:border-[#dc1f3a]/60 hover:text-white"
+                  className="font-mono-tech h-11 shrink-0 cursor-pointer text-xs text-ink-2 transition-colors hover:text-ink"
                 >
                   {s}
                 </button>
@@ -445,9 +444,9 @@ export function CommandPalette({
         </div>
 
         {/* Results */}
-        <div className="max-h-[58vh] overflow-y-auto py-2">
+        <div className="min-h-0 flex-1 overflow-y-auto pb-3">
           {results.length === 0 ? (
-            <div className="px-4 py-12 text-center text-xs text-white/62">
+            <div className="px-5 py-12 text-[15px] text-ink-2">
               No matching Blood projects, releases, builders, or views.
             </div>
           ) : (
@@ -480,7 +479,7 @@ export function CommandPalette({
               return (
                 <div key={key}>
                   {showGroupLabel && (
-                    <div className="px-4 pt-2.5 pb-1.5 blood-eyebrow text-[10px] text-white/58">
+                    <div className="label px-5 pt-5 pb-1.5 text-ink-3">
                       {groupLabel}
                     </div>
                   )}
@@ -491,85 +490,78 @@ export function CommandPalette({
                     type="button"
                     onMouseEnter={() => setCursor(idx)}
                     onClick={() => execute(item)}
-                    className={`flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors ${
+                    className={`flex w-full cursor-pointer items-center min-h-11 justify-between gap-4 px-5 py-2 text-left ${
                       active
-                        ? "bg-[#dc1f3a]/14 text-white"
-                        : "text-white/70 hover:bg-white/[0.04]"
+                        ? "bg-blood/20 text-ink"
+                        : "text-ink-2"
                     }`}
                   >
                     {item.kind === "action" ? (
                       <>
                         <div className="flex min-w-0 items-center gap-2.5">
-                          {item.id === "apply-index-facets" ? (
-                            <Filter className="h-3.5 w-3.5 shrink-0 text-[#ff5a70]" />
-                          ) : (
-                            <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#ff5a70]" />
-                          )}
-                          <span className="truncate text-sm text-white/92">
+                          <Filter className="h-3.5 w-3.5 shrink-0 text-blood-lit" />
+                          <span className="truncate text-[15px] font-medium text-ink">
                             {item.label}
                           </span>
-                          <span className="hidden sm:inline truncate text-xs text-white/62">
+                          <span className="hidden truncate text-[13px] text-ink-3 sm:inline">
                             {item.hint}
                           </span>
                         </div>
-                        <ArrowRight className="h-3.5 w-3.5 shrink-0 text-white/58" />
+                        <ArrowRight className="h-3.5 w-3.5 shrink-0 text-ink-3" />
                       </>
                     ) : item.kind === "project" ? (
                       <>
                         <div className="flex min-w-0 items-center gap-2.5">
-                          <span className="shrink-0 font-medium text-sm text-white">
+                          <span className="shrink-0 text-[15px] font-medium text-ink">
                             {item.project.name}
                           </span>
                           {item.project.official && (
-                            <span className="font-mono-tech shrink-0 border border-[#dc1f3a]/55 bg-[#dc1f3a]/12 px-1 py-0.2 text-[9px] uppercase text-[#ff5a70]">
+                            <span className="shrink-0 text-xs font-medium text-blood-lit">
                               Core
                             </span>
                           )}
                           {item.project.live?.hasNewRelease && (
-                            <span className="font-mono-tech shrink-0 border border-white/25 px-1 py-0.2 text-[9px] uppercase text-white/80">
+                            <span className="shrink-0 text-xs font-medium text-ink-2">
                               New
                             </span>
                           )}
-                          <span className="hidden sm:inline truncate text-xs text-white/62">
+                          <span className="hidden truncate text-[13px] text-ink-3 sm:inline">
                             {item.project.tagline}
                           </span>
                         </div>
-                        <span className="font-mono-tech shrink-0 text-[11px] text-white/62">
-                          {item.project.stars > 0
-                            ? `${formatNumber(item.project.stars)}★`
-                            : item.project.category}
+                        <span className="shrink-0 text-[13px] text-ink-2 tabular-nums">
+                          {item.project.stars > 0 ? (
+                            <>
+                              {formatNumber(item.project.stars)}
+                              <span className="star ml-0.5">★</span>
+                            </>
+                          ) : (
+                            item.project.category
+                          )}
                         </span>
                       </>
                     ) : item.kind === "dispatch" ? (
                       <>
-                        <div className="min-w-0 flex-1 space-y-0.5">
-                          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono-tech text-[10px] text-white/62">
-                            <MessageSquare className="h-2.5 w-2.5 shrink-0 text-[#dc1f3a]" />
-                            <span className="whitespace-nowrap">
-                              @{item.dispatch.builderHandle}
-                            </span>
-                            <span>·</span>
-                            <span className="whitespace-nowrap text-white/75">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex min-w-0 items-baseline gap-x-2.5">
+                            <span className="truncate text-[15px] font-medium text-ink">
                               {item.dispatch.projectName}
                             </span>
                             {item.dispatch.tag && (
-                              <>
-                                <span>·</span>
-                                <span className="whitespace-nowrap text-[#ff5a70]">
-                                  {item.dispatch.tag}
-                                </span>
-                              </>
+                              <span className="font-mono-tech shrink-0 text-xs text-blood-lit">
+                                {item.dispatch.tag}
+                              </span>
                             )}
-                            <span>·</span>
-                            <span className="whitespace-nowrap">
-                              {item.dispatch.date}
+                            <span className="truncate text-xs text-ink-3">
+                              {item.dispatch.date} by @
+                              {item.dispatch.builderHandle}
                             </span>
                           </div>
-                          <p className="line-clamp-1 text-xs text-white/75">
+                          <p className="line-clamp-1 text-[13px] text-ink-2">
                             {item.dispatch.summary}
                           </p>
                         </div>
-                        <ArrowRight className="h-3.5 w-3.5 shrink-0 text-white/58" />
+                        <ArrowRight className="h-3.5 w-3.5 shrink-0 text-ink-3" />
                       </>
                     ) : item.kind === "builder" ? (
                       <>
@@ -578,32 +570,35 @@ export function CommandPalette({
                             src={item.builder.avatar}
                             name={item.builder.name}
                             handle={item.builder.handle}
-                            className="h-6 w-6"
+                            className="portrait-mono h-6 w-6"
                           />
                           <div className="min-w-0 truncate">
-                            <span className="text-sm text-white/90">
+                            <span className="text-[15px] font-medium text-ink">
                               {item.builder.name}
                             </span>
-                            <span className="ml-2 font-mono-tech text-[11px] text-white/62">
+                            <span className="ml-2.5 font-mono-tech text-xs text-ink-3">
                               @{item.builder.handle}
                             </span>
                           </div>
                         </div>
-                        <span className="font-mono-tech shrink-0 whitespace-nowrap text-[11px] text-white/62">
-                          {item.builder.projectSlugs.length} repos
+                        <span className="shrink-0 text-[13px] whitespace-nowrap text-ink-2 tabular-nums">
+                          {item.builder.projectSlugs.length}{" "}
+                          {item.builder.projectSlugs.length === 1
+                            ? "repo"
+                            : "repos"}
                         </span>
                       </>
                     ) : (
                       <>
                         <div className="min-w-0 truncate">
-                          <span className="text-sm text-white/90">
+                          <span className="text-[15px] font-medium text-ink">
                             {item.label}
                           </span>
-                          <span className="ml-2.5 text-xs text-white/62">
+                          <span className="ml-2.5 text-[13px] text-ink-3">
                             {item.hint}
                           </span>
                         </div>
-                        <kbd className="font-mono-tech shrink-0 whitespace-nowrap border border-white/[0.12] px-1.5 py-0.5 text-[10px] text-white/62">
+                        <kbd className="font-mono-tech shrink-0 text-xs whitespace-nowrap text-ink-3">
                           {item.shortcut}
                         </kbd>
                       </>
@@ -616,9 +611,14 @@ export function CommandPalette({
         </div>
 
         {/* Footer keyboard hints */}
-        <div className="hidden sm:flex items-center justify-between border-t border-white/[0.08] px-4 py-2 font-mono-tech text-[10px] text-white/58">
-          <span>↑↓ navigate · ↵ open · by: cat: target: is:official has:demo</span>
-          <span>? shortcuts · ⌘K anywhere</span>
+        <div className="hidden shrink-0 items-center justify-between border-t border-rule px-5 py-2.5 text-xs text-ink-3 sm:flex">
+          <span>
+            <kbd className="font-mono-tech">↑↓</kbd> to move,{" "}
+            <kbd className="font-mono-tech">↵</kbd> to open
+          </span>
+          <span>
+            <kbd className="font-mono-tech">⌘K</kbd> from any page
+          </span>
         </div>
       </div>
     </div>

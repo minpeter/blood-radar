@@ -33,9 +33,12 @@ export function useFocusTrap(
       const container = containerRef.current;
       if (!container) return;
       if (!container.contains(document.activeElement)) {
-        const focusables = getFocusableElements(container);
-        const first = focusables[0] || container;
-        first.focus({ preventScroll: true });
+        // Focus the dialog shell itself so opening never paints a focus ring on
+        // an arbitrary first control; Tab then enters the content in order.
+        const target = container.hasAttribute("tabindex")
+          ? container
+          : getFocusableElements(container)[0];
+        target?.focus({ preventScroll: true });
       }
     });
 
@@ -53,7 +56,12 @@ export function useFocusTrap(
       const current = document.activeElement as HTMLElement | null;
 
       if (e.shiftKey) {
-        if (!current || current === first || !container.contains(current)) {
+        if (
+          !current ||
+          current === first ||
+          current === container ||
+          !container.contains(current)
+        ) {
           e.preventDefault();
           last.focus();
         }

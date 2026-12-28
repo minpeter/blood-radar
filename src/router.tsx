@@ -95,24 +95,24 @@ function isTypingTarget(el: Element | null): boolean {
 function NotFoundView() {
   return (
     <div className="animate-view-enter mx-auto flex min-h-[60vh] max-w-[1380px] flex-col items-start justify-center px-5 py-20 sm:px-8">
-      <div className="blood-eyebrow mb-3 text-[#ff5a70]">404 · Not Found</div>
-      <h1 className="blood-display text-4xl text-white sm:text-6xl">
+      <div className="label mb-3 text-blood-lit">404 · Not Found</div>
+      <h1 className="blood-display page-title text-ink">
         Route not found.
       </h1>
-      <p className="mt-4 max-w-md text-sm leading-relaxed text-white/66">
+      <p className="mt-4 max-w-md text-[15px] leading-[1.5] text-ink-2">
         That path does not exist in the Blood Index. Return to the curated
         ledger or explore the builder constellation graph.
       </p>
       <div className="mt-8 flex flex-wrap items-center gap-4 text-xs">
         <Link
           to="/"
-          className="border border-[#dc1f3a] bg-[#dc1f3a] px-4 py-2.5 font-medium text-white transition-colors hover:bg-[#c51a33]"
+          className="btn btn-blood"
         >
           Back to Index
         </Link>
         <Link
           to="/graph"
-          className="border border-white/[0.16] px-4 py-2.5 text-white/75 transition-colors hover:border-white/40 hover:text-white"
+          className="btn"
         >
           Open Constellation Graph
         </Link>
@@ -126,24 +126,24 @@ function RouteErrorView({ error }: { error: unknown }) {
     error instanceof Error ? error.message : "An unexpected error occurred.";
   return (
     <div className="animate-view-enter mx-auto flex min-h-[60vh] max-w-[1380px] flex-col items-start justify-center px-5 py-20 sm:px-8">
-      <div className="blood-eyebrow mb-3 text-[#ff5a70]">Runtime Error</div>
-      <h1 className="blood-display text-4xl text-white sm:text-5xl">
+      <div className="label mb-3 text-blood-lit">Runtime Error</div>
+      <h1 className="blood-display page-title text-ink">
         Something went wrong.
       </h1>
-      <p className="mt-4 max-w-lg font-mono-tech text-xs leading-relaxed text-white/66">
+      <p className="mt-4 max-w-lg font-mono-tech text-xs leading-relaxed text-ink-2">
         {message}
       </p>
       <div className="mt-8 flex flex-wrap items-center gap-4 text-xs">
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="cursor-pointer border border-[#dc1f3a] bg-[#dc1f3a] px-4 py-2.5 font-medium text-white transition-colors hover:bg-[#c51a33]"
+          className="btn btn-blood"
         >
           Reload page
         </button>
         <Link
           to="/"
-          className="border border-white/[0.16] px-4 py-2.5 text-white/75 transition-colors hover:border-white/40 hover:text-white"
+          className="btn"
         >
           Back to Index
         </Link>
@@ -308,8 +308,15 @@ function RootShell() {
   }, [commandOpen, commandActivated]);
 
   useEffect(() => {
-    const onScroll = () => setShowTop(window.scrollY > 720);
-    onScroll();
+    // Offer "back to top" only once the reader turns upward, so it never sits
+    // on content they are still reading down through.
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y <= 720) setShowTop(false);
+      else if (Math.abs(y - lastY) > 6) setShowTop(y < lastY);
+      if (Math.abs(y - lastY) > 6) lastY = y;
+    };
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
@@ -408,7 +415,7 @@ function RootShell() {
   return (
     <BloodDatasetProvider value={datasetContextValue}>
       <ProductNavProvider value={productNavValue}>
-        <div className="flex min-h-screen flex-col bg-black text-white">
+        <div className="flex min-h-screen flex-col bg-black text-ink">
           <Navbar
             totalProjects={dataset.stats.indexedProjects}
             totalDispatches={dataset.stats.dispatchesCount}
@@ -423,12 +430,12 @@ function RootShell() {
           {missingProjectSlug && (
             <div
               role="status"
-              className="border-b border-[#dc1f3a]/40 bg-[#dc1f3a]/[0.08]"
+              className="border-b border-blood bg-blood/15"
             >
-              <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-4 px-5 py-2.5 text-xs sm:px-8">
-                <span className="font-mono-tech text-white/85">
+              <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-4 px-5 py-1 text-[13px] sm:px-8">
+                <span className="text-ink">
                   Project{" "}
-                  <strong className="text-[#ff5a70]">
+                  <strong className="font-mono-tech font-medium text-blood-lit">
                     /p/{missingProjectSlug}
                   </strong>{" "}
                   was not found in the indexed Blood catalog.
@@ -437,7 +444,7 @@ function RootShell() {
                   type="button"
                   onClick={closeProduct}
                   aria-label="Dismiss missing project notice"
-                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-white/70 transition-colors hover:text-white"
+                  className="tap shrink-0 text-ink-2 hover:text-ink"
                 >
                   <span>Dismiss</span>
                   <X className="h-3.5 w-3.5" />
@@ -454,12 +461,12 @@ function RootShell() {
           {gChordActive && (
             <div
               aria-live="polite"
-              className="fixed bottom-5 left-5 z-40 border border-[#dc1f3a]/55 bg-[#08080a]/95 px-3 py-2 font-mono-tech text-[11px] text-white/85 shadow-xl backdrop-blur-md sm:bottom-7 sm:left-7"
+              className="fixed bottom-5 left-5 z-40 border border-rule bg-plate px-4 py-3 text-[13px] text-ink sm:bottom-7 sm:left-7"
             >
-              <span className="mr-2 border border-[#dc1f3a]/70 bg-[#dc1f3a]/15 px-1 py-0.5 text-[#ff5a70]">
+              <span className="font-mono-tech mr-3 text-blood-lit">
                 g
               </span>
-              <span className="text-white/66">
+              <span className="text-ink-2">
                 i Index · f Releases · t Builders · p Pulse · s Stack · g Graph
               </span>
             </div>
@@ -469,7 +476,7 @@ function RootShell() {
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
             aria-label="Back to top"
-            className={`fixed right-5 bottom-5 z-30 flex h-11 w-11 sm:h-9 sm:w-9 cursor-pointer items-center justify-center border border-white/[0.16] bg-black/85 text-white/65 backdrop-blur-md transition-all duration-200 hover:border-[#dc1f3a]/70 hover:text-white sm:right-7 sm:bottom-7 ${
+            className={`fixed right-5 bottom-5 z-30 flex h-11 w-11 cursor-pointer items-center justify-center border border-rule bg-black text-ink-2 transition-all duration-200 hover:border-ink-3 hover:text-ink sm:right-3 sm:bottom-3 ${
               showTop && !selectedProject && !commandOpen && !shortcutsOpen
                 ? "translate-y-0 opacity-100"
                 : "pointer-events-none translate-y-2 opacity-0"

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { parseAsBoolean, parseAsString, useQueryState } from "nuqs";
 import { useNavigate } from "@tanstack/react-router";
-import { Search, X } from "lucide-react";
 import { BuilderAvatar } from "../components/BuilderAvatar";
+import { Masthead } from "../components/Masthead";
+import { SearchField } from "../components/SearchField";
 import { useBloodDatasetContext } from "../data/bloodDatasetContext";
 import {
   coreDispatchCountByBuilder,
@@ -16,6 +17,17 @@ import { useProductNav } from "../lib/productNavContext";
 interface TeamPageProps {
   dataset: BloodDataset;
   dispatchCountMap?: Map<string, number>;
+}
+
+// Placeholder copy from the harvester that says nothing about the person.
+const GENERIC_ROLE = /^(blood )?ecosystem (builder( \(\d+ projects\))?|organization)$/i;
+const GENERIC_BIO = /^shipping open-source projects in the blood ecosystem/i;
+
+/** One descriptive line per builder: their own bio, else a non-generic role. */
+function describeBuilder(role: string, bio: string): string | null {
+  const ownBio = bio.trim();
+  if (ownBio && !GENERIC_BIO.test(ownBio)) return ownBio;
+  return GENERIC_ROLE.test(role.trim()) ? null : role;
 }
 
 export function TeamPage({ dataset, dispatchCountMap }: TeamPageProps) {
@@ -166,227 +178,170 @@ export function TeamPage({ dataset, dispatchCountMap }: TeamPageProps) {
 
   return (
     <div className="animate-view-enter mx-auto max-w-[1380px] px-5 sm:px-8">
-      <section className="border-b border-white/[0.12] pt-12 pb-8">
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <div className="blood-eyebrow mb-2 text-[#ff5a70]">
-              Ecosystem Directory
-            </div>
-            <h1 className="blood-display text-4xl sm:text-6xl text-white">
-              The builders.
-            </h1>
-          </div>
-          <div className="max-w-sm space-y-2 text-[13px] leading-relaxed text-white/66 md:text-right">
-            <p>
-              {dataset.builders.length} core contributors, independent authors,
-              and orgs shipping in Blood. Select any name to filter the index.
-            </p>
-            {focusedBuilder && (
-              <button
-                type="button"
-                onClick={() => {
-                  setFocusedBuilder(null);
-                  setActiveHandle(null);
-                }}
-                className="cursor-pointer font-mono-tech text-[11px] text-[#ff5a70] underline decoration-[#dc1f3a]/50 underline-offset-4 hover:text-white"
-              >
-                Clear highlight (@{focusedBuilder})
-              </button>
-            )}
-          </div>
-        </div>
+      <Masthead title="The builders." lead="Ecosystem directory">
+        {dataset.builders.length} core contributors, independent authors, and
+        orgs shipping in Blood. Select any name to filter the index.
+      </Masthead>
 
-        {/* Quiet filter bar */}
-        <div className="mt-7 flex flex-wrap items-center justify-between gap-4">
-          <div className="relative flex-1 min-w-[200px] max-w-md border-b border-white/[0.18] focus-within:border-[#dc1f3a] transition-colors">
-            <Search className="pointer-events-none absolute top-1/2 left-0 h-3.5 w-3.5 -translate-y-1/2 text-white/58" />
-            <input
-              ref={searchRef}
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search builders by name, @handle, or project..."
-              className="w-full bg-transparent py-1.5 pr-7 pl-6 text-[13px] text-white placeholder:text-white/58 focus-visible:outline-none"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                aria-label="Clear builder search"
-                className="absolute top-1/2 right-0 -translate-y-1/2 cursor-pointer p-1 text-white/62 hover:text-white"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            )}
-          </div>
+      <section className="grid items-center gap-x-12 border-y border-rule pt-2 pb-1 lg:grid-cols-[minmax(0,1.32fr)_minmax(min-content,1fr)] lg:py-0">
+        <SearchField
+          value={searchQuery}
+          onChange={setSearchQuery}
+          placeholder="Search by name, @handle, or project..."
+          clearLabel="Clear builder search"
+          inputRef={searchRef}
+        />
 
-          <div className="flex flex-wrap items-center gap-4 sm:gap-5 text-[12px] text-white/66">
+        <div className="flex flex-wrap items-center gap-x-5">
+          <button
+            type="button"
+            aria-pressed={multiOnly}
+            onClick={() => setMultiOnly((v) => !v)}
+            className="ctl"
+          >
+            Multi-project builders
+          </button>
+          {hasFilters && (
             <button
               type="button"
-              onClick={() => setMultiOnly((v) => !v)}
-              className={`min-h-[36px] sm:min-h-0 cursor-pointer py-1.5 sm:py-0.5 transition-colors ${
-                multiOnly
-                  ? "font-medium text-[#ff5a70]"
-                  : "text-white/66 hover:text-white"
-              }`}
+              onClick={resetFilters}
+              className="ctl underline decoration-ink-3 underline-offset-4"
             >
-              Multi-project builders
+              {focusedBuilder ? `Clear @${focusedBuilder}` : "Reset"}
             </button>
-            {hasFilters && (
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="min-h-[36px] sm:min-h-0 cursor-pointer py-1.5 sm:py-0.5 text-white/66 underline decoration-white/25 underline-offset-4 hover:text-white"
-              >
-                Reset
-              </button>
-            )}
-            <span className="font-mono-tech text-[11px] text-white/55">
-              {visibleBuilders.length} shown
-            </span>
-          </div>
+          )}
+          <span className="ml-auto text-[13px] text-ink-3 tabular-nums">
+            {visibleBuilders.length} shown
+          </span>
         </div>
       </section>
 
-      {/* Unboxed 3-column monograph portrait directory */}
       {visibleBuilders.length === 0 ? (
-        <div className="py-24 text-center">
-          <p className="text-base text-white/75">
+        <div className="py-24">
+          <p className="blood-heading text-[24px] text-ink">
             No Blood builders match that filter.
           </p>
-          <p className="mt-1 text-xs text-white/62">
+          <p className="mt-2 text-[15px] text-ink-2">
             Try clearing the search query or multi-project filter.
           </p>
-          <button
-            type="button"
-            onClick={resetFilters}
-            className="mt-4 cursor-pointer border-b border-[#dc1f3a] pb-0.5 text-sm text-white/85 hover:text-white"
-          >
+          <button type="button" onClick={resetFilters} className="btn mt-6">
             Clear filters
           </button>
         </div>
       ) : (
-      <section className="grid grid-cols-1 gap-x-10 gap-y-12 py-12 md:grid-cols-2 lg:grid-cols-3">
-        {visibleBuilders.map((b, idx) => {
-          const isHighlighted =
-            activeHandle !== null &&
-            activeHandle.toLowerCase() === b.handle.toLowerCase();
-          const isAnomaly = b.handle.toLowerCase() === "anomalyco";
-          const builderDispatchCount =
-            dispatchCountByBuilder.get(b.handle.toLowerCase()) || 0;
-          return (
-            <article
-              key={b.handle}
-              ref={(el) => {
-                const k = b.handle.toLowerCase();
-                if (el) cardRefs.current.set(k, el);
-                else cardRefs.current.delete(k);
-              }}
-              className={`group flex flex-col justify-between border-t pt-6 transition-colors ${
-                isHighlighted
-                  ? "border-[#dc1f3a] bg-[#dc1f3a]/[0.06] px-4 pb-4 -mx-4"
-                  : isAnomaly
-                    ? "border-[#dc1f3a]/55"
-                    : "border-white/[0.1]"
-              }`}
-            >
-              <div className="space-y-4">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-center gap-4 min-w-0">
-                    <BuilderAvatar
-                      src={b.avatar}
-                      name={b.name}
-                      handle={b.handle}
-                      rounded="none"
-                      loading={idx < 9 ? "eager" : "lazy"}
-                      decoding={idx < 9 ? "sync" : "async"}
-                      className="portrait-mono h-14 w-14 text-base"
-                    />
-                    <div className="min-w-0">
-                      <h2 className="blood-heading truncate text-xl text-white">
-                        {b.name}
-                      </h2>
-                      <a
-                        href={b.githubUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="font-mono-tech text-xs text-white/66 transition-colors hover:text-[#ff5a70]"
-                      >
-                        @{b.handle}
-                      </a>
-                    </div>
-                  </div>
-
-                  <div className="shrink-0 text-right font-mono-tech text-[11px] text-white/62">
-                    <div>{formatNumber(b.totalStars)}★</div>
-                    {b.totalLoc > 0 && (
-                      <div className="text-[10px] text-white/46">
-                        {formatLoc(b.totalLoc)}
-                      </div>
-                    )}
+        <section className="-mt-px grid grid-cols-1 gap-x-8 pb-20 md:grid-cols-2 lg:grid-cols-3 lg:gap-x-12">
+          {visibleBuilders.map((b, idx) => {
+            const isHighlighted =
+              activeHandle?.toLowerCase() === b.handle.toLowerCase();
+            const releases =
+              dispatchCountByBuilder.get(b.handle.toLowerCase()) || 0;
+            const about = describeBuilder(b.role, b.bio);
+            const hidden = b.projectSlugs.length - 8;
+            return (
+              <article
+                key={b.handle}
+                ref={(el) => {
+                  const k = b.handle.toLowerCase();
+                  if (el) cardRefs.current.set(k, el);
+                  else cardRefs.current.delete(k);
+                }}
+                className={`group relative flex flex-col border-t pt-5 pb-9 ${
+                  isHighlighted ? "border-blood-lit" : "border-rule"
+                }`}
+              >
+                {isHighlighted && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -inset-x-3.5 top-0 bottom-4 -z-0 bg-blood/10"
+                  />
+                )}
+                <div className="relative flex items-start gap-4">
+                  <BuilderAvatar
+                    src={b.avatar}
+                    name={b.name}
+                    handle={b.handle}
+                    rounded="none"
+                    loading={idx < 9 ? "eager" : "lazy"}
+                    decoding={idx < 9 ? "sync" : "async"}
+                    className="portrait-mono h-[88px] w-[88px] text-[20px]"
+                    alt=""
+                  />
+                  <div className="min-w-0 flex-1">
+                    <h2 className="blood-heading truncate text-[22px] text-ink">
+                      {b.name}
+                    </h2>
+                    <a
+                      href={b.githubUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-mono-tech -my-3.5 block truncate py-3.5 text-xs text-ink-3 transition-colors hover:text-blood-lit"
+                    >
+                      @{b.handle}
+                    </a>
+                    <p className="mt-3 flex flex-wrap gap-x-4 text-[13px] text-ink-2 tabular-nums">
+                      <span>
+                        {formatNumber(b.totalStars)}
+                        <span className="star ml-0.5">★</span>
+                      </span>
+                      {b.totalLoc > 0 && <span>{formatLoc(b.totalLoc)}</span>}
+                    </p>
                   </div>
                 </div>
 
-                <p className="text-xs text-white/66">{b.role}</p>
-                {b.bio &&
-                  b.bio.trim().toLowerCase() !== b.role.trim().toLowerCase() && (
-                    <p className="line-clamp-3 text-sm leading-relaxed text-white/68">
-                      {b.bio}
-                    </p>
-                  )}
+                {about && (
+                  <p className="relative mt-4 line-clamp-3 text-[15px] leading-[1.5] text-ink-2">
+                    {about}
+                  </p>
+                )}
 
                 {b.projectSlugs.length > 0 && (
-                  <div className="flex flex-wrap gap-x-3.5 gap-y-1.5 pt-1 text-xs">
-                    {b.projectSlugs.slice(0, 8).map((slug) => {
-                      const proj = projectMap.get(slug);
-                      return (
-                        <button
-                          key={slug}
-                          type="button"
-                          onClick={() => openProduct(slug)}
-                          className="cursor-pointer border-b border-white/[0.16] pb-0.5 text-white/78 transition-colors hover:border-[#dc1f3a] hover:text-white"
-                        >
-                          {proj?.name || slug}
-                        </button>
-                      );
-                    })}
-                    {b.projectSlugs.length > 8 && (
+                  <div className="relative mt-3 flex flex-wrap gap-x-4 text-[15px] font-medium text-ink sm:pointer-fine:gap-y-1">
+                    {b.projectSlugs.slice(0, 8).map((slug) => (
+                      <button
+                        key={slug}
+                        type="button"
+                        onClick={() => openProduct(slug)}
+                        className="tap hover:text-blood-lit"
+                      >
+                        {projectMap.get(slug)?.name || slug}
+                      </button>
+                    ))}
+                    {hidden > 0 && (
                       <button
                         type="button"
                         onClick={() =>
-                          navigate({
-                            to: "/",
-                            search: { builder: b.handle },
-                          })
+                          navigate({ to: "/", search: { builder: b.handle } })
                         }
-                        className="cursor-pointer font-mono-tech text-[11px] text-white/62 transition-colors hover:text-white"
+                        className="tap font-normal text-ink-3 hover:text-ink"
                       >
-                        +{b.projectSlugs.length - 8} more
+                        {hidden} more
                       </button>
                     )}
                   </div>
                 )}
-              </div>
 
-              <div className="mt-6 flex items-center justify-between border-t border-white/[0.06] pt-3.5 text-xs text-white/62">
-                <div className="flex items-center gap-4">
-                  <a
-                    href={b.githubUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="transition-colors hover:text-white"
-                  >
-                    GitHub
-                  </a>
-                  {b.xUrl && (
-                    <a
-                      href={b.xUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="transition-colors hover:text-white"
+                <div className="relative mt-auto flex flex-wrap items-center gap-x-4 pt-4 sm:gap-x-5 text-[13px] text-ink-3">
+                  {b.projectSlugs.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate({ to: "/", search: { builder: b.handle } })
+                      }
+                      className="tap text-ink-2 hover:text-ink"
                     >
-                      X
-                    </a>
+                      Filter index ({b.projectSlugs.length})
+                    </button>
+                  )}
+                  {releases > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate({ to: "/feed", search: { builder: b.handle } })
+                      }
+                      className="tap hover:text-ink"
+                    >
+                      Releases ({releases})
+                    </button>
                   )}
                   <button
                     type="button"
@@ -396,45 +351,33 @@ export function TeamPage({ dataset, dispatchCountMap }: TeamPageProps) {
                         search: { node: `b:${b.handle.toLowerCase()}` },
                       })
                     }
-                    className="cursor-pointer transition-colors hover:text-white"
+                    className="tap hover:text-ink"
                   >
                     Graph
                   </button>
-                  {builderDispatchCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        navigate({
-                          to: "/feed",
-                          search: { builder: b.handle },
-                        })
-                      }
-                      className="cursor-pointer transition-colors hover:text-white"
+                  <a
+                    href={b.githubUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="tap hover:text-ink"
+                  >
+                    GitHub
+                  </a>
+                  {b.xUrl && (
+                    <a
+                      href={b.xUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="tap hover:text-ink"
                     >
-                      Releases ({builderDispatchCount})
-                    </button>
+                      X
+                    </a>
                   )}
                 </div>
-
-                {b.projectSlugs.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      navigate({
-                        to: "/",
-                        search: { builder: b.handle },
-                      })
-                    }
-                    className="cursor-pointer text-white/75 transition-colors hover:text-[#ff5a70]"
-                  >
-                    Filter index ({b.projectSlugs.length})
-                  </button>
-                )}
-              </div>
-            </article>
-          );
-        })}
-      </section>
+              </article>
+            );
+          })}
+        </section>
       )}
     </div>
   );

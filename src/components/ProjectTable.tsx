@@ -10,7 +10,6 @@ import {
 import { ArrowDown, ArrowUp } from "lucide-react";
 import type { BloodProjectItem, BuilderProfile } from "../data/types";
 import {
-  formatLoc,
   formatNumber,
   formatReleaseTag,
   formatShortDate,
@@ -25,22 +24,15 @@ interface ProjectTableProps {
 
 const columnHelper = createColumnHelper<BloodProjectItem>();
 
-function columnVisibilityClass(columnId: string): string {
-  switch (columnId) {
-    case "builders":
-      return "hidden sm:table-cell";
-    case "bloodLoc":
-      return "hidden sm:table-cell";
-    case "latestRelease":
-      return "hidden md:table-cell";
-    case "category":
-      return "hidden lg:table-cell";
-    case "pushedAt":
-      return "hidden xl:table-cell";
-    default:
-      return "";
-  }
-}
+const COLUMN_CLASS: Record<string, string> = {
+  builders: "hidden sm:table-cell",
+  name: "w-full max-w-0",
+  bloodLoc: "hidden text-right tabular-nums sm:table-cell",
+  stars: "text-right tabular-nums",
+  latestRelease: "hidden md:table-cell",
+  category: "hidden lg:table-cell",
+  pushedAt: "hidden text-right tabular-nums xl:table-cell",
+};
 
 export function ProjectTable({
   projects,
@@ -58,23 +50,23 @@ export function ProjectTable({
         cell: (info) => {
           const p = info.row.original;
           return (
-            <div className="min-w-0 max-w-[220px] sm:max-w-[230px] lg:max-w-[320px]">
-              <div className="flex items-center gap-2">
-                <span className="truncate font-medium text-white group-hover:text-white">
+            <div className="min-w-0">
+              <div className="flex items-baseline gap-2">
+                <span className="blood-heading truncate text-[15px] text-ink">
                   {p.name}
                 </span>
                 {p.official && (
-                  <span className="font-mono-tech shrink-0 border border-[#dc1f3a]/55 bg-[#dc1f3a]/12 px-1.5 py-0.5 text-[9px] uppercase tracking-[0.08em] text-[#ff5a70]">
+                  <span className="shrink-0 text-xs font-medium text-blood-lit lg:hidden">
                     Core
                   </span>
                 )}
                 {p.live?.isNewlyDiscovered && (
-                  <span className="font-mono-tech shrink-0 border border-white/25 px-1.5 py-0.5 text-[9px] uppercase tracking-[0.08em] text-white/80">
+                  <span className="shrink-0 text-xs font-medium text-ink-2">
                     New
                   </span>
                 )}
               </div>
-              <p className="mt-1 truncate text-xs text-white/64">
+              <p className="mt-0.5 truncate text-[13px] text-ink-3">
                 {p.tagline}
               </p>
             </div>
@@ -84,7 +76,11 @@ export function ProjectTable({
       columnHelper.accessor("category", {
         header: "Category",
         cell: (info) => (
-          <span className="whitespace-nowrap text-xs text-white/66">
+          <span
+            className={
+              info.row.original.official ? "text-blood-lit" : "text-ink-2"
+            }
+          >
             {info.getValue()}
           </span>
         ),
@@ -94,49 +90,19 @@ export function ProjectTable({
         enableSorting: false,
         cell: (info) => {
           const lead = info.getValue()[0];
-          const prof = lead
-            ? builderMap.get(lead.handle.toLowerCase())
-            : undefined;
+          if (!lead) return "—";
           return (
-            <div className="flex items-center gap-2.5 whitespace-nowrap">
-              {lead && (
-                <BuilderAvatar
-                  src={prof?.avatar}
-                  name={lead.name}
-                  handle={lead.handle}
-                  className="portrait-mono h-5 w-5"
-                />
-              )}
-              <span className="text-xs text-white/66">
-                {lead ? `@${lead.handle}` : "—"}
+            <span className="flex items-center gap-2">
+              <BuilderAvatar
+                src={builderMap.get(lead.handle.toLowerCase())?.avatar}
+                name={lead.name}
+                handle={lead.handle}
+                className="portrait-mono h-5 w-5"
+                alt=""
+              />
+              <span className="font-mono-tech max-w-32 truncate text-xs text-ink-2 lg:max-w-none">
+                @{lead.handle}
               </span>
-            </div>
-          );
-        },
-      }),
-      columnHelper.accessor((row) => row.bloodLoc ?? -1, {
-        id: "bloodLoc",
-        header: "Blood LOC",
-        cell: (info) => (
-          <span className="whitespace-nowrap font-mono-tech text-xs text-white/68">
-            {formatLoc(info.row.original.bloodLoc)}
-          </span>
-        ),
-      }),
-      columnHelper.accessor("stars", {
-        header: "Stars",
-        cell: (info) => {
-          const p = info.row.original;
-          return (
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap font-mono-tech text-xs text-white/80">
-              <span>
-                {info.getValue() > 0 ? formatNumber(info.getValue()) : "—"}
-              </span>
-              {p.live && p.live.starDelta > 0 && (
-                <span className="text-[10px] text-[#ff5a70]">
-                  +{formatNumber(p.live.starDelta)}
-                </span>
-              )}
             </span>
           );
         },
@@ -144,17 +110,44 @@ export function ProjectTable({
       columnHelper.accessor("latestRelease", {
         header: "Release",
         cell: (info) => (
-          <span className="whitespace-nowrap font-mono-tech text-xs text-white/64">
+          <span
+            title={info.getValue() ?? undefined}
+            className="font-mono-tech block max-w-24 truncate text-xs text-ink-2 xl:max-w-44"
+          >
             {formatReleaseTag(info.getValue()) || "—"}
           </span>
         ),
       }),
+      columnHelper.accessor((row) => row.bloodLoc ?? -1, {
+        id: "bloodLoc",
+        header: "Blood LOC",
+        cell: (info) => (
+          <span className="text-ink-2">
+            {formatNumber(info.row.original.bloodLoc)}
+          </span>
+        ),
+      }),
+      columnHelper.accessor("stars", {
+        header: "Stars",
+        cell: (info) => {
+          const delta = info.row.original.live?.starDelta ?? 0;
+          return (
+            <>
+              <span className="font-medium text-ink">
+                {formatNumber(info.getValue())}
+              </span>
+              {/* Fixed slot, so a daily delta never pushes the numeral off its column */}
+              <span className="inline-block w-11 text-xs text-blood-lit">
+                {delta > 0 ? `+${formatNumber(delta)}` : ""}
+              </span>
+            </>
+          );
+        },
+      }),
       columnHelper.accessor("pushedAt", {
         header: "Updated",
         cell: (info) => (
-          <span className="whitespace-nowrap font-mono-tech text-xs text-white/58">
-            {formatShortDate(info.getValue())}
-          </span>
+          <span className="text-ink-3">{formatShortDate(info.getValue())}</span>
         ),
       }),
     ],
@@ -171,86 +164,79 @@ export function ProjectTable({
   });
 
   return (
-    <div className="overflow-x-auto -mx-5 px-5 sm:mx-0 sm:px-0">
-      <table className="w-full border-collapse text-left">
-        <thead>
-          {table.getHeaderGroups().map((hg) => (
-            <tr key={hg.id} className="border-b border-white/[0.14]">
-              {hg.headers.map((header) => {
-                const sorted = header.column.getIsSorted();
-                const canSort = header.column.getCanSort();
-                const visClass = columnVisibilityClass(header.column.id);
-                const ariaSort =
-                  sorted === "asc"
-                    ? "ascending"
-                    : sorted === "desc"
-                      ? "descending"
-                      : canSort
-                        ? "none"
-                        : undefined;
-                return (
-                  <th
-                    key={header.id}
-                    aria-sort={ariaSort}
-                    className={`py-3 pr-4 last:pr-0 whitespace-nowrap blood-eyebrow text-white/62 ${visClass}`}
-                  >
-                    {canSort ? (
-                      <button
-                        type="button"
-                        onClick={header.column.getToggleSortingHandler()}
-                        className="inline-flex cursor-pointer items-center gap-1.5 uppercase tracking-[0.1em] transition-colors hover:text-white"
-                      >
-                        {flexRender(
-                          header.column.columnDef.header,
-                          header.getContext(),
-                        )}
-                        {sorted === "asc" && (
-                          <ArrowUp className="h-3 w-3 text-[#dc1f3a]" />
-                        )}
-                        {sorted === "desc" && (
-                          <ArrowDown className="h-3 w-3 text-[#dc1f3a]" />
-                        )}
-                      </button>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5">
-                        {flexRender(
-                          header.column.columnDef.header,
-                          header.getContext(),
-                        )}
-                      </span>
-                    )}
-                  </th>
-                );
-              })}
-            </tr>
-          ))}
-        </thead>
-        <tbody>
-          {table.getRowModel().rows.map((row) => (
-            <tr
-              key={row.id}
-              tabIndex={0}
-              onClick={() => onSelect(row.original.slug)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  onSelect(row.original.slug);
-                }
-              }}
-              className="group cursor-pointer border-b border-white/[0.07] transition-colors hover:bg-white/[0.03] focus-visible:bg-white/[0.05]"
-            >
-              {row.getVisibleCells().map((cell) => (
-                <td
-                  key={cell.id}
-                  className={`py-4 pr-4 last:pr-0 align-middle ${columnVisibilityClass(cell.column.id)}`}
+    <table className="w-full border-collapse text-left text-[13px] whitespace-nowrap">
+      <thead>
+        {table.getHeaderGroups().map((hg) => (
+          <tr key={hg.id} className="border-b border-rule">
+            {hg.headers.map((header) => {
+              const sorted = header.column.getIsSorted();
+              const canSort = header.column.getCanSort();
+              const label = flexRender(
+                header.column.columnDef.header,
+                header.getContext(),
+              );
+              return (
+                <th
+                  key={header.id}
+                  aria-sort={
+                    sorted === "asc"
+                      ? "ascending"
+                      : sorted === "desc"
+                        ? "descending"
+                        : canSort
+                          ? "none"
+                          : undefined
+                  }
+                  className={`font-medium text-ink-3 last:pr-0 ${header.column.id === "stars" ? "xl:pr-6" : "pr-6"} ${COLUMN_CLASS[header.column.id] ?? ""}`}
                 >
-                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+                  {canSort ? (
+                    <button
+                      type="button"
+                      onClick={header.column.getToggleSortingHandler()}
+                      className={`tap h-11 hover:text-ink ${sorted ? "text-ink" : ""} ${header.column.id === "stars" ? "pr-11" : ""}`}
+                    >
+                      {label}
+                      {sorted === "asc" && (
+                        <ArrowUp className="h-3.5 w-3.5 text-blood-lit" />
+                      )}
+                      {sorted === "desc" && (
+                        <ArrowDown className="h-3.5 w-3.5 text-blood-lit" />
+                      )}
+                    </button>
+                  ) : (
+                    label
+                  )}
+                </th>
+              );
+            })}
+          </tr>
+        ))}
+      </thead>
+      <tbody>
+        {table.getRowModel().rows.map((row) => (
+          <tr
+            key={row.id}
+            tabIndex={0}
+            onClick={() => onSelect(row.original.slug)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onSelect(row.original.slug);
+              }
+            }}
+            className="cursor-pointer border-b border-rule-2 transition-colors hover:bg-white/[0.04] focus-visible:-outline-offset-2"
+          >
+            {row.getVisibleCells().map((cell) => (
+              <td
+                key={cell.id}
+                className={`py-3 align-middle last:pr-0 ${cell.column.id === "stars" ? "xl:pr-6" : "pr-6"} ${COLUMN_CLASS[cell.column.id] ?? ""}`}
+              >
+                {flexRender(cell.column.columnDef.cell, cell.getContext())}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

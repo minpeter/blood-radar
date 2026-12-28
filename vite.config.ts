@@ -68,6 +68,10 @@ export default defineConfig({
               if (
                 id.includes("src/components/SmoothImage.tsx") ||
                 id.includes("src/components/InlineCodeText.tsx") ||
+                id.includes("src/components/Masthead.tsx") ||
+                id.includes("src/components/SearchField.tsx") ||
+                id.includes("src/components/LedgerRow.tsx") ||
+                id.includes("src/components/ScaleStrip.tsx") ||
                 id.includes("lucide-react/dist/esm/icons/arrow-up-right.js") ||
                 id.includes("lucide-react/dist/esm/icons/external-link.js") ||
                 id.includes("lucide-react/dist/esm/icons/check.js")

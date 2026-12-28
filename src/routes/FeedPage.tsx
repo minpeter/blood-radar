@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryStates } from "nuqs";
-import { ExternalLink, Search, X } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { BuilderAvatar } from "../components/BuilderAvatar";
+import { Masthead } from "../components/Masthead";
 import { MinimalSelect } from "../components/MinimalSelect";
+import { SearchField } from "../components/SearchField";
 import { useBloodDatasetContext } from "../data/bloodDatasetContext";
 import { useDispatches } from "../data/catalogClient";
-import type { BloodDataset } from "../data/types";
+import type { BloodDataset, DispatchItem } from "../data/types";
 import { useProductNav } from "../lib/productNavContext";
 import { DISPATCH_KIND_OPTIONS, feedParsers } from "../lib/urlState";
 
@@ -20,6 +22,32 @@ const KIND_LABELS: Record<(typeof DISPATCH_KIND_OPTIONS)[number], string> = {
   milestone: "Milestones",
   ecosystem: "Ecosystem",
 };
+
+const KIND_SINGULAR: Record<string, string> = {
+  release: "Release",
+  launch: "Launch",
+  milestone: "Milestone",
+  ecosystem: "Ecosystem",
+};
+
+/** The entry heading already states project and tag, so drop them from the summary. */
+function entryBody(d: DispatchItem): string {
+  const prefix = `${d.projectName} shipped ${d.tag} — `;
+  return d.tag && d.summary.startsWith(prefix)
+    ? d.summary.slice(prefix.length)
+    : d.summary;
+}
+
+function dateParts(iso: string) {
+  const d = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return { day: iso, rest: "" };
+  const fmt = (o: Intl.DateTimeFormatOptions) =>
+    d.toLocaleDateString("en-US", { ...o, timeZone: "UTC" });
+  return {
+    day: fmt({ day: "numeric" }),
+    rest: `${fmt({ month: "long" })} ${fmt({ year: "numeric" })}`,
+  };
+}
 
 export function FeedPage({ dataset }: FeedPageProps) {
   const [filters, setFilters] = useQueryStates(feedParsers);
@@ -133,238 +161,213 @@ export function FeedPage({ dataset }: FeedPageProps) {
     return () => window.removeEventListener("keydown", onKey);
   }, [flatDispatches, activeId, isOverlayOpen, openProduct, filters.q, setFilters]);
 
+  const hasFilters =
+    Boolean(filters.q) || filters.builder !== "all" || filters.kind !== "all";
+  const resetFilters = () =>
+    setFilters({ q: "", builder: "all", kind: "all" });
+
   return (
     <div className="animate-view-enter mx-auto max-w-[1380px] px-5 sm:px-8">
-      <section className="border-b border-white/[0.12] pt-12 pb-8">
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <div className="blood-eyebrow mb-2 text-[#ff5a70]">
-              Chronological Changelog
-            </div>
-            <h1 className="blood-display text-4xl sm:text-6xl text-white">
-              Releases.
-            </h1>
-          </div>
-          <p className="max-w-sm text-[13px] leading-relaxed text-white/66 md:text-right">
-            {dataset.dispatches.length} tagged compiler releases, community
-            launches, and ecosystem milestones across Blood.
-          </p>
-        </div>
+      <Masthead title="Releases." lead="Chronological changelog">
+        {dataset.dispatches.length} tagged compiler releases, community
+        launches, and ecosystem milestones across Blood.
+      </Masthead>
 
-        {/* Quiet filter bar */}
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
-          <div className="relative flex-1 min-w-[220px] max-w-md border-b border-white/[0.18] focus-within:border-[#dc1f3a] transition-colors">
-            <Search className="pointer-events-none absolute top-1/2 left-0 h-3.5 w-3.5 -translate-y-1/2 text-white/58" />
-            <input
-              ref={searchRef}
-              type="text"
-              value={filters.q}
-              onChange={(e) => setFilters({ q: e.target.value })}
-              placeholder="Filter releases, tags, or builders..."
-              className="w-full bg-transparent py-2 pr-7 pl-6 text-[13px] text-white placeholder:text-white/58 focus-visible:outline-none"
-            />
-            {filters.q && (
-              <button
-                type="button"
-                onClick={() => setFilters({ q: "" })}
-                aria-label="Clear filter"
-                className="absolute top-1/2 right-0 -translate-y-1/2 cursor-pointer p-1 text-white/62 hover:text-white"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            )}
-          </div>
+      <section className="grid items-center gap-x-12 border-y border-rule pt-2 pb-1 lg:py-0 lg:grid-cols-[minmax(0,1.32fr)_minmax(min-content,1fr)]">
+        <SearchField
+          value={filters.q}
+          onChange={(q) => setFilters({ q })}
+          placeholder="Filter releases, tags, or builders..."
+          clearLabel="Clear filter"
+          inputRef={searchRef}
+        />
 
-          <div className="flex flex-wrap items-center gap-5 text-[12px] text-white/66">
-            <MinimalSelect
-              ariaLabel="Filter releases by account"
-              value={filters.builder}
-              onChange={(val) => setFilters({ builder: val })}
-              menuWidthClass="w-56"
-              options={[
-                {
-                  value: "all",
-                  label: "All builders",
-                  meta: String(activeBuilders.length),
-                },
-                ...activeBuilders.map(([handle, count]) => {
-                  const prof = dataset.builders.find(
-                    (b) => b.handle.toLowerCase() === handle.toLowerCase(),
-                  );
-                  return {
-                    value: handle,
-                    label: prof?.name || `@${handle}`,
-                    meta: String(count),
-                    avatar: prof?.avatar,
-                  };
-                }),
-              ]}
-            />
+        <div className="flex flex-wrap items-center gap-x-5 pt-1 lg:flex-nowrap lg:pt-0">
+          <MinimalSelect
+            ariaLabel="Filter releases by account"
+            value={filters.builder}
+            onChange={(val) => setFilters({ builder: val })}
+            menuWidthClass="w-56"
+            options={[
+              {
+                value: "all",
+                label: "All builders",
+                meta: String(activeBuilders.length),
+              },
+              ...activeBuilders.map(([handle, count]) => {
+                const prof = dataset.builders.find(
+                  (b) => b.handle.toLowerCase() === handle.toLowerCase(),
+                );
+                return {
+                  value: handle,
+                  label: prof?.name || `@${handle}`,
+                  meta: String(count),
+                  avatar: prof?.avatar,
+                };
+              }),
+            ]}
+          />
 
-            <div className="no-scrollbar flex max-w-full items-center gap-4 overflow-x-auto whitespace-nowrap">
-              {DISPATCH_KIND_OPTIONS.map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  onClick={() => setFilters({ kind: k })}
-                  className={`min-h-[36px] sm:min-h-0 shrink-0 cursor-pointer py-1.5 sm:py-0.5 transition-colors ${
-                    filters.kind === k
-                      ? "font-medium text-white"
-                      : "text-white/62 hover:text-white/80"
-                  }`}
-                >
-                  {KIND_LABELS[k]}
-                </button>
-              ))}
-            </div>
-
-            {(filters.q ||
-              filters.builder !== "all" ||
-              filters.kind !== "all") && (
-              <button
-                type="button"
-                onClick={() =>
-                  setFilters({ q: "", builder: "all", kind: "all" })
-                }
-                className="cursor-pointer text-white/66 underline decoration-white/25 underline-offset-4 hover:text-white"
-              >
-                Reset
-              </button>
-            )}
-
-            <span className="font-mono-tech text-[11px] text-white/58">
-              {filtered.length}
-            </span>
-          </div>
+          {DISPATCH_KIND_OPTIONS.map((k) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={filters.kind === k}
+              onClick={() => setFilters({ kind: k })}
+              className="ctl"
+            >
+              {KIND_LABELS[k]}
+            </button>
+          ))}
         </div>
       </section>
 
-      {groupedByDate.length === 0 ? (
-        <div className="py-24 text-center">
-          <p className="text-base text-white/75">
-            No dispatches match that filter.
-          </p>
-          <p className="mt-1 text-xs text-white/62">
-            Try clearing the search query, builder, or kind filter.
-          </p>
+      {hasFilters && (
+        <div className="flex items-center gap-4 pt-3 text-[13px] text-ink-2">
+          <span className="tabular-nums">
+            {filtered.length} of {dataset.dispatches.length} dispatches
+          </span>
           <button
             type="button"
-            onClick={() => setFilters({ q: "", builder: "all", kind: "all" })}
-            className="mt-4 cursor-pointer border-b border-[#dc1f3a] pb-0.5 text-sm text-white/85 hover:text-white"
+            onClick={resetFilters}
+            className="ctl underline decoration-ink-3 underline-offset-4"
           >
+            Reset
+          </button>
+        </div>
+      )}
+
+      {groupedByDate.length === 0 ? (
+        <div className="py-24">
+          <p className="blood-heading text-[24px] text-ink">
+            No dispatches match that filter.
+          </p>
+          <p className="mt-2 text-[15px] text-ink-2">
+            Try clearing the search query, builder, or kind filter.
+          </p>
+          <button type="button" onClick={resetFilters} className="btn mt-6">
             Reset filters
           </button>
         </div>
       ) : (
-        <div className="divide-y divide-white/[0.1] pb-16">
-          {groupedByDate.map(([date, entries]) => (
-            <section
-              key={date}
-              className="grid grid-cols-1 gap-6 py-8 lg:grid-cols-[180px_1fr]"
-            >
-              <div className="lg:sticky lg:top-20 lg:self-start">
-                <div className="font-mono-tech text-xs text-white/78">
-                  {date}
-                </div>
-                <div className="mt-1 font-mono-tech text-[11px] text-white/54">
-                  {entries.length}{" "}
-                  {entries.length === 1 ? "dispatch" : "dispatches"}
-                </div>
-              </div>
+        <div className="pb-20">
+          {groupedByDate.map(([date, entries]) => {
+            const { day, rest } = dateParts(date);
+            return (
+              <section
+                key={date}
+                className="grid grid-cols-1 gap-x-12 border-b border-rule pt-8 pb-3 lg:grid-cols-[13rem_minmax(0,1fr)]"
+              >
+                <header className="mb-3 flex items-baseline gap-3 lg:sticky lg:top-20 lg:block lg:self-start">
+                  <time
+                    dateTime={date}
+                    className="flex items-baseline gap-3 lg:block"
+                  >
+                    <span className="blood-display -ml-[0.03em] block text-[48px] text-ink tabular-nums lg:text-[88px]">
+                      {day}
+                    </span>
+                    <span className="text-[15px] font-medium text-ink lg:mt-3 lg:block">
+                      {rest}
+                    </span>
+                  </time>
+                  <span className="text-[13px] text-ink-3 tabular-nums lg:mt-0.5 lg:block">
+                    {entries.length}{" "}
+                    {entries.length === 1 ? "dispatch" : "dispatches"}
+                  </span>
+                </header>
 
-              <div className="divide-y divide-white/[0.07]">
-                {entries.map((d, entryIdx) => {
-                  const isActive = activeId === d.id;
-                  const isCompilerRelease =
-                    d.kind === "release" &&
-                    d.builderHandle.toLowerCase() === "anomalyco";
-                  return (
+                <div className="[&>article:last-child]:after:hidden">
+                  {entries.map((d, entryIdx) => (
                     <article
                       key={d.id}
                       ref={(el) => {
                         if (el) entryRefs.current.set(d.id, el);
                         else entryRefs.current.delete(d.id);
                       }}
-                      data-active={isActive ? "true" : "false"}
+                      data-active={activeId === d.id}
                       onClick={() => setActiveId(d.id)}
-                      className="ledger-row py-5 pr-3 pl-3.5 first:pt-3"
+                      className="ledger-row grid gap-x-8 py-4 sm:grid-cols-[minmax(0,1fr)_auto]"
                     >
-                      <div className="space-y-2">
-                        <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                      <div className="min-w-0">
+                        <h2 className="flex flex-wrap items-baseline gap-x-2.5">
+                          {d.projectSlug ? (
+                            <button
+                              type="button"
+                              onClick={() => openProduct(d.projectSlug!)}
+                              className="blood-heading -my-[11px] cursor-pointer py-[11px] text-left text-[20px] text-ink transition-colors hover:text-blood-lit"
+                            >
+                              {d.projectName}
+                            </button>
+                          ) : (
+                            <span className="blood-heading text-[20px] text-ink">
+                              {d.projectName}
+                            </span>
+                          )}
+                          {d.tag && (
+                            <span
+                              className={`font-mono-tech text-[13px] ${
+                                d.kind === "release" &&
+                                d.builderHandle.toLowerCase() === "anomalyco"
+                                  ? "text-blood-lit"
+                                  : "text-ink-2"
+                              }`}
+                            >
+                              {d.tag}
+                            </span>
+                          )}
+                        </h2>
+                        <p className="mt-1 max-w-[72ch] text-[15px] leading-[1.5] text-pretty text-ink-2">
+                          {entryBody(d)}
+                        </p>
+                        <p className="mt-2.5 flex flex-wrap items-center gap-x-2 text-[13px] text-ink-3">
                           <BuilderAvatar
                             src={d.builderAvatar}
                             name={d.builderName}
                             handle={d.builderHandle}
                             loading={entryIdx < 8 ? "eager" : "lazy"}
                             decoding={entryIdx < 8 ? "sync" : "async"}
-                            className="portrait-mono h-5 w-5 ring-1 ring-white/20"
+                            className="portrait-mono h-5 w-5"
+                            alt=""
                           />
-                          <span className="font-medium text-white/90">
-                            {d.builderName}
-                          </span>
-                          <span className="font-mono-tech text-[11px] text-white/58">
+                          <span className="text-ink-2">{d.builderName}</span>
+                          <span className="font-mono-tech text-xs">
                             @{d.builderHandle}
                           </span>
-                          {d.projectSlug ? (
-                            <button
-                              type="button"
-                              onClick={() => openProduct(d.projectSlug!)}
-                              className="cursor-pointer border-b border-white/25 text-white/82 transition-colors hover:border-[#dc1f3a] hover:text-white"
-                            >
-                              {d.projectName}
-                            </button>
-                          ) : (
-                            <span className="text-white/70">
-                              {d.projectName}
+                          {d.kind !== "release" && (
+                            <span className="font-medium text-ink">
+                              {KIND_SINGULAR[d.kind] ?? d.kind}
                             </span>
                           )}
-                          {d.tag && (
-                            <span
-                              className={`font-mono-tech border px-1.5 py-0.5 text-[10px] ${
-                                isCompilerRelease
-                                  ? "border-[#dc1f3a]/55 bg-[#dc1f3a]/12 text-[#ff5a70]"
-                                  : "border-white/[0.16] text-white/75"
-                              }`}
-                            >
-                              {d.tag}
-                            </span>
-                          )}
-                          <span className="font-mono-tech text-[10px] uppercase tracking-[0.08em] text-white/46">
-                            {d.kind}
-                          </span>
-                        </div>
-
-                        <p className="text-sm leading-relaxed text-white/70">
-                          {d.summary}
                         </p>
+                      </div>
 
-                        <div className="flex items-center gap-5 pt-1 text-xs text-white/58">
-                          <a
-                            href={d.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 transition-colors hover:text-white"
+                      <div className="flex items-start gap-5 text-[13px] text-ink-3 sm:-mt-2.5 sm:pointer-fine:mt-1">
+                        {d.projectSlug && (
+                          <button
+                            type="button"
+                            onClick={() => openProduct(d.projectSlug!)}
+                            className="tap hover:text-ink"
                           >
-                            View on GitHub
-                            <ExternalLink className="h-3 w-3" />
-                          </a>
-                          {d.projectSlug && (
-                            <button
-                              type="button"
-                              onClick={() => openProduct(d.projectSlug!)}
-                              className="cursor-pointer transition-colors hover:text-[#ff5a70]"
-                            >
-                              Open dossier
-                            </button>
-                          )}
-                        </div>
+                            Open dossier
+                          </button>
+                        )}
+                        <a
+                          href={d.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`View ${d.projectName} on GitHub`}
+                          className="tap hover:text-ink"
+                        >
+                          GitHub
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
                       </div>
                     </article>
-                  );
-                })}
-              </div>
-            </section>
-          ))}
+                  ))}
+                </div>
+              </section>
+            );
+          })}
         </div>
       )}
     </div>

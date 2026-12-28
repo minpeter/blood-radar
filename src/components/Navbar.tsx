@@ -38,7 +38,7 @@ export function Navbar({
 
   const isIndex = pathname === "/" || pathname.startsWith("/p/");
   const scrolled = scrollY > 16;
-  const showDesktopBrandMark = !isIndex || scrollY > 150;
+  const showDesktopBrandMark = !isIndex || scrollY > 200;
 
   useEffect(() => {
     let rafId = 0;
@@ -63,164 +63,164 @@ export function Navbar({
     };
   }, [pathname]);
 
+  const isActive = (to: string) =>
+    to === "/" ? isIndex : pathname.startsWith(to);
+  const counts: Record<string, number> = {
+    "/": totalProjects,
+    "/feed": totalDispatches,
+  };
+
   return (
     <header
-      className={`sticky top-0 z-40 border-b transition-colors duration-200 ${
-        scrolled
-          ? "border-white/[0.11] bg-black/92 backdrop-blur-md"
-          : "border-white/[0.06] bg-black/95"
+      className={`sticky top-0 z-40 border-b bg-black transition-colors duration-200 ${
+        scrolled ? "border-rule" : "border-rule-2"
       }`}
     >
-      <div className="mx-auto flex h-13 max-w-[1380px] items-center justify-between gap-3 px-5 sm:h-14 sm:px-8 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-4">
-        {/* Left: Always visible on mobile; scroll-choreographed on tablet/desktop */}
-        <div className="flex shrink-0 items-center gap-3">
-          <Link
-            to="/"
-            aria-label="Blood Index Home"
-            className={`group inline-flex shrink-0 items-center gap-2 no-underline transition-all duration-200 ease-out ${
-              showDesktopBrandMark
-                ? "translate-y-0 opacity-95 hover:opacity-100"
-                : "opacity-95 sm:pointer-events-none sm:-translate-y-1 sm:opacity-0"
+      <div className="mx-auto flex h-14 max-w-[1380px] items-center justify-between gap-3 px-5 sm:px-8 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+        {/* The hero carries the wordmark on Index; until it scrolls away the bar just names the site */}
+        <Link
+          to="/"
+          aria-label="Blood Index Home"
+          className="relative flex h-11 w-[132px] shrink-0 items-center no-underline"
+        >
+          <span
+            aria-hidden="true"
+            className={`absolute inset-y-0 left-0 hidden items-center text-[15px] font-semibold tracking-[-0.02em] whitespace-nowrap text-ink transition-opacity duration-200 sm:flex ${
+              showDesktopBrandMark ? "opacity-0" : "opacity-100"
+            }`}
+          >
+            Blood Index
+          </span>
+          <span
+            className={`flex items-center gap-2 transition-opacity duration-200 ${
+              showDesktopBrandMark ? "opacity-100" : "sm:opacity-0"
             }`}
           >
             <img
               src="/assets/brand/blood.svg"
               alt="Blood"
-              className="h-[18px] sm:h-[20px] w-auto select-none"
+              width={1307}
+              height={371}
+              className="h-[22px] w-auto select-none"
             />
-            <span className="font-mono-tech text-[10px] tracking-[0.14em] uppercase text-white/55">
-              Index
-            </span>
-          </Link>
-        </div>
+            <span className="text-[13px] font-medium text-ink-2">Index</span>
+          </span>
+        </Link>
 
-        {/* Center: Quiet plain-text navigation */}
         <nav
           aria-label="Primary"
-          className="hidden sm:flex items-center gap-4 md:gap-5 lg:gap-7 whitespace-nowrap"
+          className="relative z-10 hidden h-full items-stretch gap-4 whitespace-nowrap sm:flex md:gap-5 lg:gap-6 xl:gap-8"
         >
           {NAV_LINKS.map((item) => {
-            const active =
-              item.to === "/"
-                ? pathname === "/" || pathname.startsWith("/p/")
-                : pathname.startsWith(item.to);
+            const active = isActive(item.to);
             return (
               <Link
                 key={item.to}
                 to={item.to}
-                className={`py-1.5 text-[13px] transition-colors whitespace-nowrap ${
-                  active
-                    ? "font-medium text-white"
-                    : "text-white/62 hover:text-white/88"
+                aria-current={active ? "page" : undefined}
+                className={`relative flex items-center gap-1.5 text-sm transition-colors ${
+                  active ? "font-medium text-ink" : "text-ink-2 hover:text-ink"
                 }`}
               >
-                <span>{item.label}</span>
-                {item.to === "/" && (
-                  <span className="hidden lg:inline font-mono-tech ml-1.5 text-[10px] text-white/55">
-                    {totalProjects}
+                {item.label}
+                {counts[item.to] !== undefined && (
+                  <span className="hidden text-xs font-normal text-ink-3 tabular-nums lg:inline">
+                    {counts[item.to]}
                   </span>
                 )}
-                {item.to === "/feed" && (
-                  <span className="hidden lg:inline font-mono-tech ml-1.5 text-[10px] text-white/55">
-                    {totalDispatches}
-                  </span>
+                {active && (
+                  <span className="absolute inset-x-0 -bottom-px h-0.5 bg-blood" />
                 )}
               </Link>
             );
           })}
         </nav>
 
-        {/* Right: Live sync indicator + Cmd+K + shortcuts + blood-lang.org */}
-        <div className="flex shrink-0 items-center justify-end gap-2.5 sm:gap-3 lg:gap-4 text-[12px] text-white/66">
+        <div className="flex shrink-0 items-center justify-end gap-4 text-[13px] text-ink-2">
           {isLiveSynced && syncedAgo && (
             <span
               title={`Live synced from GitHub (${syncedAgo})`}
-              className="hidden xl:inline-flex items-center gap-1.5 whitespace-nowrap font-mono-tech text-[10px] text-white/62"
+              className={`hidden items-center gap-2 text-xs whitespace-nowrap text-ink-3 tabular-nums xl:inline-flex ${
+                showDesktopBrandMark ? "" : "invisible"
+              }`}
             >
               <span className="blood-pulse-dot h-1.5 w-1.5 rounded-full" />
-              Live · {syncedAgo}
+              Live, {syncedAgo}
             </span>
           )}
 
-          <button
-            type="button"
-            onClick={onOpenCommand}
-            onPointerEnter={onPreloadCommand}
-            onFocus={onPreloadCommand}
-            aria-label="Open command search (Command K)"
-            className="group inline-flex min-h-[36px] sm:min-h-0 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap border border-white/[0.12] bg-white/[0.02] px-2.5 py-1.5 sm:py-1 text-[11px] text-white/70 transition-colors hover:border-[#dc1f3a]/60 hover:bg-white/[0.05] hover:text-white"
-          >
-            <Search className="h-3.5 w-3.5 sm:h-3 sm:w-3 text-white/66 transition-colors group-hover:text-white/90" />
-            <span className="sm:hidden">Search</span>
-            <span className="hidden lg:inline">Jump</span>
-            <kbd className="hidden sm:inline font-mono-tech text-[10px] text-white/62 group-hover:text-white/80">
-              ⌘K
-            </kbd>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenShortcuts}
-            onPointerEnter={onPreloadShortcuts}
-            onFocus={onPreloadShortcuts}
-            aria-label="Keyboard shortcuts (?)"
-            title="Keyboard shortcuts (?)"
-            className="hidden sm:inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center border border-white/[0.12] font-mono-tech text-[11px] text-white/62 transition-colors hover:border-[#dc1f3a]/60 hover:text-white"
-          >
-            ?
-          </button>
+          <div className="flex">
+            <button
+              type="button"
+              onClick={onOpenCommand}
+              onPointerEnter={onPreloadCommand}
+              onFocus={onPreloadCommand}
+              aria-label="Open command search (Command K)"
+              className="inline-flex h-11 cursor-pointer items-center gap-2 border border-rule px-3 transition-colors hover:border-ink-3 hover:text-ink sm:pointer-fine:h-8"
+            >
+              <Search className="h-3.5 w-3.5" />
+              <span className="sm:max-lg:hidden">Search</span>
+              <kbd className="font-mono-tech hidden text-xs text-ink-3 sm:inline">
+                ⌘K
+              </kbd>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenShortcuts}
+              onPointerEnter={onPreloadShortcuts}
+              onFocus={onPreloadShortcuts}
+              aria-label="Keyboard shortcuts (?)"
+              title="Keyboard shortcuts (?)"
+              className="font-mono-tech -ml-px hidden w-9 cursor-pointer items-center justify-center border border-rule text-xs transition-colors hover:z-10 hover:border-ink-3 hover:text-ink md:inline-flex"
+            >
+              ?
+            </button>
+          </div>
 
           <a
             href="https://blood-lang.org"
             target="_blank"
             rel="noopener noreferrer"
-            className="shrink-0 whitespace-nowrap transition-colors hover:text-[#dc1f3a]"
+            className="tap whitespace-nowrap hover:text-ink max-[385px]:hidden sm:max-[799px]:hidden"
           >
             blood-lang.org
           </a>
         </div>
       </div>
 
-      {/* Mobile horizontal plain-text nav */}
       <nav
         aria-label="Mobile Navigation"
-        className="no-scrollbar flex sm:hidden overflow-x-auto border-t border-white/[0.06] px-5 gap-6"
+        className="no-scrollbar relative z-10 flex justify-between gap-4 overflow-x-auto border-t border-rule-2 px-5 sm:hidden"
       >
         {NAV_LINKS.map((item) => {
-          const active =
-            item.to === "/"
-              ? pathname === "/" || pathname.startsWith("/p/")
-              : pathname.startsWith(item.to);
+          const active = isActive(item.to);
           return (
             <Link
               key={item.to}
               to={item.to}
-              className={`relative shrink-0 py-3 text-[12px] whitespace-nowrap transition-colors ${
-                active ? "font-medium text-white" : "text-white/62"
+              aria-current={active ? "page" : undefined}
+              className={`relative flex h-11 shrink-0 items-center text-[13px] whitespace-nowrap ${
+                active ? "font-medium text-ink" : "text-ink-2"
               }`}
             >
               {item.label}
               {active && (
-                <span className="absolute right-0 bottom-0 left-0 h-[1.5px] bg-[#dc1f3a]" />
+                <span className="absolute inset-x-0 bottom-0 h-0.5 bg-blood" />
               )}
             </Link>
           );
         })}
       </nav>
 
-      {/* Scroll progress hairline with crimson edge */}
+      {/* Scroll position */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute right-0 bottom-0 left-0 h-[1px] bg-transparent"
-      >
-        <div
-          className="h-full origin-left bg-[#dc1f3a]/70 transition-[transform] duration-100 ease-out will-change-transform"
-          style={{
-            transform: `scaleX(${progress})`,
-            opacity: scrolled ? 1 : 0,
-          }}
-        />
-      </div>
+        className="pointer-events-none absolute inset-x-0 -bottom-px h-px origin-left bg-ink-3 transition-opacity"
+        style={{
+          transform: `scaleX(${progress})`,
+          opacity: scrolled ? 1 : 0,
+        }}
+      />
     </header>
   );
 }

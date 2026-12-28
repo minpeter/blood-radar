@@ -44,7 +44,12 @@ export function MinimalSelect({
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const listboxId = useId();
 
-  const active = options.find((o) => o.value === value) || options[0];
+  // Facet links may carry any casing (target=wasm), so match without it
+  const selectedIndex = Math.max(
+    0,
+    options.findIndex((o) => o.value.toLowerCase() === value.toLowerCase()),
+  );
+  const active = options[selectedIndex];
 
   const closeMenu = useCallback((restoreFocus = false) => {
     setOpen(false);
@@ -85,17 +90,14 @@ export function MinimalSelect({
 
   useEffect(() => {
     if (!open) return;
-    const selectedIdx = Math.max(
-      0,
-      options.findIndex((o) => o.value === value),
-    );
+    const selectedIdx = selectedIndex;
     setFocusIdx(selectedIdx);
     const raf = requestAnimationFrame(() => {
       optionRefs.current[selectedIdx]?.focus({ preventScroll: false });
       optionRefs.current[selectedIdx]?.scrollIntoView({ block: "nearest" });
     });
     return () => cancelAnimationFrame(raf);
-  }, [open, options, value]);
+  }, [open, options, selectedIndex]);
 
   useEffect(() => {
     if (!open) return;
@@ -157,11 +159,8 @@ export function MinimalSelect({
         aria-expanded={open}
         aria-controls={listboxId}
         onClick={() => setOpen((o) => !o)}
-        className={`inline-flex min-h-[36px] sm:min-h-0 cursor-pointer items-center gap-1.5 py-1.5 sm:py-1 text-[12px] whitespace-nowrap transition-colors ${
-          open || value !== options[0]?.value
-            ? "text-white"
-            : "text-white/66 hover:text-white"
-        }`}
+        data-on={selectedIndex > 0}
+        className="ctl"
       >
         {active?.avatar && (
           <BuilderAvatar
@@ -171,10 +170,10 @@ export function MinimalSelect({
             className="h-4 w-4 grayscale"
           />
         )}
-        <span>{active?.label}</span>
+        <span className="max-w-[9rem] truncate">{active?.label}</span>
         <ChevronDown
-          className={`h-3 w-3 text-white/62 transition-transform duration-150 ${
-            open ? "rotate-180 text-white/75" : ""
+          className={`h-3.5 w-3.5 text-ink-3 transition-transform duration-150 ${
+            open ? "rotate-180" : ""
           }`}
         />
       </button>
@@ -186,10 +185,10 @@ export function MinimalSelect({
           role="listbox"
           aria-label={ariaLabel}
           style={horizontalStyle}
-          className={`absolute top-full z-50 mt-2 ${menuWidthClass} max-w-[calc(100vw-24px)] max-h-[300px] overflow-y-auto border border-white/[0.14] bg-[#09090b] py-1 shadow-2xl`}
+          className={`absolute top-full z-50 mt-1 ${menuWidthClass} max-w-[calc(100vw-24px)] max-h-[336px] overflow-y-auto border border-rule bg-plate py-1 shadow-[0_16px_40px_#000]`}
         >
           {options.map((opt, idx) => {
-            const isSelected = opt.value === value;
+            const isSelected = idx === selectedIndex;
             const isFocused = idx === focusIdx;
             return (
               <button
@@ -205,12 +204,12 @@ export function MinimalSelect({
                   onChange(opt.value);
                   closeMenu(true);
                 }}
-                className={`flex w-full cursor-pointer items-center justify-between gap-2.5 px-3 py-2.5 sm:py-2 text-left text-[12px] transition-colors ${
+                className={`flex w-full cursor-pointer items-center justify-between gap-2.5 min-h-11 px-3 text-left text-[13px] transition-colors sm:pointer-fine:min-h-9 ${
                   isSelected
-                    ? "bg-[#dc1f3a]/15 text-white"
+                    ? "bg-blood/20 text-ink"
                     : isFocused
-                      ? "bg-white/[0.06] text-white"
-                      : "text-white/66 hover:bg-white/[0.045] hover:text-white"
+                      ? "bg-white/[0.08] text-ink"
+                      : "text-ink-2"
                 }`}
               >
                 <span className="flex min-w-0 items-center gap-2.5">
@@ -226,11 +225,11 @@ export function MinimalSelect({
                 </span>
                 <span className="flex shrink-0 items-center gap-2">
                   {opt.meta && (
-                    <span className="font-mono-tech text-[10px] text-white/58">
+                    <span className="text-xs text-ink-3 tabular-nums">
                       {opt.meta}
                     </span>
                   )}
-                  {isSelected && <Check className="h-3 w-3 text-[#dc1f3a]" />}
+                  {isSelected && <Check className="h-3.5 w-3.5 text-blood-lit" />}
                 </span>
               </button>
             );

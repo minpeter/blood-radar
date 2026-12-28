@@ -12,7 +12,7 @@ import {
   type PageCardInput,
 } from "./ogCardSvg";
 
-const DEFAULT_SITE_ORIGIN = "https://blood.minpeter.internal";
+const DEFAULT_SITE_ORIGIN = "https://blood.minpeter.com";
 
 export function resolveSiteOrigin(url: URL): string {
   if (url.hostname.endsWith(".minpeter.internal")) {

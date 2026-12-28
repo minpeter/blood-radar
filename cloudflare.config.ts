@@ -32,13 +32,18 @@ export default defineConfig({
         "/llms.txt",
         "/.well-known/*",
         "/api/*",
-        "/og/*",
       ],
     },
     env: {
       ASSETS: bindings.assets(),
+      LIVE_KV: bindings.kv({
+        id: "a60ce531ec1a4703aee9b30427602db1",
+      }),
     },
     triggers: [
+      triggers.fetch({
+        pattern: "blood.minpeter.com/*",
+      }),
       triggers.scheduled({
         schedule: "0 */6 * * *",
       }),

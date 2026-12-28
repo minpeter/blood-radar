@@ -19,7 +19,7 @@ const SNAPSHOT_TTL_SECONDS = 60 * 60 * 24 * 14; // 14 days
 const STALE_AFTER_MS = 1000 * 60 * 60 * 6; // 6 hours
 const DEGRADED_STALE_AFTER_MS = 1000 * 60 * 5; // 5 minutes
 const MANUAL_REFRESH_COOLDOWN_MS = 1000 * 60 * 5; // 5 minutes
-const WORKER_USER_AGENT = "blood-index-worker/1.0 (+https://blood.minpeter.internal)";
+const WORKER_USER_AGENT = "blood-index-worker/1.0 (+https://blood.minpeter.com)";
 
 type ETagMap = Record<string, string>;
 

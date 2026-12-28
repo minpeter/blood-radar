@@ -9,7 +9,7 @@ export function Footer() {
   const siteHost =
     typeof window !== "undefined" && window.location.host
       ? window.location.host
-      : "blood.minpeter.internal";
+      : "blood.minpeter.com";
 
   return (
     <footer className="border-t border-rule bg-black">

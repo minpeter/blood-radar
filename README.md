@@ -1,6 +1,6 @@
 # BLOOD INDEX
 
-Live ecosystem radar, constellation graph, and telemetry index for the **Blood** programming language (`anomalyco/blood`, `blood-lang.org`). Built with a pure `#000000` architectural ledger and surgical crimson (`#dc1f3a`) accents, served internally at `https://blood.minpeter.internal`.
+Live ecosystem radar, constellation graph, and telemetry index for the **Blood** programming language (`anomalyco/blood`, `blood-lang.org`). Built with a pure `#000000` architectural ledger and surgical crimson (`#dc1f3a`) accents, live at `https://blood.minpeter.com`.
 
 ## Features
 

@@ -408,7 +408,7 @@ describe("Worker OG routing, HTML detection, and APIs", () => {
       "https://blood.minpeter.com",
     );
     expect(resolveSiteOrigin(new URL("https://example.org/pulse"))).toBe(
-      "https://blood.minpeter.internal",
+      "https://blood.minpeter.com",
     );
   });
 
@@ -742,7 +742,30 @@ describe("Worker OG routing, HTML detection, and APIs", () => {
     expect(buildersDoc.builders[0]?.handle).toBe("livebuilder");
     expect(buildersDoc.builders[0]?.totalStars).toBe(77);
 
-    // Missing static file extension returns real HTTP 404 (not 200 SPA HTML)
+    const publicLlmsRes = await workerHandler.fetch(
+      new Request("https://blood.minpeter.com/llms.txt"),
+      fakeEnv,
+      fakeCtx,
+    );
+    expect(publicLlmsRes.status).toBe(200);
+    const publicLlmsText = await publicLlmsRes.text();
+    expect(publicLlmsText).toContain("https://blood.minpeter.com/api/projects");
+    expect(publicLlmsText).toContain("public read-only service");
+    expect(publicLlmsText).not.toContain("minpeter.internal");
+
+    const publicAgentRes = await workerHandler.fetch(
+      new Request("https://blood.minpeter.com/.well-known/agent.json"),
+      fakeEnv,
+      fakeCtx,
+    );
+    expect(publicAgentRes.status).toBe(200);
+    const publicAgentDoc = (await publicAgentRes.json()) as {
+      base_url: string;
+      auth: string;
+    };
+    expect(publicAgentDoc.base_url).toBe("https://blood.minpeter.com");
+    expect(publicAgentDoc.auth).toBe("none (public read-only)");
+
     const missingPngRes = await workerHandler.fetch(
       new Request("https://blood.minpeter.internal/nonexistent.png"),
       fakeEnv,

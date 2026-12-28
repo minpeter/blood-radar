@@ -331,12 +331,15 @@ function renderLlmsTxt(origin: string, live: LiveSnapshot | null): string {
     )
     .join("\n");
 
+  const isInternal = origin.includes(".minpeter.internal");
   return [
     "# BLOOD INDEX",
     "",
     `> Live ecosystem radar, builder constellation graph, and telemetry index for the Blood programming language (\`anomalyco/blood\`).`,
     `> Base URL: ${origin}`,
-    "> Auth: none (read-only internal service)",
+    isInternal
+      ? "> Auth: none (read-only internal service)"
+      : "> Auth: none (public read-only service)",
     "",
     "## Live Ecosystem Telemetry",
     `- Curated Projects: ${mergedProjects.length}`,
@@ -383,6 +386,7 @@ function renderLlmsTxt(origin: string, live: LiveSnapshot | null): string {
 function renderAgentJson(origin: string, live: LiveSnapshot | null) {
   const mergedProjects = mergeCatalogProjectsWithLive(live);
   const mergedBuilders = mergeCatalogBuildersWithLive(live);
+  const isInternal = origin.includes(".minpeter.internal");
   return {
     schema_version: "1.0",
     id: "blood",
@@ -391,7 +395,7 @@ function renderAgentJson(origin: string, live: LiveSnapshot | null) {
     base_url: origin,
     description:
       "Live ecosystem radar, constellation graph, and GitHub telemetry index for the Blood programming language (anomalyco/blood).",
-    auth: "none (internal network)",
+    auth: isInternal ? "none (internal network)" : "none (public read-only)",
     protocols: ["web", "rest"],
     docs: {
       llms_txt: `${origin}/llms.txt`,

@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { encodeSplitClientCatalog } from "../src/data/compactTypes";
 import { isExcludedRepo } from "../src/data/curation";
 import type {
   BloodDataset,
@@ -18,6 +19,7 @@ const ROOT = process.cwd();
 const RESEARCH = path.join(ROOT, "research");
 const OUT_GENERATED = path.join(ROOT, "src/data/generated.json");
 const OUT_WORKER = path.join(ROOT, "src/data/workerCatalog.json");
+const OUT_CLIENT_DIR = path.join(ROOT, "src/data/client");
 
 interface HarvestedRepo {
   full_name: string;
@@ -1595,8 +1597,31 @@ function main() {
   };
 
   fs.mkdirSync(path.dirname(OUT_GENERATED), { recursive: true });
+  fs.mkdirSync(OUT_CLIENT_DIR, { recursive: true });
   fs.writeFileSync(OUT_GENERATED, JSON.stringify(dataset, null, 2));
   fs.writeFileSync(OUT_WORKER, JSON.stringify(workerCatalog, null, 2));
+
+  const split = encodeSplitClientCatalog(dataset);
+  fs.writeFileSync(
+    path.join(OUT_CLIENT_DIR, "core.json"),
+    JSON.stringify(split.core),
+  );
+  fs.writeFileSync(
+    path.join(OUT_CLIENT_DIR, "builders-extra.json"),
+    JSON.stringify(split.buildersExtra),
+  );
+  fs.writeFileSync(
+    path.join(OUT_CLIENT_DIR, "dispatches.json"),
+    JSON.stringify(split.dispatches),
+  );
+  fs.writeFileSync(
+    path.join(OUT_CLIENT_DIR, "pulse.json"),
+    JSON.stringify(split.pulse),
+  );
+  fs.writeFileSync(
+    path.join(OUT_CLIENT_DIR, "stack.json"),
+    JSON.stringify(split.stack),
+  );
 
   console.log(
     `[compile] Compiled ${projects.length} projects (${dataset.stats.officialProjects} official, ${dataset.stats.communityProjects} community), ${builders.length} builders, ${dispatches.length} dispatches.`,

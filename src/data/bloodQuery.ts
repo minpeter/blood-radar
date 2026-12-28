@@ -1,11 +1,45 @@
-import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
-import rawDataset from "./generated.json";
-import type { BloodDataset, LiveSnapshot } from "./types";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { coreDataset } from "./catalogClient";
+import type { LiveSnapshot } from "./types";
 import { formatRelativeAge } from "../lib/format";
 import { mergeLiveSnapshot } from "../lib/liveMerge";
 
-const staticDataset = rawDataset as BloodDataset;
+const STALE_TIME_MS = 1000 * 60 * 5;
+
+interface LiveStoreState {
+  snapshot: LiveSnapshot | null;
+  isSyncing: boolean;
+  fetchedAt: number;
+}
+
+let state: LiveStoreState = {
+  snapshot: null,
+  isSyncing: false,
+  fetchedAt: 0,
+};
+
+let inFlight: Promise<LiveSnapshot | null> | null = null;
+const listeners = new Set<() => void>();
+
+function emit() {
+  for (const listener of listeners) listener();
+}
+
+function setState(patch: Partial<LiveStoreState>) {
+  state = { ...state, ...patch };
+  emit();
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function getSnapshot() {
+  return state;
+}
 
 async function fetchLiveSnapshot(): Promise<LiveSnapshot> {
   const res = await fetch("/api/live", {
@@ -25,20 +59,57 @@ async function fetchLiveSnapshot(): Promise<LiveSnapshot> {
   return data;
 }
 
-export function useBloodDataset() {
-  const liveQuery = useQuery({
-    queryKey: ["blood-index-live-v1"],
-    queryFn: fetchLiveSnapshot,
-    staleTime: 1000 * 60 * 5,
-    gcTime: 1000 * 60 * 30,
-    retry: 0,
-    refetchOnWindowFocus: false,
-  });
+export function ensureLiveSnapshot(nowMs = Date.now()): Promise<LiveSnapshot | null> {
+  if (state.fetchedAt > 0 && nowMs - state.fetchedAt < STALE_TIME_MS) {
+    return Promise.resolve(state.snapshot);
+  }
+  if (inFlight) return inFlight;
 
-  const liveSnapshot = liveQuery.data || null;
+  setState({ isSyncing: true });
+  inFlight = fetchLiveSnapshot()
+    .then((data) => {
+      setState({
+        snapshot: data,
+        isSyncing: false,
+        fetchedAt: Date.now(),
+      });
+      return data;
+    })
+    .catch(() => {
+      setState({
+        isSyncing: false,
+        fetchedAt: Date.now(),
+      });
+      return state.snapshot;
+    })
+    .finally(() => {
+      inFlight = null;
+    });
+
+  return inFlight;
+}
+
+export function resetLiveStoreForTest() {
+  inFlight = null;
+  state = {
+    snapshot: null,
+    isSyncing: false,
+    fetchedAt: 0,
+  };
+  emit();
+}
+
+export function useBloodDataset() {
+  const store = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+
+  useEffect(() => {
+    void ensureLiveSnapshot();
+  }, []);
+
+  const liveSnapshot = store.snapshot;
 
   const merged = useMemo(
-    () => mergeLiveSnapshot(staticDataset, liveSnapshot),
+    () => mergeLiveSnapshot(coreDataset, liveSnapshot),
     [liveSnapshot],
   );
 
@@ -50,7 +121,7 @@ export function useBloodDataset() {
     liveSnapshot,
     liveChangeCount: merged.liveChangeCount,
     isLiveSynced: Boolean(liveSnapshot),
-    isSyncing: liveQuery.isFetching,
+    isSyncing: store.isSyncing,
     syncedAt,
     syncedAgo,
   };

@@ -8,6 +8,12 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import {
+  coreStackLayersCount,
+  hydrateBuildersWithExtra,
+  useBuildersExtra,
+  useDispatches,
+} from "../data/catalogClient";
 import type {
   BloodDataset,
   BloodProjectItem,
@@ -74,6 +80,18 @@ export function CommandPalette({
   const [cursor, setCursor] = useState(0);
   const [mounted, setMounted] = useState(open);
   const [visible, setVisible] = useState(false);
+  const { dispatches: lazyDispatches } = useDispatches(
+    open && dataset.dispatches.length === 0,
+  );
+  const { extra: buildersExtra } = useBuildersExtra(open);
+
+  const effectiveDispatches =
+    dataset.dispatches.length > 0 ? dataset.dispatches : lazyDispatches;
+  const effectiveBuilders = useMemo(
+    () => hydrateBuildersWithExtra(dataset.builders, buildersExtra),
+    [dataset.builders, buildersExtra],
+  );
+  const stackLayersCount = dataset.stackLayers.length || coreStackLayersCount;
 
   useFocusTrap(dialogRef, open);
 
@@ -127,7 +145,7 @@ export function CommandPalette({
         kind: "route",
         to: "/stack",
         label: "The Blood stack",
-        hint: `${dataset.stackLayers.length} layers from compiler core to AI & native`,
+        hint: `${stackLayersCount} layers from compiler core to AI & native`,
         shortcut: "g s",
       },
       {
@@ -144,7 +162,7 @@ export function CommandPalette({
       dataset.stats.ecosystemLoc,
       dataset.stats.ecosystemRepos,
       dataset.stats.indexedProjects,
-      dataset.stackLayers.length,
+      stackLayersCount,
     ],
   );
 
@@ -158,8 +176,8 @@ export function CommandPalette({
     // 1. Contextual Quick Filter Action when shorthand facets are entered
     if (hasFacets) {
       const matchedBuilder = parsed.by
-        ? dataset.builders.find((b) => b.handle.toLowerCase() === parsed.by) ||
-          dataset.builders.find(
+        ? effectiveBuilders.find((b) => b.handle.toLowerCase() === parsed.by) ||
+          effectiveBuilders.find(
             (b) =>
               b.handle.toLowerCase().includes(parsed.by!) ||
               b.name.toLowerCase().includes(parsed.by!),
@@ -220,7 +238,7 @@ export function CommandPalette({
 
     // 3. Dispatches (full-text search)
     if (hasQuery && (parsed.text.length >= 2 || parsed.by)) {
-      const matchedDispatches = dataset.dispatches
+      const matchedDispatches = effectiveDispatches
         .filter((d) => matchesDispatchFacets(d, parsed))
         .slice(0, 8);
       for (const d of matchedDispatches) {
@@ -231,7 +249,7 @@ export function CommandPalette({
     // 4. Builders
     if (!parsed.catRaw && !parsed.target && !parsed.status && !parsed.hasDemo) {
       const matchedBuilders = hasQuery
-        ? dataset.builders
+        ? effectiveBuilders
             .filter((b) => {
               if (parsed.by) {
                 return (
@@ -244,7 +262,7 @@ export function CommandPalette({
                 .includes(parsed.text);
             })
             .slice(0, 5)
-        : dataset.builders.slice(0, 4);
+        : effectiveBuilders.slice(0, 4);
 
       for (const b of matchedBuilders) out.push({ kind: "builder", builder: b });
     }
@@ -266,8 +284,8 @@ export function CommandPalette({
     query,
     parsed,
     dataset.projects,
-    dataset.dispatches,
-    dataset.builders,
+    effectiveDispatches,
+    effectiveBuilders,
     dataset.stats.officialProjects,
     routes,
     navigate,

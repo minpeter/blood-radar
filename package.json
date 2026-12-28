@@ -12,10 +12,10 @@
     "compile-data": "bun run scripts/compile-data.ts",
     "generate-og": "bun run scripts/generate-og.ts",
     "sync": "bun run scripts/sync-live.ts",
+    "profile": "node scripts/profile-bundle.mjs",
     "test": "bun test"
   },
   "dependencies": {
-    "@tanstack/react-query": "^5.90.0",
     "@tanstack/react-router": "^1.132.0",
     "@tanstack/react-table": "^8.21.3",
     "lucide-react": "^0.548.0",

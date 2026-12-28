@@ -8,6 +8,7 @@ import {
   ExternalLink,
   X,
 } from "lucide-react";
+import { useDispatches } from "../data/catalogClient";
 import type {
   BloodProjectItem,
   BuilderProfile,
@@ -29,7 +30,7 @@ interface ProjectDrawerProps {
   project: BloodProjectItem | null;
   allProjects: BloodProjectItem[];
   builderMap: Map<string, BuilderProfile>;
-  dispatches: DispatchItem[];
+  dispatches?: DispatchItem[];
   isTopMost?: boolean;
   onSelectSlug: (slug: string) => void;
   onClose: () => void;
@@ -77,6 +78,11 @@ export function ProjectDrawer({
   const [visible, setVisible] = useState(false);
   const [copied, setCopied] = useState(false);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const { dispatches: lazyDispatches } = useDispatches(
+    Boolean(project) && !dispatches?.length,
+  );
+  const effectiveDispatches =
+    dispatches && dispatches.length > 0 ? dispatches : lazyDispatches;
 
   useFocusTrap(drawerRef, Boolean(project && isTopMost));
 
@@ -139,7 +145,7 @@ export function ProjectDrawer({
 
   if (!renderedProject) return null;
 
-  const relatedDispatches = dispatches
+  const relatedDispatches = effectiveDispatches
     .filter((d) => d.projectSlug === renderedProject.slug)
     .slice(0, 6);
 

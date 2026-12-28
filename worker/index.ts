@@ -31,6 +31,7 @@ export function isHtmlPageRequest(request: Request, pathname: string): boolean {
     pathname.startsWith("/og/") ||
     pathname.startsWith("/assets/") ||
     pathname.startsWith("/chunks/") ||
+    pathname.startsWith("/fonts/") ||
     pathname === "/llms.txt" ||
     pathname.startsWith("/.well-known/")
   ) {
@@ -689,6 +690,15 @@ export default {
         "no-store",
         404,
       );
+    }
+    if (
+      assetRes.ok &&
+      (pathname.startsWith("/chunks/") || pathname.startsWith("/fonts/"))
+    ) {
+      const headers = new Headers(assetRes.headers);
+      headers.set("Cache-Control", "public, max-age=31536000, immutable");
+      headers.set("X-Content-Type-Options", "nosniff");
+      return new Response(assetRes.body, { status: assetRes.status, headers });
     }
     return assetRes;
   },

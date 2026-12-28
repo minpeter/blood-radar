@@ -9,6 +9,8 @@ interface NavbarProps {
   syncedAgo?: string | null;
   onOpenCommand: () => void;
   onOpenShortcuts: () => void;
+  onPreloadCommand?: () => void;
+  onPreloadShortcuts?: () => void;
 }
 
 const NAV_LINKS = [
@@ -27,6 +29,8 @@ export function Navbar({
   syncedAgo,
   onOpenCommand,
   onOpenShortcuts,
+  onPreloadCommand,
+  onPreloadShortcuts,
 }: NavbarProps) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [progress, setProgress] = useState(0);
@@ -141,6 +145,8 @@ export function Navbar({
           <button
             type="button"
             onClick={onOpenCommand}
+            onPointerEnter={onPreloadCommand}
+            onFocus={onPreloadCommand}
             aria-label="Open command search (Command K)"
             className="group inline-flex min-h-[36px] sm:min-h-0 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap border border-white/[0.12] bg-white/[0.02] px-2.5 py-1.5 sm:py-1 text-[11px] text-white/70 transition-colors hover:border-[#dc1f3a]/60 hover:bg-white/[0.05] hover:text-white"
           >
@@ -155,6 +161,8 @@ export function Navbar({
           <button
             type="button"
             onClick={onOpenShortcuts}
+            onPointerEnter={onPreloadShortcuts}
+            onFocus={onPreloadShortcuts}
             aria-label="Keyboard shortcuts (?)"
             title="Keyboard shortcuts (?)"
             className="hidden sm:inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center border border-white/[0.12] font-mono-tech text-[11px] text-white/62 transition-colors hover:border-[#dc1f3a]/60 hover:text-white"

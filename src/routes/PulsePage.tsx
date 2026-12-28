@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowUpRight, ExternalLink } from "lucide-react";
+import { useBloodDatasetContext } from "../data/bloodDatasetContext";
+import { usePulseDetail } from "../data/catalogClient";
 import type { BloodDataset } from "../data/types";
 import { CATEGORIES, formatLoc, formatNumber } from "../lib/format";
 import { useProductNav } from "../lib/productNavContext";
@@ -771,4 +773,30 @@ export function PulsePage({ dataset }: PulsePageProps) {
       </section>
     </div>
   );
+}
+
+export function PulseRoute() {
+  const { dataset } = useBloodDatasetContext();
+  const { pulse, loaded } = usePulseDetail();
+  const fullDataset = useMemo(() => {
+    if (!pulse) return null;
+    return {
+      ...dataset,
+      pulse: {
+        ...pulse,
+        topicBloodLangCount: Math.max(
+          pulse.topicBloodLangCount,
+          dataset.pulse.topicBloodLangCount,
+        ),
+        coreStars: Math.max(pulse.coreStars, dataset.pulse.coreStars),
+        coreForks: Math.max(pulse.coreForks, dataset.pulse.coreForks),
+        coreLatestRelease:
+          dataset.pulse.coreLatestRelease || pulse.coreLatestRelease,
+      },
+    };
+  }, [dataset, pulse]);
+  if (!loaded || !fullDataset) {
+    return <div className="min-h-[60vh] bg-black" aria-busy="true" />;
+  }
+  return <PulsePage dataset={fullDataset} />;
 }

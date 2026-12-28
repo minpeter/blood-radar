@@ -3,6 +3,8 @@ import { useQueryStates } from "nuqs";
 import { ExternalLink, Search, X } from "lucide-react";
 import { BuilderAvatar } from "../components/BuilderAvatar";
 import { MinimalSelect } from "../components/MinimalSelect";
+import { useBloodDatasetContext } from "../data/bloodDatasetContext";
+import { useDispatches } from "../data/catalogClient";
 import type { BloodDataset } from "../data/types";
 import { useProductNav } from "../lib/productNavContext";
 import { DISPATCH_KIND_OPTIONS, feedParsers } from "../lib/urlState";
@@ -367,4 +369,17 @@ export function FeedPage({ dataset }: FeedPageProps) {
       )}
     </div>
   );
+}
+
+export function FeedRoute() {
+  const { dataset } = useBloodDatasetContext();
+  const { dispatches, loaded } = useDispatches();
+  const fullDataset = useMemo(
+    () => ({ ...dataset, dispatches }),
+    [dataset, dispatches],
+  );
+  if (!loaded && dispatches.length === 0) {
+    return <div className="min-h-[60vh] bg-black" aria-busy="true" />;
+  }
+  return <FeedPage dataset={fullDataset} />;
 }

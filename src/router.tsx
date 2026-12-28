@@ -1,9 +1,18 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { ArrowUp, X } from "lucide-react";
 import {
   createRootRoute,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   Link,
   Outlet,
   useNavigate,
@@ -12,12 +21,16 @@ import {
 } from "@tanstack/react-router";
 import { NuqsAdapter } from "nuqs/adapters/tanstack-router";
 import { useQueryStates } from "nuqs";
-import { CommandPalette } from "./components/CommandPalette";
 import { Footer } from "./components/Footer";
 import { Navbar } from "./components/Navbar";
-import { ProjectDrawer } from "./components/ProjectDrawer";
-import { ShortcutsModal } from "./components/ShortcutsModal";
+import { BloodDatasetProvider } from "./data/bloodDatasetContext";
 import { useBloodDataset } from "./data/bloodQuery";
+import {
+  loadBuildersExtra,
+  loadDispatches,
+  loadPulseDetail,
+  loadStackLayers,
+} from "./data/catalogClient";
 import type { BuilderProfile } from "./data/types";
 import {
   canPopTrackedDrawerEntry,
@@ -29,12 +42,47 @@ import {
   safeDecodeURIComponent,
 } from "./lib/productNavContext";
 import { itemParser } from "./lib/urlState";
-import { FeedPage } from "./routes/FeedPage";
-import { GraphPage } from "./routes/GraphPage";
-import { IndexPage } from "./routes/IndexPage";
-import { PulsePage } from "./routes/PulsePage";
-import { StackPage } from "./routes/StackPage";
-import { TeamPage } from "./routes/TeamPage";
+
+const loadProjectDrawer = () =>
+  import("./components/ProjectDrawer").then((m) => ({
+    default: m.ProjectDrawer,
+  }));
+const loadCommandPalette = () =>
+  import("./components/CommandPalette").then((m) => ({
+    default: m.CommandPalette,
+  }));
+const loadShortcutsModal = () =>
+  import("./components/ShortcutsModal").then((m) => ({
+    default: m.ShortcutsModal,
+  }));
+
+const ProjectDrawer = lazy(loadProjectDrawer);
+const CommandPalette = lazy(loadCommandPalette);
+const ShortcutsModal = lazy(loadShortcutsModal);
+
+let drawerPreloaded = false;
+function preloadProjectDrawer() {
+  if (drawerPreloaded) return;
+  drawerPreloaded = true;
+  void loadProjectDrawer();
+  void loadDispatches();
+}
+
+let palettePreloaded = false;
+function preloadCommandPalette() {
+  if (palettePreloaded) return;
+  palettePreloaded = true;
+  void loadCommandPalette();
+  void loadDispatches();
+  void loadBuildersExtra();
+}
+
+let shortcutsPreloaded = false;
+function preloadShortcutsModal() {
+  if (shortcutsPreloaded) return;
+  shortcutsPreloaded = true;
+  void loadShortcutsModal();
+}
 
 function isTypingTarget(el: Element | null): boolean {
   if (!el) return false;
@@ -108,7 +156,8 @@ function RootShell() {
   const router = useRouter();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const { dataset, isLiveSynced, syncedAgo } = useBloodDataset();
+  const bloodState = useBloodDataset();
+  const { dataset, isLiveSynced, syncedAgo } = bloodState;
   const [{ item: selectedSlug, product: productQuerySlug }, setProductParams] =
     useQueryStates({
       item: itemParser,
@@ -223,6 +272,14 @@ function RootShell() {
     return map;
   }, [dataset.builders]);
 
+  const datasetContextValue = useMemo(
+    () => ({
+      ...bloodState,
+      builderMap,
+    }),
+    [bloodState, builderMap],
+  );
+
   const selectedProject = useMemo(() => {
     if (!effectiveSlug) return null;
     const target = effectiveSlug.toLowerCase();
@@ -237,8 +294,18 @@ function RootShell() {
   const [showTop, setShowTop] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [drawerActivated, setDrawerActivated] = useState(Boolean(selectedProject));
+  const [commandActivated, setCommandActivated] = useState(false);
   const [gChordActive, setGChordActive] = useState(false);
   const gChordTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (selectedProject && !drawerActivated) setDrawerActivated(true);
+  }, [selectedProject, drawerActivated]);
+
+  useEffect(() => {
+    if (commandOpen && !commandActivated) setCommandActivated(true);
+  }, [commandOpen, commandActivated]);
 
   useEffect(() => {
     const onScroll = () => setShowTop(window.scrollY > 720);
@@ -333,102 +400,118 @@ function RootShell() {
       isOverlayOpen,
       openProduct,
       closeProduct,
+      preloadProduct: preloadProjectDrawer,
     }),
     [effectiveSlug, isOverlayOpen, openProduct, closeProduct],
   );
 
   return (
-    <ProductNavProvider value={productNavValue}>
-      <div className="flex min-h-screen flex-col bg-black text-white">
-        <Navbar
-          totalProjects={dataset.stats.indexedProjects}
-          totalDispatches={dataset.stats.dispatchesCount}
-          isLiveSynced={isLiveSynced}
-          syncedAgo={syncedAgo}
-          onOpenCommand={() => setCommandOpen(true)}
-          onOpenShortcuts={() => setShortcutsOpen(true)}
-        />
+    <BloodDatasetProvider value={datasetContextValue}>
+      <ProductNavProvider value={productNavValue}>
+        <div className="flex min-h-screen flex-col bg-black text-white">
+          <Navbar
+            totalProjects={dataset.stats.indexedProjects}
+            totalDispatches={dataset.stats.dispatchesCount}
+            isLiveSynced={isLiveSynced}
+            syncedAgo={syncedAgo}
+            onOpenCommand={() => setCommandOpen(true)}
+            onOpenShortcuts={() => setShortcutsOpen(true)}
+            onPreloadCommand={preloadCommandPalette}
+            onPreloadShortcuts={preloadShortcutsModal}
+          />
 
-        {missingProjectSlug && (
-          <div
-            role="status"
-            className="border-b border-[#dc1f3a]/40 bg-[#dc1f3a]/[0.08]"
-          >
-            <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-4 px-5 py-2.5 text-xs sm:px-8">
-              <span className="font-mono-tech text-white/85">
-                Project{" "}
-                <strong className="text-[#ff5a70]">
-                  /p/{missingProjectSlug}
-                </strong>{" "}
-                was not found in the indexed Blood catalog.
-              </span>
-              <button
-                type="button"
-                onClick={closeProduct}
-                aria-label="Dismiss missing project notice"
-                className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-white/70 transition-colors hover:text-white"
-              >
-                <span>Dismiss</span>
-                <X className="h-3.5 w-3.5" />
-              </button>
+          {missingProjectSlug && (
+            <div
+              role="status"
+              className="border-b border-[#dc1f3a]/40 bg-[#dc1f3a]/[0.08]"
+            >
+              <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-4 px-5 py-2.5 text-xs sm:px-8">
+                <span className="font-mono-tech text-white/85">
+                  Project{" "}
+                  <strong className="text-[#ff5a70]">
+                    /p/{missingProjectSlug}
+                  </strong>{" "}
+                  was not found in the indexed Blood catalog.
+                </span>
+                <button
+                  type="button"
+                  onClick={closeProduct}
+                  aria-label="Dismiss missing project notice"
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-white/70 transition-colors hover:text-white"
+                >
+                  <span>Dismiss</span>
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        <main className="flex-1">
-          <Outlet />
-        </main>
-        <Footer />
+          <main className="flex-1">
+            <Outlet />
+          </main>
+          <Footer />
 
-        {gChordActive && (
-          <div
-            aria-live="polite"
-            className="fixed bottom-5 left-5 z-40 border border-[#dc1f3a]/55 bg-[#08080a]/95 px-3 py-2 font-mono-tech text-[11px] text-white/85 shadow-xl backdrop-blur-md sm:bottom-7 sm:left-7"
+          {gChordActive && (
+            <div
+              aria-live="polite"
+              className="fixed bottom-5 left-5 z-40 border border-[#dc1f3a]/55 bg-[#08080a]/95 px-3 py-2 font-mono-tech text-[11px] text-white/85 shadow-xl backdrop-blur-md sm:bottom-7 sm:left-7"
+            >
+              <span className="mr-2 border border-[#dc1f3a]/70 bg-[#dc1f3a]/15 px-1 py-0.5 text-[#ff5a70]">
+                g
+              </span>
+              <span className="text-white/66">
+                i Index · f Releases · t Builders · p Pulse · s Stack · g Graph
+              </span>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            aria-label="Back to top"
+            className={`fixed right-5 bottom-5 z-30 flex h-11 w-11 sm:h-9 sm:w-9 cursor-pointer items-center justify-center border border-white/[0.16] bg-black/85 text-white/65 backdrop-blur-md transition-all duration-200 hover:border-[#dc1f3a]/70 hover:text-white sm:right-7 sm:bottom-7 ${
+              showTop && !selectedProject && !commandOpen && !shortcutsOpen
+                ? "translate-y-0 opacity-100"
+                : "pointer-events-none translate-y-2 opacity-0"
+            }`}
           >
-            <span className="mr-2 border border-[#dc1f3a]/70 bg-[#dc1f3a]/15 px-1 py-0.5 text-[#ff5a70]">
-              g
-            </span>
-            <span className="text-white/66">
-              i Index · f Releases · t Builders · p Pulse · s Stack · g Graph
-            </span>
-          </div>
-        )}
+            <ArrowUp className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+          </button>
 
-        <button
-          type="button"
-          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          aria-label="Back to top"
-          className={`fixed right-5 bottom-5 z-30 flex h-11 w-11 sm:h-9 sm:w-9 cursor-pointer items-center justify-center border border-white/[0.16] bg-black/85 text-white/65 backdrop-blur-md transition-all duration-200 hover:border-[#dc1f3a]/70 hover:text-white sm:right-7 sm:bottom-7 ${
-            showTop && !selectedProject && !commandOpen && !shortcutsOpen
-              ? "translate-y-0 opacity-100"
-              : "pointer-events-none translate-y-2 opacity-0"
-          }`}
-        >
-          <ArrowUp className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-        </button>
-
-        <ProjectDrawer
-          project={selectedProject}
-          allProjects={dataset.projects}
-          builderMap={builderMap}
-          dispatches={dataset.dispatches}
-          isTopMost={!commandOpen && !shortcutsOpen}
-          onSelectSlug={openProduct}
-          onClose={closeProduct}
-        />
-        <CommandPalette
-          open={commandOpen}
-          dataset={dataset}
-          onSelectProject={openProduct}
-          onClose={() => setCommandOpen(false)}
-        />
-        <ShortcutsModal
-          open={shortcutsOpen}
-          isTopMost={!commandOpen}
-          onClose={() => setShortcutsOpen(false)}
-        />
-      </div>
-    </ProductNavProvider>
+          {drawerActivated && (
+            <Suspense fallback={null}>
+              <ProjectDrawer
+                project={selectedProject}
+                allProjects={dataset.projects}
+                builderMap={builderMap}
+                isTopMost={!commandOpen && !shortcutsOpen}
+                onSelectSlug={openProduct}
+                onClose={closeProduct}
+              />
+            </Suspense>
+          )}
+          {commandActivated && (
+            <Suspense fallback={null}>
+              <CommandPalette
+                open={commandOpen}
+                dataset={dataset}
+                onSelectProject={openProduct}
+                onClose={() => setCommandOpen(false)}
+              />
+            </Suspense>
+          )}
+          {shortcutsOpen && (
+            <Suspense fallback={null}>
+              <ShortcutsModal
+                open={shortcutsOpen}
+                isTopMost={!commandOpen}
+                onClose={() => setShortcutsOpen(false)}
+              />
+            </Suspense>
+          )}
+        </div>
+      </ProductNavProvider>
+    </BloodDatasetProvider>
   );
 }
 
@@ -440,96 +523,84 @@ function RootLayout() {
   );
 }
 
-function IndexRouteComponent() {
-  const { dataset, isLiveSynced, syncedAgo, liveChangeCount } =
-    useBloodDataset();
-  const builderMap = useMemo(() => {
-    const map = new Map<string, BuilderProfile>();
-    for (const b of dataset.builders) map.set(b.handle.toLowerCase(), b);
-    return map;
-  }, [dataset.builders]);
-  return (
-    <IndexPage
-      dataset={dataset}
-      builderMap={builderMap}
-      isLiveSynced={isLiveSynced}
-      syncedAgo={syncedAgo}
-      liveChangeCount={liveChangeCount}
-    />
-  );
-}
-
-function FeedRouteComponent() {
-  const { dataset } = useBloodDataset();
-  return <FeedPage dataset={dataset} />;
-}
-
-function TeamRouteComponent() {
-  const { dataset } = useBloodDataset();
-  return <TeamPage dataset={dataset} />;
-}
-
-function PulseRouteComponent() {
-  const { dataset } = useBloodDataset();
-  return <PulsePage dataset={dataset} />;
-}
-
-function StackRouteComponent() {
-  const { dataset } = useBloodDataset();
-  return <StackPage dataset={dataset} />;
-}
-
-function GraphRouteComponent() {
-  const { dataset } = useBloodDataset();
-  return <GraphPage dataset={dataset} />;
-}
-
 const rootRoute = createRootRoute({
   component: RootLayout,
   notFoundComponent: NotFoundView,
   errorComponent: RouteErrorView,
 });
 
+const IndexLazyComponent = lazyRouteComponent(
+  () => import("./routes/IndexPage"),
+  "IndexRoute",
+);
+
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
-  component: IndexRouteComponent,
+  component: IndexLazyComponent,
 });
 
 const productDeepLinkRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/p/$slug",
-  component: IndexRouteComponent,
+  loader: async () => {
+    await Promise.all([loadProjectDrawer(), loadDispatches()]);
+  },
+  component: IndexLazyComponent,
 });
 
 const feedRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/feed",
-  component: FeedRouteComponent,
+  loader: async () => {
+    await loadDispatches();
+  },
+  component: lazyRouteComponent(() => import("./routes/FeedPage"), "FeedRoute"),
 });
 
 const teamRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/team",
-  component: TeamRouteComponent,
+  loader: async () => {
+    await loadBuildersExtra();
+  },
+  component: lazyRouteComponent(() => import("./routes/TeamPage"), "TeamRoute"),
 });
 
 const pulseRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/pulse",
-  component: PulseRouteComponent,
+  loader: async () => {
+    await loadPulseDetail();
+  },
+  component: lazyRouteComponent(
+    () => import("./routes/PulsePage"),
+    "PulseRoute",
+  ),
 });
 
 const stackRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/stack",
-  component: StackRouteComponent,
+  loader: async () => {
+    await loadStackLayers();
+  },
+  component: lazyRouteComponent(
+    () => import("./routes/StackPage"),
+    "StackRoute",
+  ),
 });
 
 const graphRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/graph",
-  component: GraphRouteComponent,
+  loader: async () => {
+    await Promise.all([loadStackLayers(), loadBuildersExtra()]);
+  },
+  component: lazyRouteComponent(
+    () => import("./routes/GraphPage"),
+    "GraphRoute",
+  ),
 });
 
 const routeTree = rootRoute.addChildren([
@@ -545,6 +616,7 @@ const routeTree = rootRoute.addChildren([
 export const router = createRouter({
   routeTree,
   defaultPreload: "intent",
+  defaultPendingMs: 250,
   scrollRestoration: true,
   defaultNotFoundComponent: NotFoundView,
   defaultErrorComponent: RouteErrorView,

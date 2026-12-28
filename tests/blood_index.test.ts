@@ -1,12 +1,33 @@
 import { beforeEach, describe, expect, test } from "bun:test";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import {
+  ensureLiveSnapshot,
+  resetLiveStoreForTest,
+} from "../src/data/bloodQuery";
+import rawClientBuildersExtra from "../src/data/client/builders-extra.json";
+import rawClientCore from "../src/data/client/core.json";
+import rawClientDispatches from "../src/data/client/dispatches.json";
+import rawClientPulse from "../src/data/client/pulse.json";
+import rawClientStack from "../src/data/client/stack.json";
+import {
+  decodeCoreCatalog,
+  decodeDispatches,
+  encodeSplitClientCatalog,
+  hydrateBuildersWithExtra,
+  type CompactBuildersExtraMap,
+  type CompactCoreCatalog,
+  type CompactDispatch,
+} from "../src/data/compactTypes";
 import { EXCLUDED_REPOS, isExcludedRepo } from "../src/data/curation";
 import rawDataset from "../src/data/generated.json";
 import rawWorkerCatalog from "../src/data/workerCatalog.json";
 import type {
   BloodDataset,
+  BuilderProfile,
+  EcosystemPulse,
   LiveSnapshot,
+  StackLayer,
   WorkerCatalog,
 } from "../src/data/types";
 import { buildConstellationGraph } from "../src/lib/graphModel";
@@ -774,5 +795,220 @@ describe("Worker OG routing, HTML detection, and APIs", () => {
         sources: { github: { state: "ok", checkedAt: sixMinsAgo } },
       }),
     ).toBe(false);
+  });
+
+  test("sets immutable Cache-Control headers for /chunks/* and /fonts/* assets", async () => {
+    const { kv } = createFakeKv();
+    const fakeEnv: WorkerEnv = {
+      LIVE_KV: kv,
+      ASSETS: {
+        fetch: async (req: Request) => {
+          const p = new URL(req.url).pathname;
+          if (p.endsWith(".woff2")) {
+            return new Response(new Uint8Array([1, 2, 3]), {
+              status: 200,
+              headers: { "Content-Type": "font/woff2" },
+            });
+          }
+          return new Response("export {};", {
+            status: 200,
+            headers: { "Content-Type": "application/javascript" },
+          });
+        },
+      } as unknown as Fetcher,
+    };
+    const fakeCtx = {
+      waitUntil() {},
+      passThroughOnException() {},
+    } as unknown as ExecutionContext;
+
+    const chunkRes = await workerHandler.fetch(
+      new Request("https://blood.minpeter.internal/chunks/index-test.js"),
+      fakeEnv,
+      fakeCtx,
+    );
+    expect(chunkRes.status).toBe(200);
+    expect(chunkRes.headers.get("cache-control")).toBe(
+      "public, max-age=31536000, immutable",
+    );
+
+    const fontRes = await workerHandler.fetch(
+      new Request("https://blood.minpeter.internal/fonts/inter-latin.woff2"),
+      fakeEnv,
+      fakeCtx,
+    );
+    expect(fontRes.status).toBe(200);
+    expect(fontRes.headers.get("cache-control")).toBe(
+      "public, max-age=31536000, immutable",
+    );
+  });
+});
+
+describe("Compact split client catalog & zero-dependency live store", () => {
+  test("losslessly round-trips generated.json across all 5 client chunks", () => {
+    const encoded = encodeSplitClientCatalog(dataset);
+    const decoded = decodeCoreCatalog(encoded.core);
+    const fullBuilders = hydrateBuildersWithExtra(
+      decoded.dataset.builders,
+      encoded.buildersExtra,
+    );
+    const builderMap = new Map<string, BuilderProfile>();
+    for (const b of fullBuilders) builderMap.set(b.handle.toLowerCase(), b);
+    const decodedDispatches = decodeDispatches(encoded.dispatches, builderMap);
+
+    expect(decoded.dataset.generatedAt).toBe(dataset.generatedAt);
+    expect(decoded.dataset.asOfDate).toBe(dataset.asOfDate);
+    expect(decoded.dataset.stats).toEqual(dataset.stats);
+    expect(decoded.stackLayersCount).toBe(dataset.stackLayers.length);
+
+    // Every UI-used project field including verbatim template-unpacked highlights
+    expect(decoded.dataset.projects.length).toBe(dataset.projects.length);
+    for (let i = 0; i < dataset.projects.length; i++) {
+      const orig = dataset.projects[i]!;
+      const hyd = decoded.dataset.projects[i]!;
+      expect(hyd.slug).toBe(orig.slug);
+      expect(hyd.fullName).toBe(orig.fullName);
+      expect(hyd.name).toBe(orig.name);
+      expect(hyd.tagline).toBe(orig.tagline);
+      expect(hyd.description).toBe(orig.description);
+      expect(hyd.category).toBe(orig.category);
+      expect(hyd.status).toBe(orig.status);
+      expect(Boolean(hyd.featured)).toBe(Boolean(orig.featured));
+      expect(Boolean(hyd.official)).toBe(Boolean(orig.official));
+      expect(hyd.stars).toBe(orig.stars);
+      expect(hyd.forks).toBe(orig.forks);
+      expect(hyd.bloodLoc).toBe(orig.bloodLoc);
+      expect(hyd.bloodShare).toBe(orig.bloodShare);
+      expect(hyd.latestRelease).toBe(orig.latestRelease);
+      expect(hyd.pushedAt).toBe(orig.pushedAt);
+      expect(hyd.homepage).toBe(orig.homepage);
+      expect(hyd.githubUrl).toBe(orig.githubUrl);
+      expect(hyd.builders).toEqual(orig.builders);
+      expect(hyd.highlights).toEqual(orig.highlights);
+      expect(hyd.topics).toEqual(orig.topics);
+      expect(hyd.stackLayer).toBe(orig.stackLayer);
+      expect(hyd.targets).toEqual(orig.targets);
+    }
+
+    // Builders + extra metadata + per-builder dispatch counts match 100%
+    expect(fullBuilders).toEqual(dataset.builders);
+    const expectedCounts = new Map<string, number>();
+    for (const d of dataset.dispatches) {
+      const k = d.builderHandle.toLowerCase();
+      expectedCounts.set(k, (expectedCounts.get(k) || 0) + 1);
+    }
+    expect(decoded.dispatchCountByBuilder).toEqual(expectedCounts);
+
+    // Dispatches, pulse, stack layers match 100%
+    expect(decodedDispatches).toEqual(dataset.dispatches);
+    expect(encoded.pulse).toEqual(dataset.pulse);
+    expect(encoded.stack).toEqual(dataset.stackLayers);
+  });
+
+  test("on-disk src/data/client/*.json artifacts stay in sync with generated.json", () => {
+    const decoded = decodeCoreCatalog(rawClientCore as CompactCoreCatalog);
+    const builders = hydrateBuildersWithExtra(
+      decoded.dataset.builders,
+      rawClientBuildersExtra as CompactBuildersExtraMap,
+    );
+    const builderMap = new Map<string, BuilderProfile>();
+    for (const b of builders) builderMap.set(b.handle.toLowerCase(), b);
+    const dispatches = decodeDispatches(
+      rawClientDispatches as CompactDispatch[],
+      builderMap,
+    );
+
+    expect(decoded.dataset.projects.length).toBe(dataset.projects.length);
+    expect(builders).toEqual(dataset.builders);
+    expect(dispatches).toEqual(dataset.dispatches);
+    expect(rawClientPulse as EcosystemPulse).toEqual(dataset.pulse);
+    expect(rawClientStack as StackLayer[]).toEqual(dataset.stackLayers);
+  });
+
+  test("ensureLiveSnapshot deduplicates concurrent fetches and honors TTL", async () => {
+    resetLiveStoreForTest();
+    let fetchCount = 0;
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = (async () => {
+      fetchCount++;
+      return new Response(
+        JSON.stringify({
+          version: 1,
+          syncedAt: "2026-12-28T12:00:00Z",
+          baselineGeneratedAt: dataset.generatedAt,
+          topicBloodLangTotal: 1600,
+          repos: {},
+          newRepos: [],
+          sources: {
+            github: { state: "ok", checkedAt: "2026-12-28T12:00:00Z" },
+          },
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      );
+    }) as typeof fetch;
+
+    try {
+      const now = Date.now();
+      const [a, b] = await Promise.all([
+        ensureLiveSnapshot(now),
+        ensureLiveSnapshot(now),
+      ]);
+      expect(fetchCount).toBe(1);
+      expect(a?.syncedAt).toBe("2026-12-28T12:00:00Z");
+      expect(b?.syncedAt).toBe("2026-12-28T12:00:00Z");
+
+      // Within 5m TTL should not refetch
+      await ensureLiveSnapshot(now + 60_000);
+      expect(fetchCount).toBe(1);
+
+      // Past 5m TTL should refetch
+      await ensureLiveSnapshot(now + 6 * 60_000);
+      expect(fetchCount).toBe(2);
+    } finally {
+      globalThis.fetch = origFetch;
+      resetLiveStoreForTest();
+    }
+  });
+
+  test("self-hosted font subsets exist, immutable headers cover /fonts/*, and built index.html enforces chunk isolation", () => {
+    for (const font of [
+      "inter-latin.woff2",
+      "ibm-plex-mono-400-latin.woff2",
+      "ibm-plex-mono-500-latin.woff2",
+    ]) {
+      expect(existsSync(path.join(ROOT, "public/fonts", font))).toBe(true);
+    }
+
+    const headersFile = readFileSync(path.join(ROOT, "public/_headers"), "utf8");
+    expect(headersFile).toContain("/chunks/*");
+    expect(headersFile).toContain("/fonts/*");
+    expect(headersFile).toContain("Cache-Control: public, max-age=31536000, immutable");
+
+    const sourceHtml = readFileSync(path.join(ROOT, "index.html"), "utf8");
+    expect(sourceHtml).toContain('href="/fonts/ibm-plex-mono-400-latin.woff2"');
+    expect(sourceHtml).toContain('href="/fonts/ibm-plex-mono-500-latin.woff2"');
+    expect(sourceHtml).not.toContain("fonts.googleapis.com");
+
+    const builtHtmlPath = path.join(
+      ROOT,
+      ".cloudflare/output/v1/workers/default/assets/index.html",
+    );
+    if (existsSync(builtHtmlPath)) {
+      const html = readFileSync(builtHtmlPath, "utf8");
+      expect(html).not.toContain("fonts.googleapis.com");
+      expect(html).not.toContain("vendor-tanstack-query");
+      expect(html).not.toContain("vendor-tanstack-table");
+      expect(html).not.toContain("blood-data-dispatches");
+      expect(html).not.toContain("blood-data-builders");
+      expect(html).not.toContain("blood-data-pulse");
+      expect(html).not.toContain("blood-data-stack");
+      expect(html).not.toContain("GraphPage");
+      expect(html).not.toContain("PulsePage");
+      expect(html).not.toContain("CommandPalette");
+      expect(html).not.toContain("ProjectDrawer");
+    }
   });
 });

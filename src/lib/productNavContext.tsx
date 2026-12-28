@@ -5,6 +5,7 @@ export interface ProductNavContextValue {
   isOverlayOpen: boolean;
   openProduct: (slug: string) => void;
   closeProduct: () => void;
+  preloadProduct?: () => void;
 }
 
 const ProductNavContext = createContext<ProductNavContextValue>({
@@ -12,6 +13,7 @@ const ProductNavContext = createContext<ProductNavContextValue>({
   isOverlayOpen: false,
   openProduct: () => {},
   closeProduct: () => {},
+  preloadProduct: () => {},
 });
 
 export const ProductNavProvider = ProductNavContext.Provider;

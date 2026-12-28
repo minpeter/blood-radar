@@ -14,6 +14,7 @@ import { BuilderAvatar } from "../components/BuilderAvatar";
 import { InlineCodeText } from "../components/InlineCodeText";
 import { MinimalSelect } from "../components/MinimalSelect";
 import { SmoothImage } from "../components/SmoothImage";
+import { useBloodDatasetContext } from "../data/bloodDatasetContext";
 import type {
   BloodDataset,
   BloodProjectItem,
@@ -33,14 +34,24 @@ import {
   matchesFreeTextWords,
   matchesStatusFacet,
   matchesTargetFacet,
-} from "../lib/searchFacets";
+} from "../lib/projectFilters";
 import { catalogParsers } from "../lib/urlState";
 
-const ProjectTable = lazy(() =>
+const loadProjectTable = () =>
   import("../components/ProjectTable").then((m) => ({
     default: m.ProjectTable,
-  })),
-);
+  }));
+
+const ProjectTable = lazy(loadProjectTable);
+
+const prefetchedAssetUrls = new Set<string>();
+function prefetchImageOnce(src: string) {
+  if (!src || prefetchedAssetUrls.has(src)) return;
+  prefetchedAssetUrls.add(src);
+  const img = new Image();
+  img.decoding = "async";
+  img.src = src;
+}
 
 interface IndexPageProps {
   dataset: BloodDataset;
@@ -144,7 +155,7 @@ export function IndexPage({
 }: IndexPageProps) {
   const navigate = useNavigate();
   const [filters, setFilters] = useQueryStates(catalogParsers);
-  const { isOverlayOpen, openProduct } = useProductNav();
+  const { isOverlayOpen, openProduct, preloadProduct } = useProductNav();
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const rowRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const suppressScrollSyncUntil = useRef<number>(0);
@@ -303,26 +314,27 @@ export function IndexPage({
     [],
   );
 
-  // Quietly prefetch neighbor OG plates & builder avatars
+  // Quietly prefetch neighbor OG plates & builder avatars (desktop grid only, deduplicated & deferred past first paint)
   useEffect(() => {
-    if (activeIndex < 0) return;
-    const offsets = [-1, 0, 1, 2, 3];
-    for (const offset of offsets) {
-      const neighbor = flatOrder[activeIndex + offset];
-      if (!neighbor) continue;
-      const preload = new Image();
-      preload.decoding = "async";
-      preload.src = `/og/product/${encodeURIComponent(neighbor.slug)}.png`;
-      for (const b of neighbor.builders.slice(0, 2)) {
-        const prof = builderMap.get(b.handle.toLowerCase());
-        if (prof?.avatar) {
-          const av = new Image();
-          av.decoding = "async";
-          av.src = prof.avatar;
+    if (activeIndex < 0 || filters.view !== "grid") return;
+    if (typeof window === "undefined" || window.innerWidth < 768) return;
+
+    const run = () => {
+      const offsets = [-1, 1, 2];
+      for (const offset of offsets) {
+        const neighbor = flatOrder[activeIndex + offset];
+        if (!neighbor) continue;
+        prefetchImageOnce(`/og/product/${encodeURIComponent(neighbor.slug)}.png`);
+        for (const b of neighbor.builders.slice(0, 2)) {
+          const prof = builderMap.get(b.handle.toLowerCase());
+          if (prof?.avatar) prefetchImageOnce(prof.avatar);
         }
       }
-    }
-  }, [activeIndex, flatOrder, builderMap]);
+    };
+
+    const timer = window.setTimeout(run, 350);
+    return () => window.clearTimeout(timer);
+  }, [activeIndex, flatOrder, builderMap, filters.view]);
 
   // Smart scroll-sync on Tablet/Desktop
   useEffect(() => {
@@ -619,6 +631,8 @@ export function IndexPage({
               <button
                 type="button"
                 onClick={() => setFilters({ view: "table" })}
+                onPointerEnter={() => void loadProjectTable()}
+                onFocus={() => void loadProjectTable()}
                 className={`min-h-[36px] sm:min-h-0 cursor-pointer py-1.5 sm:py-1 transition-colors ${
                   filters.view === "table"
                     ? "font-medium text-white"
@@ -789,12 +803,16 @@ export function IndexPage({
                         type="button"
                         data-active={isActive ? "true" : "false"}
                         onPointerEnter={(e) => {
+                          preloadProduct?.();
                           if (e.pointerType === "mouse") {
                             suppressScrollSyncUntil.current = Date.now() + 250;
                             setActiveSlug(project.slug);
                           }
                         }}
-                        onFocus={() => setActiveSlug(project.slug)}
+                        onFocus={() => {
+                          preloadProduct?.();
+                          setActiveSlug(project.slug);
+                        }}
                         onClick={() => {
                           setActiveSlug(project.slug);
                           openProduct(project.slug);
@@ -1106,4 +1124,18 @@ export function IndexPage({
 
 function activeProductSlug(p: BloodProjectItem): string {
   return p.slug;
+}
+
+export function IndexRoute() {
+  const { dataset, builderMap, isLiveSynced, syncedAgo, liveChangeCount } =
+    useBloodDatasetContext();
+  return (
+    <IndexPage
+      dataset={dataset}
+      builderMap={builderMap}
+      isLiveSynced={isLiveSynced}
+      syncedAgo={syncedAgo}
+      liveChangeCount={liveChangeCount}
+    />
+  );
 }

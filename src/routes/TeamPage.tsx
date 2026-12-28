@@ -3,15 +3,22 @@ import { parseAsBoolean, parseAsString, useQueryState } from "nuqs";
 import { useNavigate } from "@tanstack/react-router";
 import { Search, X } from "lucide-react";
 import { BuilderAvatar } from "../components/BuilderAvatar";
+import { useBloodDatasetContext } from "../data/bloodDatasetContext";
+import {
+  coreDispatchCountByBuilder,
+  hydrateBuildersWithExtra,
+  useBuildersExtra,
+} from "../data/catalogClient";
 import type { BloodDataset, BloodProjectItem } from "../data/types";
 import { formatLoc, formatNumber } from "../lib/format";
 import { useProductNav } from "../lib/productNavContext";
 
 interface TeamPageProps {
   dataset: BloodDataset;
+  dispatchCountMap?: Map<string, number>;
 }
 
-export function TeamPage({ dataset }: TeamPageProps) {
+export function TeamPage({ dataset, dispatchCountMap }: TeamPageProps) {
   const navigate = useNavigate();
   const { isOverlayOpen, openProduct } = useProductNav();
   const [focusedBuilder, setFocusedBuilder] = useQueryState(
@@ -40,13 +47,14 @@ export function TeamPage({ dataset }: TeamPageProps) {
   }, [dataset.projects]);
 
   const dispatchCountByBuilder = useMemo(() => {
+    if (dispatchCountMap) return dispatchCountMap;
     const m = new Map<string, number>();
     for (const d of dataset.dispatches) {
       const k = d.builderHandle.toLowerCase();
       m.set(k, (m.get(k) || 0) + 1);
     }
     return m;
-  }, [dataset.dispatches]);
+  }, [dispatchCountMap, dataset.dispatches]);
 
   const visibleBuilders = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -429,5 +437,26 @@ export function TeamPage({ dataset }: TeamPageProps) {
       </section>
       )}
     </div>
+  );
+}
+
+export function TeamRoute() {
+  const { dataset } = useBloodDatasetContext();
+  const { extra, loaded } = useBuildersExtra();
+  const fullDataset = useMemo(
+    () => ({
+      ...dataset,
+      builders: hydrateBuildersWithExtra(dataset.builders, extra),
+    }),
+    [dataset, extra],
+  );
+  if (!loaded && !extra) {
+    return <div className="min-h-[60vh] bg-black" aria-busy="true" />;
+  }
+  return (
+    <TeamPage
+      dataset={fullDataset}
+      dispatchCountMap={coreDispatchCountByBuilder}
+    />
   );
 }

@@ -5,6 +5,12 @@ import { ArrowUpRight, Search, X } from "lucide-react";
 import { BuilderAvatar } from "../components/BuilderAvatar";
 import { ConstellationGraph } from "../components/ConstellationGraph";
 import { MinimalSelect } from "../components/MinimalSelect";
+import { useBloodDatasetContext } from "../data/bloodDatasetContext";
+import {
+  hydrateBuildersWithExtra,
+  useBuildersExtra,
+  useStackLayers,
+} from "../data/catalogClient";
 import type { BloodDataset } from "../data/types";
 import {
   CATEGORIES,
@@ -575,4 +581,22 @@ export function GraphPage({ dataset }: GraphPageProps) {
       </section>
     </div>
   );
+}
+
+export function GraphRoute() {
+  const { dataset } = useBloodDatasetContext();
+  const { stackLayers, loaded: stackLoaded } = useStackLayers();
+  const { extra, loaded: buildersLoaded } = useBuildersExtra();
+  const fullDataset = useMemo(
+    () => ({
+      ...dataset,
+      builders: hydrateBuildersWithExtra(dataset.builders, extra),
+      stackLayers,
+    }),
+    [dataset, extra, stackLayers],
+  );
+  if (!stackLoaded || !buildersLoaded) {
+    return <div className="min-h-[60vh] bg-black" aria-busy="true" />;
+  }
+  return <GraphPage dataset={fullDataset} />;
 }

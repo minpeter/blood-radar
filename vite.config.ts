@@ -24,9 +24,22 @@ export default defineConfig({
         },
         rollupOptions: {
           output: {
+            experimentalMinChunkSize: 3000,
             manualChunks(id) {
-              if (id.includes("src/data/generated.json")) {
-                return "blood-catalog";
+              if (id.includes("src/data/client/core.json")) {
+                return "blood-data-core";
+              }
+              if (id.includes("src/data/client/dispatches.json")) {
+                return "blood-data-dispatches";
+              }
+              if (id.includes("src/data/client/builders-extra.json")) {
+                return "blood-data-builders";
+              }
+              if (id.includes("src/data/client/pulse.json")) {
+                return "blood-data-pulse";
+              }
+              if (id.includes("src/data/client/stack.json")) {
+                return "blood-data-stack";
               }
               if (
                 id.includes("node_modules/@tanstack/react-table") ||
@@ -43,23 +56,23 @@ export default defineConfig({
                 return "vendor-tanstack-router";
               }
               if (
-                id.includes("node_modules/@tanstack/react-query") ||
-                id.includes("node_modules/@tanstack/query-core")
-              ) {
-                return "vendor-tanstack-query";
-              }
-              if (
                 id.includes("node_modules/react/") ||
                 id.includes("node_modules/react-dom/") ||
                 id.includes("node_modules/scheduler/")
               ) {
                 return "vendor-react";
               }
+              if (id.includes("node_modules/nuqs")) {
+                return "vendor-nuqs";
+              }
               if (
-                id.includes("node_modules/nuqs") ||
-                id.includes("node_modules/lucide-react")
+                id.includes("src/components/SmoothImage.tsx") ||
+                id.includes("src/components/InlineCodeText.tsx") ||
+                id.includes("lucide-react/dist/esm/icons/arrow-up-right.js") ||
+                id.includes("lucide-react/dist/esm/icons/external-link.js") ||
+                id.includes("lucide-react/dist/esm/icons/check.js")
               ) {
-                return "vendor-ui";
+                return "ui-shared";
               }
             },
           },

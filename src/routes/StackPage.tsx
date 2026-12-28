@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useBloodDatasetContext } from "../data/bloodDatasetContext";
+import { useStackLayers } from "../data/catalogClient";
 import type { BloodDataset, BloodProjectItem } from "../data/types";
 import { formatLoc, formatNumber } from "../lib/format";
 import { useProductNav } from "../lib/productNavContext";
@@ -177,4 +179,17 @@ export function StackPage({ dataset }: StackPageProps) {
       </div>
     </div>
   );
+}
+
+export function StackRoute() {
+  const { dataset } = useBloodDatasetContext();
+  const { stackLayers, loaded } = useStackLayers();
+  const fullDataset = useMemo(
+    () => ({ ...dataset, stackLayers }),
+    [dataset, stackLayers],
+  );
+  if (!loaded && stackLayers.length === 0) {
+    return <div className="min-h-[60vh] bg-black" aria-busy="true" />;
+  }
+  return <StackPage dataset={fullDataset} />;
 }

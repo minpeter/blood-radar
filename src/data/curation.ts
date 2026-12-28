@@ -38,6 +38,32 @@ export const EXCLUDED_REPOS = new Set<string>([
   "planetaryescape/mxr",
 ]);
 
+/**
+ * Quarantine list surfaced by the 50-scout ecosystem audit & E1/E3 census:
+ * homonym language collisions, unrelated mods, non-Blood org repos, and
+ * unmodified 4M-LOC `anomalyco/blood` compiler clones (>75% shared LOC) that
+ * distort LOC leaderboards and discovery recall.
+ */
+export const QUARANTINED_REPOS = new Set<string>([
+  // Language & mod homonym disambiguation
+  "jkindrix/blood", // separate Rust-implemented "Blood" language (Vale generational refs, created 2026-01-09)
+  "jekyllgrim/beautiful-doom", // GZDoom mod containing DECALDEF.blood
+  "anomalyco/tear", // non-Blood repository in @anomalyco
+  // Unmodified 4M-LOC compiler clones / 0-unique-LOC dumps (E1 Blood Watch census)
+  "helms-ai/ferro",
+  "blockgameentity/bloody",
+  "xray55/blood",
+  "jackshort/venom",
+  "scottcjn/blood-power",
+  "normalityco/oil",
+  "cardotrejos/blood-esp32-legacy",
+  "alvroble/blood-esp",
+  "veritaswiki/blood",
+  "nicolasluduena/zonda",
+  "ayoubboto/discord-blood",
+]);
+
 export function isExcludedRepo(fullName: string): boolean {
-  return EXCLUDED_REPOS.has(fullName.trim().toLowerCase());
+  const key = fullName.trim().toLowerCase();
+  return EXCLUDED_REPOS.has(key) || QUARANTINED_REPOS.has(key);
 }

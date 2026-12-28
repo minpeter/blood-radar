@@ -41,6 +41,9 @@ export default defineConfig({
               if (id.includes("src/data/client/stack.json")) {
                 return "blood-data-stack";
               }
+              if (id.includes("src/data/client/dossiers.json")) {
+                return "blood-data-dossiers";
+              }
               if (
                 id.includes("node_modules/@tanstack/react-table") ||
                 id.includes("node_modules/@tanstack/table-core")

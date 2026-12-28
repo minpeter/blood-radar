@@ -12,6 +12,7 @@ import type {
   BuilderProfile,
   DispatchItem,
   EcosystemPulse,
+  ProjectDossierMap,
   StackLayer,
 } from "./types";
 
@@ -86,13 +87,20 @@ const stackStore = createLazySliceStore<StackLayer[]>(async () => {
   return mod.default as StackLayer[];
 });
 
+const dossiersStore = createLazySliceStore<ProjectDossierMap>(async () => {
+  const mod = await import("./client/dossiers.json");
+  return mod.default as ProjectDossierMap;
+});
+
 export const loadDispatches = dispatchesStore.load;
 export const loadBuildersExtra = buildersExtraStore.load;
 export const loadPulseDetail = pulseStore.load;
 export const loadStackLayers = stackStore.load;
+export const loadDossiers = dossiersStore.load;
 
 const EMPTY_DISPATCHES: DispatchItem[] = [];
 const EMPTY_STACK: StackLayer[] = [];
+const EMPTY_DOSSIERS: ProjectDossierMap = {};
 
 export function useDispatches(enabled = true): {
   dispatches: DispatchItem[];
@@ -170,6 +178,26 @@ export function useStackLayers(enabled = true): {
   }, [enabled, data]);
   return {
     stackLayers: data ?? EMPTY_STACK,
+    loaded: data !== null,
+  };
+}
+
+export function useDossiers(enabled = true): {
+  dossiers: ProjectDossierMap;
+  loaded: boolean;
+} {
+  const data = useSyncExternalStore(
+    dossiersStore.subscribe,
+    dossiersStore.getSnapshot,
+    dossiersStore.getSnapshot,
+  );
+  useEffect(() => {
+    if (enabled && data === null) {
+      void dossiersStore.load();
+    }
+  }, [enabled, data]);
+  return {
+    dossiers: data ?? EMPTY_DOSSIERS,
     loaded: data !== null,
   };
 }

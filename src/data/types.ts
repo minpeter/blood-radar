@@ -101,6 +101,31 @@ export interface StackLayer {
   projectSlugs: string[];
 }
 
+export interface ProjectDossierDep {
+  name: string;
+  source: "Blood" | "Git" | "Path" | "Workspace";
+  url?: string | null;
+}
+
+export interface ProjectDossier {
+  hasWorkspaceBlood?: boolean;
+  hasPackageBlood?: boolean;
+  hasPackageLock?: boolean;
+  toolchain?: string | null;
+  preSecurityHardening?: boolean;
+  caps?: string[];
+  ffiMode?: "pure" | "dep-ffi" | "direct-ffi";
+  ffiSymbols?: number;
+  ffiLibs?: string[];
+  deps?: ProjectDossierDep[];
+  bwLines?: number | null;
+  bwUniqueLines?: number | null;
+  bwSharedLines?: number | null;
+  bwUniqueRatio?: number | null;
+}
+
+export type ProjectDossierMap = Record<string, ProjectDossier>;
+
 export interface EcosystemPulse {
   capturedAt: string;
   awesomeSnapshotDate: string;
@@ -109,6 +134,10 @@ export interface EcosystemPulse {
   bloodWatchOwners: number;
   bloodWatchUniqueFiles: number;
   bloodWatchUniqueLoc: number;
+  bloodWatchGrossLoc?: number;
+  bloodWatchSharedLoc?: number;
+  bloodWatchPureUniqueLoc?: number;
+  bloodWatchDate?: string;
   awesomeEntries: number;
   awesomeGrossLoc: number;
   awesomeFiles: number;
@@ -138,6 +167,8 @@ export interface EcosystemPulse {
     loc: number;
     files: number;
     url: string;
+    uniqueLoc?: number;
+    sharedPct?: number;
   }>;
 }
 

@@ -1,9 +1,13 @@
+import dossiersJson from "../src/data/client/dossiers.json";
 import { isExcludedRepo } from "../src/data/curation";
 import type {
   LiveSnapshot,
+  ProjectDossierMap,
   WorkerCatalogBuilder,
   WorkerCatalogProject,
 } from "../src/data/types";
+import { renderEcosystemBadgeSvg, renderProjectBadgeSvg } from "./badges";
+import { renderJsonFeed, renderRssFeed, renderSitemapXml } from "./feeds";
 import {
   buildBaselineSnapshot,
   getLiveSnapshot,
@@ -14,25 +18,76 @@ import {
   type WorkerEnv,
 } from "./live";
 import {
+  findProjectByIdentifier,
   renderDynamicOgSvgForPath,
   resolveOgMeta,
   resolveSiteOrigin,
   rewriteHtmlWithOg,
 } from "./og";
+import { renderLlmsFullTxt, renderOpenApiSpec } from "./openapi";
+
+const projectDossiers = dossiersJson as unknown as ProjectDossierMap;
+
+const DOSSIER_SECURITY_SUMMARY = (() => {
+  let totalPinned = 0;
+  let preV0023Count = 0;
+  for (const d of Object.values(projectDossiers)) {
+    if (!d.toolchain) continue;
+    totalPinned++;
+    if (d.preSecurityHardening) preV0023Count++;
+  }
+  return {
+    totalDossiers: Object.keys(projectDossiers).length,
+    totalPinned,
+    preV0023Count,
+    preV0023Pct:
+      totalPinned > 0
+        ? Math.round((preV0023Count / totalPinned) * 1000) / 10
+        : 0,
+  };
+})();
 
 const LIVE_EDGE_CACHE_TTL = 300; // 5 minutes at Cloudflare edge
 const STATIC_ASSET_EXT_RE =
   /\.(?:ico|txt|png|jpe?g|webp|gif|svg|json|xml|js|mjs|css|map|woff2?|ttf|webmanifest)$/i;
+
+const CORS_HEADERS: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, If-None-Match",
+};
+
+function computeWeakEtag(payload: string): string {
+  // Fast deterministic FNV-1a 64-bit split hash for edge weak ETag generation
+  let h1 = 2166136261;
+  let h2 = 33554467;
+  for (let i = 0; i < payload.length; i++) {
+    const c = payload.charCodeAt(i);
+    h1 ^= c;
+    h1 = Math.imul(h1, 16777619);
+    h2 ^= c ^ (i & 0xff);
+    h2 = Math.imul(h2, 16777619);
+  }
+  return `W/"${(h1 >>> 0).toString(36)}-${(h2 >>> 0).toString(36)}-${payload.length.toString(36)}"`;
+}
 
 export function isHtmlPageRequest(request: Request, pathname: string): boolean {
   if (request.method !== "GET" && request.method !== "HEAD") return false;
   if (
     pathname.startsWith("/api/") ||
     pathname.startsWith("/og/") ||
+    pathname.startsWith("/badge/") ||
     pathname.startsWith("/assets/") ||
     pathname.startsWith("/chunks/") ||
     pathname.startsWith("/fonts/") ||
     pathname === "/llms.txt" ||
+    pathname === "/llms-full.txt" ||
+    pathname === "/feed.xml" ||
+    pathname === "/feed.json" ||
+    pathname === "/sitemap.xml" ||
+    pathname === "/openapi.json" ||
+    pathname === "/mcp" ||
+    pathname.startsWith("/mcp/") ||
     pathname.startsWith("/.well-known/")
   ) {
     return false;
@@ -51,7 +106,7 @@ type MergedWorkerProject = WorkerCatalogProject & {
   isNewlyDiscovered?: boolean;
 };
 
-function mergeCatalogProjectsWithLive(
+export function mergeCatalogProjectsWithLive(
   live: LiveSnapshot | null,
 ): MergedWorkerProject[] {
   const seenFull = new Set<string>();
@@ -77,8 +132,18 @@ function mergeCatalogProjectsWithLive(
   for (const nr of live?.newRepos || []) {
     if (isExcludedRepo(nr.fullName)) continue;
     const fullKey = nr.fullName.toLowerCase();
-    const slug = nr.name.toLowerCase().replace(/[^a-z0-9._-]+/g, "-");
-    if (seenFull.has(fullKey) || seenSlug.has(slug)) continue;
+    if (seenFull.has(fullKey)) continue;
+    const baseSlug = nr.name
+      .toLowerCase()
+      .replace(/[^a-z0-9._-]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+    const qualifiedSlug = `${nr.owner}-${nr.name}`
+      .toLowerCase()
+      .replace(/[^a-z0-9._-]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+    const slug =
+      baseSlug && !seenSlug.has(baseSlug) ? baseSlug : qualifiedSlug;
+    if (!slug || seenSlug.has(slug)) continue;
     seenFull.add(fullKey);
     seenSlug.add(slug);
     const isOfficial = nr.owner.toLowerCase() === "anomalyco";
@@ -206,7 +271,7 @@ async function handleApiLive(
       "Cache-Control": isEdgeCacheable
         ? `public, max-age=${LIVE_EDGE_CACHE_TTL}, stale-while-revalidate=1800`
         : "no-store",
-      "Access-Control-Allow-Origin": "*",
+      ...CORS_HEADERS,
       "X-Blood-Cache": `KV-${cacheState}`,
     },
   });
@@ -240,6 +305,7 @@ async function handleOgRequest(
         "Content-Type": "image/svg+xml; charset=utf-8",
         "Cache-Control": "public, max-age=1800, stale-while-revalidate=86400",
         "X-Content-Type-Options": "nosniff",
+        ...CORS_HEADERS,
       },
     });
   }
@@ -287,7 +353,16 @@ function respondText(
     "Content-Type": contentType,
     "Cache-Control": cacheControl,
     "X-Content-Type-Options": "nosniff",
+    ...CORS_HEADERS,
   };
+  if (status === 200 && cacheControl !== "no-store") {
+    const etag = computeWeakEtag(body);
+    headers.ETag = etag;
+    const inm = request.headers.get("if-none-match");
+    if (inm && inm.split(",").map((s) => s.trim()).includes(etag)) {
+      return new Response(null, { status: 304, headers });
+    }
+  }
   if (request.method === "HEAD") {
     return new Response(null, { status, headers });
   }
@@ -335,7 +410,7 @@ function renderLlmsTxt(origin: string, live: LiveSnapshot | null): string {
   return [
     "# BLOOD INDEX",
     "",
-    `> Live ecosystem radar, builder constellation graph, and telemetry index for the Blood programming language (\`anomalyco/blood\`).`,
+    `> Live ecosystem radar, builder constellation graph, and telemetry index for the Blood programming language (\`anomalyco/blood\`; not \`jkindrix/blood\`).`,
     `> Base URL: ${origin}`,
     isInternal
       ? "> Auth: none (read-only internal service)"
@@ -348,31 +423,37 @@ function renderLlmsTxt(origin: string, live: LiveSnapshot | null): string {
     `- Tracked Public Repos: ${workerCatalog.stats.ecosystemRepos.toLocaleString("en-US")}+`,
     `- Tracked Blood LOC: ${(workerCatalog.stats.ecosystemLoc / 1_000_000).toFixed(2)}M`,
     `- Core Compiler (\`anomalyco/blood\`): ${coreRelease} (${coreStars.toLocaleString("en-US")} stars)`,
+    `- Manifest & Security Audit: ${DOSSIER_SECURITY_SUMMARY.totalDossiers} dossiers, ${DOSSIER_SECURITY_SUMMARY.preV0023Count}/${DOSSIER_SECURITY_SUMMARY.totalPinned} (${DOSSIER_SECURITY_SUMMARY.preV0023Pct}%) toolchain-pinned repos still <= v0.0.22 (pre-7-GHSA v0.0.23 fix)`,
     `- Live Sync State: ${live?.syncedAt ? `synced at ${live.syncedAt}` : "baseline (triggers live sync on /api/live)"}`,
     "",
-    "## Read-Only JSON & Machine Endpoints",
+    "## Read-Only JSON, Feed & Machine Endpoints",
     `- \`GET ${origin}/api/health\`: Service status, indexed counts, and latest GitHub sync metadata`,
     `- \`GET ${origin}/api/live\`: Live GitHub snapshot (stars, forks, releases, newly discovered Blood repos; add \`?refresh=1\` to force sync past cooldown)`,
-    `- \`GET ${origin}/api/projects\`: Filterable curated project catalog (\`?q=\`, \`?builder=\`, \`?category=\`, \`?official=1\`, \`?limit=\`)`,
-    `- \`GET ${origin}/api/projects/{slug}\`: Single project telemetry dossier (e.g. \`${origin}/api/projects/bloodpack\`)`,
+    `- \`GET ${origin}/api/projects\` (alias \`/api/search\`): Filterable curated project catalog (\`?q=\`, \`?builder=\`, \`?category=\`, \`?official=1\`, \`?sort=stars|loc|recent|name\`, \`?offset=\`, \`?limit=\`, \`?fields=compact|full\`)`,
+    `- \`GET ${origin}/api/projects/{slug}\`: Single project telemetry dossier (exact slug or \`owner/repo\`, e.g. \`${origin}/api/projects/bloodpack\`)`,
     `- \`GET ${origin}/api/builders\`: Filterable Blood builder directory (\`?q=\`, \`?limit=\`)`,
+    `- \`GET ${origin}/feed.xml\`: RSS 2.0 syndication feed of latest releases and projects`,
+    `- \`GET ${origin}/feed.json\`: JSON Feed 1.1 syndication feed`,
+    `- \`GET ${origin}/sitemap.xml\`: Complete XML sitemap`,
+    `- \`GET ${origin}/openapi.json\`: OpenAPI 3.1 machine schema`,
+    `- \`GET ${origin}/llms-full.txt\`: Full categorized catalog dump for single-shot LLM grounding`,
+    `- \`GET ${origin}/badge/ecosystem.svg\` & \`/badge/{owner}/{repo}.svg\`: Monochrome-crimson SVG badges for READMEs`,
     `- \`GET ${origin}/og/product/{slug}.svg\`: On-demand live SVG telemetry card for a project`,
-    `- \`GET ${origin}/og/page/{index|feed|team|pulse|stack|graph}.svg\`: Live SVG summary cards for each view`,
     `- \`GET ${origin}/.well-known/agent.json\`: Structured machine-readable service descriptor`,
     "",
     "## Web UI Views",
     `- \`${origin}/\`: Curated ledger, table view, and sticky telemetry plate`,
-    `- \`${origin}/p/{slug}\`: Direct project dossier permalink`,
+    `- \`${origin}/p/{slug}\`: Direct project dossier permalink (with manifest/purity/authority telemetry)`,
     `- \`${origin}/feed\`: Compiler releases and community dispatches`,
     `- \`${origin}/team\`: Builders directory (\`?builder={handle}\` deep link)`,
-    `- \`${origin}/pulse\`: Growth velocity, star history, and Blood LOC analytics`,
-    `- \`${origin}/stack\`: 7-layer vertical Blood stack`,
-    `- \`${origin}/graph\`: Interactive Builder x Project constellation canvas`,
+    `- \`${origin}/pulse\`: Growth velocity, unique-vs-vendored LOC purity, compiler hardening, and leaderboard`,
+    `- \`${origin}/stack\`: Capability readiness strip & 7-layer vertical Blood stack`,
+    `- \`${origin}/graph\`: Interactive Builder × Project and Package Dependency (\`?lens=deps\`) constellation canvas`,
     "",
     "## Example Queries",
     "```bash",
     `curl -fsS "${origin}/api/health"`,
-    `curl -fsS "${origin}/api/projects?q=wasm&limit=5"`,
+    `curl -fsS "${origin}/api/search?q=wasm&sort=stars&fields=compact&limit=5"`,
     `curl -fsS "${origin}/api/projects/bloodpack"`,
     `curl -fsS "${origin}/api/builders?q=ananjaemin"`,
     "```",
@@ -388,18 +469,23 @@ function renderAgentJson(origin: string, live: LiveSnapshot | null) {
   const mergedBuilders = mergeCatalogBuildersWithLive(live);
   const isInternal = origin.includes(".minpeter.internal");
   return {
-    schema_version: "1.0",
+    schema_version: "1.1",
     id: "blood",
     name: "Blood Index (Blood Ecosystem Radar)",
     category: "personal",
     base_url: origin,
     description:
-      "Live ecosystem radar, constellation graph, and GitHub telemetry index for the Blood programming language (anomalyco/blood).",
+      "Live ecosystem radar, constellation graph, syndication feeds, and GitHub telemetry index for the Blood programming language (anomalyco/blood).",
     auth: isInternal ? "none (internal network)" : "none (public read-only)",
-    protocols: ["web", "rest"],
+    protocols: ["web", "rest", "rss", "jsonfeed", "openapi"],
     docs: {
       llms_txt: `${origin}/llms.txt`,
+      llms_full_txt: `${origin}/llms-full.txt`,
+      openapi: `${origin}/openapi.json`,
       agent_json: `${origin}/.well-known/agent.json`,
+      sitemap: `${origin}/sitemap.xml`,
+      rss: `${origin}/feed.xml`,
+      json_feed: `${origin}/feed.json`,
       health: `${origin}/api/health`,
     },
     stats: {
@@ -416,7 +502,10 @@ function renderAgentJson(origin: string, live: LiveSnapshot | null) {
       builder_directory: true,
       live_github_sync: true,
       dynamic_og_cards: true,
+      svg_badges: true,
+      rss_and_json_feed: true,
       constellation_graph: true,
+      mcp: false,
     },
     endpoints: [
       {
@@ -433,14 +522,23 @@ function renderAgentJson(origin: string, live: LiveSnapshot | null) {
       {
         method: "GET",
         path: "/api/projects",
-        description: "Search and filter curated Blood projects",
-        query: ["q", "builder", "category", "official", "limit"],
+        description: "Search, filter, and sort curated Blood projects (alias /api/search)",
+        query: [
+          "q",
+          "builder",
+          "category",
+          "official",
+          "sort",
+          "offset",
+          "limit",
+          "fields",
+        ],
       },
       {
         method: "GET",
         path: "/api/projects/{slug}",
         description:
-          "Fetch detailed catalog and live telemetry for one project slug",
+          "Fetch detailed catalog and live telemetry for one project slug or owner/repo",
       },
       {
         method: "GET",
@@ -450,8 +548,23 @@ function renderAgentJson(origin: string, live: LiveSnapshot | null) {
       },
       {
         method: "GET",
-        path: "/og/product/{slug}.svg",
-        description: "Live SVG telemetry OG card for a project",
+        path: "/feed.xml",
+        description: "RSS 2.0 feed of recent Blood releases and curated drops",
+      },
+      {
+        method: "GET",
+        path: "/feed.json",
+        description: "JSON Feed 1.1 of recent Blood releases and curated drops",
+      },
+      {
+        method: "GET",
+        path: "/badge/{owner}/{repo}.svg",
+        description: "Live monochrome-crimson SVG README badge",
+      },
+      {
+        method: "GET",
+        path: "/openapi.json",
+        description: "OpenAPI 3.1 specification",
       },
     ],
   };
@@ -469,6 +582,12 @@ function handleApiProjects(
     .toLowerCase();
   const category = (url.searchParams.get("category") || "").trim().toLowerCase();
   const officialParam = url.searchParams.get("official");
+  const sort = (url.searchParams.get("sort") || "stars").trim().toLowerCase();
+  const fields = (url.searchParams.get("fields") || "full").trim().toLowerCase();
+  const offsetRaw = Number(url.searchParams.get("offset") || "0");
+  const offset = Number.isFinite(offsetRaw)
+    ? Math.max(0, Math.floor(offsetRaw))
+    : 0;
   const limitRaw = Number(url.searchParams.get("limit") || "50");
   const limit = Number.isFinite(limitRaw)
     ? Math.max(1, Math.min(200, Math.floor(limitRaw)))
@@ -502,15 +621,37 @@ function handleApiProjects(
       }
       return true;
     })
-    .sort((a, b) => b.stars - a.stars);
+    .sort((a, b) => {
+      if (sort === "loc") return (b.bloodLoc ?? 0) - (a.bloodLoc ?? 0) || b.stars - a.stars;
+      if (sort === "recent") return (b.pushedAt || "").localeCompare(a.pushedAt || "") || b.stars - a.stars;
+      if (sort === "name") return a.name.localeCompare(b.name);
+      return b.stars - a.stars;
+    });
+
+  const sliced = projects.slice(offset, offset + limit);
+  const payloadProjects =
+    fields === "compact"
+      ? sliced.map((p) => ({
+          slug: p.slug,
+          fullName: p.fullName,
+          name: p.name,
+          category: p.category,
+          stars: p.stars,
+          bloodLoc: p.bloodLoc,
+          latestRelease: p.latestRelease,
+          url: `${resolveSiteOrigin(url)}/p/${encodeURIComponent(p.slug)}`,
+        }))
+      : sliced;
 
   return respondJson(
     request,
     {
       total: projects.length,
+      offset,
       limit,
+      sort,
       syncedAt: live?.syncedAt ?? workerCatalog.generatedAt,
-      projects: projects.slice(0, limit),
+      projects: payloadProjects,
     },
     "public, max-age=60",
   );
@@ -533,9 +674,17 @@ function handleApiProjectBySlug(
     );
   }
   const merged = mergeCatalogProjectsWithLive(live);
-  const project = merged.find(
-    (p) => p.slug.toLowerCase() === slug || p.name.toLowerCase() === slug,
-  );
+  // Pass 1: exact slug match (prevents Heman10x-NGU/llama.blood from shadowing Traves-Theberge/llama.blood)
+  let project = merged.find((p) => p.slug.toLowerCase() === slug);
+  // Pass 2: exact owner/repo fullName match
+  if (!project) {
+    project = merged.find((p) => p.fullName.toLowerCase() === slug);
+  }
+  // Pass 3: unambiguous name match
+  if (!project) {
+    const byName = merged.filter((p) => p.name.toLowerCase() === slug);
+    if (byName.length === 1) project = byName[0];
+  }
   if (!project) {
     return respondJson(
       request,
@@ -544,10 +693,12 @@ function handleApiProjectBySlug(
       404,
     );
   }
+  const dossier = projectDossiers[project.slug] ?? null;
   return respondJson(
     request,
     {
       ...project,
+      dossier,
       syncedAt: live?.syncedAt ?? workerCatalog.generatedAt,
     },
     "public, max-age=60",
@@ -588,6 +739,73 @@ function handleApiBuilders(
   );
 }
 
+function handleBadgeRequest(
+  request: Request,
+  pathname: string,
+  live: LiveSnapshot | null,
+): Response {
+  const merged = mergeCatalogProjectsWithLive(live);
+  if (pathname === "/badge/ecosystem.svg") {
+    const svg = renderEcosystemBadgeSvg(
+      merged.length,
+      workerCatalog.stats.ecosystemRepos,
+      workerCatalog.stats.ecosystemLoc,
+    );
+    return respondText(
+      request,
+      svg,
+      "image/svg+xml; charset=utf-8",
+      "public, max-age=300, stale-while-revalidate=3600",
+    );
+  }
+
+  const repoMatch = pathname.match(/^\/badge\/([^/]+)\/([^/]+)\.svg$/i);
+  if (repoMatch?.[1] && repoMatch?.[2]) {
+    let fullKey: string;
+    try {
+      fullKey = `${decodeURIComponent(repoMatch[1])}/${decodeURIComponent(repoMatch[2])}`.toLowerCase();
+    } catch {
+      return respondText(request, "Invalid badge path", "text/plain; charset=utf-8", "no-store", 400);
+    }
+    const project = merged.find((p) => p.fullName.toLowerCase() === fullKey);
+    if (!project) {
+      return respondText(request, "Badge not found", "text/plain; charset=utf-8", "no-store", 404);
+    }
+    const liveRepo = live?.repos?.[project.fullName.toLowerCase()];
+    const svg = renderProjectBadgeSvg(project, liveRepo?.stars, liveRepo?.latestRelease);
+    return respondText(
+      request,
+      svg,
+      "image/svg+xml; charset=utf-8",
+      "public, max-age=300, stale-while-revalidate=3600",
+    );
+  }
+
+  const slugMatch = pathname.match(/^\/badge\/([^/]+)\.svg$/i);
+  if (slugMatch?.[1]) {
+    let slug: string;
+    try {
+      slug = decodeURIComponent(slugMatch[1]).toLowerCase();
+    } catch {
+      return respondText(request, "Invalid badge slug", "text/plain; charset=utf-8", "no-store", 400);
+    }
+    const project = merged.find((p) => p.slug.toLowerCase() === slug);
+    if (!project) {
+      return respondText(request, "Badge not found", "text/plain; charset=utf-8", "no-store", 404);
+    }
+    const liveRepo = live?.repos?.[project.fullName.toLowerCase()];
+    const svg = renderProjectBadgeSvg(project, liveRepo?.stars, liveRepo?.latestRelease);
+    return respondText(
+      request,
+      svg,
+      "image/svg+xml; charset=utf-8",
+      "public, max-age=300, stale-while-revalidate=3600",
+    );
+  }
+
+  return respondText(request, "Badge not found", "text/plain; charset=utf-8", "no-store", 404);
+}
+
 export default {
   async fetch(
     request: Request,
@@ -597,6 +815,30 @@ export default {
     const url = new URL(request.url);
     const pathname = url.pathname;
     const origin = resolveSiteOrigin(url);
+
+    if (request.method === "OPTIONS") {
+      return new Response(null, {
+        status: 204,
+        headers: { ...CORS_HEADERS, "Access-Control-Max-Age": "86400" },
+      });
+    }
+
+    if (pathname === "/mcp" || pathname.startsWith("/mcp/")) {
+      return respondJson(
+        request,
+        {
+          error: "MCP transport is not hosted on this endpoint; use read-only REST or llms.txt.",
+          docs: {
+            llms_txt: `${origin}/llms.txt`,
+            llms_full_txt: `${origin}/llms-full.txt`,
+            openapi: `${origin}/openapi.json`,
+            agent_json: `${origin}/.well-known/agent.json`,
+          },
+        },
+        "public, max-age=300",
+        404,
+      );
+    }
 
     if (pathname === "/llms.txt") {
       if (request.method !== "GET" && request.method !== "HEAD") {
@@ -609,6 +851,95 @@ export default {
         "text/plain; charset=utf-8",
         "public, max-age=120",
       );
+    }
+
+    if (pathname === "/llms-full.txt") {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return new Response("Method not allowed", { status: 405 });
+      }
+      const live = await readCachedSnapshotWithSwr(env, ctx);
+      const mergedProjects = mergeCatalogProjectsWithLive(live);
+      const mergedBuilders = mergeCatalogBuildersWithLive(live);
+      return respondText(
+        request,
+        renderLlmsFullTxt(
+          origin,
+          mergedProjects,
+          mergedBuilders,
+          live,
+          workerCatalog.stats,
+          projectDossiers,
+        ),
+        "text/plain; charset=utf-8",
+        "public, max-age=300",
+      );
+    }
+
+    if (pathname === "/openapi.json") {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return new Response("Method not allowed", { status: 405 });
+      }
+      return respondJson(
+        request,
+        renderOpenApiSpec(origin),
+        "public, max-age=600",
+      );
+    }
+
+    if (pathname === "/feed.xml") {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return new Response("Method not allowed", { status: 405 });
+      }
+      const live = await readCachedSnapshotWithSwr(env, ctx);
+      const mergedProjects = mergeCatalogProjectsWithLive(live);
+      return respondText(
+        request,
+        renderRssFeed(origin, mergedProjects, live, workerCatalog.generatedAt),
+        "application/rss+xml; charset=utf-8",
+        "public, max-age=300",
+      );
+    }
+
+    if (pathname === "/feed.json") {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return new Response("Method not allowed", { status: 405 });
+      }
+      const live = await readCachedSnapshotWithSwr(env, ctx);
+      const mergedProjects = mergeCatalogProjectsWithLive(live);
+      return respondText(
+        request,
+        JSON.stringify(renderJsonFeed(origin, mergedProjects, live)),
+        "application/feed+json; charset=utf-8",
+        "public, max-age=300",
+      );
+    }
+
+    if (pathname === "/sitemap.xml") {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return new Response("Method not allowed", { status: 405 });
+      }
+      const live = await readCachedSnapshotWithSwr(env, ctx);
+      const mergedProjects = mergeCatalogProjectsWithLive(live);
+      const mergedBuilders = mergeCatalogBuildersWithLive(live);
+      return respondText(
+        request,
+        renderSitemapXml(
+          origin,
+          mergedProjects,
+          mergedBuilders,
+          workerCatalog.asOfDate,
+        ),
+        "application/xml; charset=utf-8",
+        "public, max-age=600",
+      );
+    }
+
+    if (pathname.startsWith("/badge/")) {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return new Response("Method not allowed", { status: 405 });
+      }
+      const live = await readCachedSnapshotWithSwr(env, ctx);
+      return handleBadgeRequest(request, pathname, live);
     }
 
     if (pathname === "/.well-known/agent.json") {
@@ -637,17 +968,18 @@ export default {
       return respondJson(request, {
         ok: true,
         service: "blood-index",
-        version: "1.1.0",
+        version: "1.2.0",
         indexedProjects: mergedProjects.length,
         ecosystemRepos: workerCatalog.stats.ecosystemRepos,
         ecosystemLoc: workerCatalog.stats.ecosystemLoc,
+        securityAudit: DOSSIER_SECURITY_SUMMARY,
         baselineGeneratedAt: workerCatalog.generatedAt,
         liveSyncedAt: live?.syncedAt || null,
         sources: live?.sources || null,
       });
     }
 
-    if (pathname === "/api/projects") {
+    if (pathname === "/api/projects" || pathname === "/api/search") {
       const live = await readCachedSnapshotWithSwr(env, ctx);
       return handleApiProjects(request, url, live);
     }
@@ -667,6 +999,25 @@ export default {
 
     if (pathname.startsWith("/og/")) {
       return handleOgRequest(request, url, env, ctx);
+    }
+
+    // Canonicalize legacy/external /?project=<owner/repo|slug> query links to /p/<slug>
+    if (
+      (pathname === "/" || pathname === "") &&
+      url.searchParams.has("project") &&
+      (request.method === "GET" || request.method === "HEAD")
+    ) {
+      const live = await readCachedSnapshotWithSwr(env, ctx);
+      const match = findProjectByIdentifier(
+        url.searchParams.get("project"),
+        live,
+      );
+      if (match) {
+        return Response.redirect(
+          `${origin}/p/${encodeURIComponent(match.project.slug)}`,
+          301,
+        );
+      }
     }
 
     if (isHtmlPageRequest(request, pathname)) {

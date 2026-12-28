@@ -38,6 +38,9 @@ export type DispatchKindFilter = (typeof DISPATCH_KIND_OPTIONS)[number];
 export const GRAPH_LAYOUT_OPTIONS = ["constellation", "orbit"] as const;
 export type GraphLayoutOption = (typeof GRAPH_LAYOUT_OPTIONS)[number];
 
+export const GRAPH_LENS_OPTIONS = ["builders", "deps"] as const;
+export type GraphLensOption = (typeof GRAPH_LENS_OPTIONS)[number];
+
 export const catalogParsers = {
   q: parseAsString.withDefault(""),
   cat: parseAsString.withDefault("all"),
@@ -58,6 +61,7 @@ export const feedParsers = {
 };
 
 export const graphParsers = {
+  lens: parseAsStringLiteral(GRAPH_LENS_OPTIONS).withDefault("builders"),
   mode: parseAsStringLiteral(GRAPH_LAYOUT_OPTIONS).withDefault("constellation"),
   node: parseAsString,
   cat: parseAsString.withDefault("all"),

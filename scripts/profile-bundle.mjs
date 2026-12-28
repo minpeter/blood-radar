@@ -31,6 +31,7 @@ const BUDGETS = {
     "blood-data-builders",
     "blood-data-pulse",
     "blood-data-stack",
+    "blood-data-dossiers",
   ],
 };
 
